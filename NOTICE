@@ -1,0 +1,79 @@
+Victor Weather
+Copyright 2026 The Victor Weather contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+DATA
+
+The app shows data from the sources below. The data is not part of the
+licence above.
+
+- Weather data by Open-Meteo.com (https://open-meteo.com/), CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/). Open-Meteo combines models
+  from national weather services, among them Météo-France, ECMWF, DWD, NOAA,
+  the Met Office, JMA, KNMI, DMI, MET Norway and Environment Canada. All
+  models and their licences: https://open-meteo.com/en/licence. The app rounds
+  the numbers and converts them to other units. The free API of Open-Meteo is
+  for non-commercial use only.
+
+- Weather of past years: Open-Meteo.com, as above. The app shows statistics
+  that it calculates from this data. Contains modified Copernicus Climate
+  Change Service information 2026 (ERA5 and ERA5-Land,
+  https://climate.copernicus.eu/) and modified data of ECMWF
+  (www.ecmwf.int, CC BY 4.0). Neither the European Commission nor ECMWF is
+  responsible for any use that may be made of the Copernicus information or
+  data it contains.
+
+- Vigilance data and observations: Météo-France
+  (https://meteofrance.com/), Licence Ouverte / Open Licence 2.0
+  (https://www.data.gouv.fr/pages/legal/licences/etalab-2-0).
+
+- Borders of the French departments: IGN, ADMIN EXPRESS COG CARTO, downloaded
+  on 25 December 2026
+  (https://cartes.gouv.fr/rechercher-une-donnee/dataset/IGNF_ADMIN-EXPRESS),
+  Licence Ouverte / Open Licence 2.0. Simplified and rearranged by
+  tools/zones/build.py.
+
+- Coast of France and the zones of the coastal alerts: Météo-France on
+  data.gouv.fr, Licence Ouverte / Open Licence 2.0. Simplified and rearranged
+  by tools/zones/build.py.
+
+- Alerts in other regions: the national authorities named in each alert,
+  collected by the KDE public alert server (https://alerts.kde.org/).
+
+- Globe data: Copyright © 2026 European Centre for Medium-Range Weather
+  Forecasts (ECMWF). The pictures are based on data and products of the
+  European Centre for Medium-Range Weather Forecasts (ECMWF). Source:
+  www.ecmwf.int. This data is published under a Creative Commons Attribution
+  4.0 International (CC BY 4.0). https://creativecommons.org/licenses/by/4.0/
+  ECMWF does not accept any liability whatsoever for any error or omission in
+  the data, their availability, or for any loss or damage arising from their
+  use. The data has been modified: averaged to pixels, rounded to 256 steps,
+  and precipitation turned into amounts per 3 hours.
+
+- Trend of the next weeks, from the long forecast of ECMWF, through Open-Meteo:
+  This service is based on data and products of the European Centre for
+  Medium-Range Weather Forecasts (ECMWF). Source: www.ecmwf.int. This ECMWF
+  data is published under a Creative Commons Attribution 4.0 International
+  (CC BY 4.0). https://creativecommons.org/licenses/by/4.0/ ECMWF does not
+  accept any liability whatsoever for any error or omission in the data, their
+  availability, or for any loss or damage arising from their use. The data has
+  been modified: rounded, and converted to other units.
+
+- Coastlines and borders: Made with Natural Earth. Free vector and raster map
+  data @ naturalearthdata.com. Public domain
+  (https://www.naturalearthdata.com/about/terms-of-use/).
+
+- Cities that the place search knows without a connection: Natural Earth
+  (populated places), public domain. Some names have been corrected. Their
+  positions, and their names in the languages of the country, are from GeoNames
+  (https://www.geonames.org/), CC BY 4.0.
+
+- Place search: Open-Meteo.com, based on GeoNames
+  (https://www.geonames.org/), CC BY 4.0.
+
+LIBRARIES
+
+The app contains open-source libraries. Their names, links and licences are
+on the page "About" of the app, and in
+app/src/main/java/io/github/handsomevictor/weather/ui/settings/Libraries.kt.

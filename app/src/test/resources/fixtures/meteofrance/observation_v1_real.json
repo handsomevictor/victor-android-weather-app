@@ -1,0 +1,37 @@
+[
+  {
+    "type": "Feature",
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        5.669,
+        46.278167
+      ]
+    },
+    "properties": {
+      "geo_id_insee": "01014002",
+      "reference_time": "2024-05-06T13:42:07Z",
+      "insert_time": "2024-05-06T13:37:03Z",
+      "validity_time": "2024-05-06T13:36:00Z",
+      "t": 283.75,
+      "td": 282.15,
+      "u": 90,
+      "dd": 210,
+      "ff": 2,
+      "dxi10": 230,
+      "fxi10": 3.9,
+      "rr_per": 0,
+      "t_10": null,
+      "t_20": null,
+      "t_50": null,
+      "t_100": null,
+      "vv": null,
+      "etat_sol": null,
+      "sss": 0,
+      "insolh": null,
+      "ray_glo01": null,
+      "pres": null,
+      "pmer": null
+    }
+  }
+]

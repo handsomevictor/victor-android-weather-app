@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- The sizes of the texts are in dp, not sp: everything has to fit into the cells of the launcher. The app sets them in
+         WidgetViews.kt and lets the small texts grow with the font size of the phone. -->
+    <style name="WidgetText">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:includeFontPadding">false</item>
+        <!-- Chinese letters would make a line higher than WidgetPlan.kt expects. -->
+        <item name="android:fallbackLineSpacing">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:textColor">@color/sky_text</item>
+    </style>
+    <style name="WidgetText.Large">
+        <item name="android:fontFamily">sans-serif-light</item>
+    </style>
+    <style name="WidgetText.Time" parent="WidgetText.Large">
+        <item name="android:format24Hour" tools:ignore="NewApi">HH:mm</item>
+        <item name="android:format12Hour" tools:ignore="NewApi">HH:mm</item>
+    </style>
+    <style name="WidgetText.Date">
+        <item name="android:format24Hour">@string/widget_date_pattern</item>
+        <item name="android:format12Hour">@string/widget_date_pattern</item>
+    </style>
+    <style name="WidgetRoot">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:background">@drawable/widget_background</item>
+        <item name="android:clipToOutline">true</item>
+        <!-- A clock stands at the left in every language. -->
+        <item name="android:layoutDirection">ltr</item>
+    </style>
+</resources>

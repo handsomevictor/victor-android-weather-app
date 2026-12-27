@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trend_title">第 3 到 6 周，和常年相比</string>
+    <string name="trend_warmer">%1$s 偏暖</string>
+    <string name="trend_colder">%1$s 偏冷</string>
+    <string name="trend_wetter">%1$s 偏湿</string>
+    <string name="trend_drier">%1$s 偏干</string>
+    <string name="trend_usual">%1$s 接近常年</string>
+    <string name="trend_uncertain">这只是大范围的平均趋势，很不确定。某一天的天气可能完全不同。由 ECMWF 计算。</string>
+
+    <string name="trend_say_separator">，</string>
+    <string name="trend_say_warmer">比常年暖%1$s</string>
+    <string name="trend_say_colder">比常年冷%1$s</string>
+    <string name="trend_say_usual_temperature">气温接近常年</string>
+    <string name="trend_say_wetter">降水比常年多%1$s</string>
+    <string name="trend_say_drier">降水比常年少%1$s</string>
+    <string name="trend_say_usual_precipitation">降水接近常年</string>
+</resources>

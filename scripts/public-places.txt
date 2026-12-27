@@ -1,0 +1,47 @@
+# Public places whose coordinates may appear in tests and documents.
+# A precise coordinate that is not within 0.01 degrees (1 km) of one of them does not belong into this repository.
+# latitude longitude name
+48.8584 2.2945 Eiffel Tower, Paris
+39.9163 116.3972 Forbidden City, Beijing
+48.8534 2.3488 Paris (place search)
+38.2098 -84.2530 Paris, Kentucky (place search)
+35.2920 -93.7299 Paris, Arkansas (place search)
+64.1355 -21.8954 Reykjavik (place search)
+78.2200 15.6500 Longyearbyen
+46.2782 5.6690 Weather station Arbent
+45.7213 4.9492 Weather station Lyon-Bron
+45.7700 4.8300 Lyon (city list)
+48.7180 2.3970 Weather station Orly
+39.2373 -123.1500 Start position of the Android emulator
+78.2074 15.6977 Longyearbyen (grid point of the forecast)
+64.1300 -21.9406 Reykjavik Airport (place search)
+-22.9519 -43.2105 Christ the Redeemer, Rio de Janeiro
+-3.1303 -60.0234 Amazon Theatre, Manaus
+-78.4645 106.8373 Vostok Station, Antarctica
+48.8049 2.1204 Palace of Versailles
+48.7588 2.3841 Eiffel Tower, Paris (grid point of the seasonal forecast)
+-22.9040 -43.3333 Christ the Redeemer, Rio de Janeiro (grid point of the seasonal forecast)
+64.0773 -21.9571 Reykjavik (grid point of the history)
+64.1292 -21.8837 Reykjavik (grid point of the forecast)
+-36.8717 174.7895 Auckland (grid point of the history)
+43.5417 -1.4628 Tarnos (place search)
+47.5249 -1.1843 Vallons-de-l'Erdre (town hall)
+48.5143 -1.8998 Miniac-Morvan (place search)
+43.5277 -1.4656 Boucau (place search)
+48.6471 -3.7164 Lanmeur (place search)
+47.6507 -2.0838 Redon (town hall)
+44.3692 4.6470 Bourg-Saint-Andéol (town hall)
+45.1785 4.8146 Saint-Vallier (town hall)
+45.7742 5.2035 Loyettes (town hall)
+45.5358 5.6733 Le Pont-de-Beauvoisin (town hall)
+41.8592 9.3961 Sari-Solenzara (town hall)
+50.0493 1.4171 Eu (town hall)
+49.4282 0.3606 Berville-sur-Mer (town hall)
+43.7085 10.4036 Pisa
+45.0678 4.8346 Marc Seguin footbridge, between Tournon-sur-Rhône and Tain-l'Hermitage
+44.8436 0.2107 Port-Sainte-Foy-et-Ponchapt (town hall)
+48.7723 1.1914 Nonancourt (town hall)
+45.5250 4.8672 Sainte-Colombe (town hall)
+46.9725 0.6046 Les Ormes (town hall)
+49.3053 1.0967 Criquebeuf-sur-Seine (town hall)
+50.5338 2.8677 Hantay (town hall)

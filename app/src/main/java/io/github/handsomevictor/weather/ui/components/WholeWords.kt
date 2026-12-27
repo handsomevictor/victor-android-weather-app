@@ -1,0 +1,173 @@
+package io.github.handsomevictor.weather.ui.components
+
+import android.icu.text.BreakIterator
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.sp
+import java.util.Locale
+
+/**
+ * A text that may need two lines. A new line only starts at a space, also in Chinese. When there is no room for that, because a
+ * Chinese sentence has no spaces, it starts between two words.
+ *
+ * @param onTextLayout gets the lines, for tests.
+ */
+@Composable
+fun WholeWords(
+    text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, style: TextStyle = LocalTextStyle.current,
+    onTextLayout: (TextLayoutResult) -> Unit = {},
+) {
+    val phrases = remember(text) { text.withWholeWords() }
+    val words = remember(text) { text.withWholeWords(::chineseWords) }
+    // The invisible characters are only for the layout.
+    val spoken = modifier.clearAndSetSemantics { this.text = AnnotatedString(text) }
+    if (words == phrases) return Lines(phrases, spoken, color, style, onTextLayout)
+    val measurer = rememberTextMeasurer(cacheSize = 0)
+    val widest = remember(phrases, measurer, style) {
+        phrases.parts(BreakIterator.getLineInstance(Locale.CHINESE)).maxOf { measurer.measure(it.trim(), style, softWrap = false).size.width }
+    }
+    Layout(
+        content = {
+            // Only one of them gets a place, and the text is said by both together.
+            Lines(phrases, Modifier.clearAndSetSemantics {}, color, style, onTextLayout)
+            Lines(words, Modifier.clearAndSetSemantics {}, color, style.copy(lineBreak = EVEN_LINES), onTextLayout)
+        },
+        spoken,
+    ) { (inPhrases, inWords), constraints ->
+        val lines = (if (widest <= constraints.maxWidth) inPhrases else inWords).measure(constraints)
+        layout(lines.width, lines.height) { lines.place(0, 0) }
+    }
+}
+
+@Composable
+private fun Lines(text: String, modifier: Modifier, color: Color, style: TextStyle, onTextLayout: (TextLayoutResult) -> Unit) {
+    val dots = rememberLineEndDots()
+    Text(
+        text, modifier.then(dots.modifier), color = color, style = style,
+        onTextLayout = {
+            dots.onTextLayout(it)
+            onTextLayout(it)
+        },
+    )
+}
+
+/**
+ * Between two Chinese characters a line can end everywhere. An invisible character forbids that. The
+ * space between a word and its number becomes one that does not break: "low 6°", "最低 6°" and "3 小时" stay
+ * together. A dot between two parts stays at the end of the line, a new one never starts with it.
+ *
+ * @param places where a line may end in a Chinese phrase all the same.
+ */
+internal fun String.withWholeWords(places: (String) -> Set<Int> = { emptySet() }): String {
+    val text = this
+    val free = places(text)
+    return buildString {
+        for ((index, here) in text.withIndex()) {
+            val before = text.getOrNull(index - 1)
+            val after = text.getOrNull(index + 1)
+            if (here.isHan() && before?.isHan() == true && index !in free) append(WORD_JOINER)
+            val staysTogether = before != null && after != null &&
+                (before.isLetter() && (after.isDigit() || after == '-') || before.isDigit() && after.isHan() || after == '·')
+            append(if (here == ' ' && staysTogether) NO_BREAK_SPACE else here)
+        }
+    }
+}
+
+/**
+ * Between which letters of a Chinese text a line may end when it is too long: between two words that Android knows. A word of one letter
+ * stays with those beside it, so "不可用" and "地球的" are never broken, and no letter stands alone in its line.
+ */
+internal fun chineseWords(text: String): Set<Int> {
+    // Shorter phrases fit everywhere, also with the largest letters.
+    if (!LONG_PHRASE.containsMatchIn(text)) return emptySet()
+    var end = 0
+    return text.parts(BreakIterator.getWordInstance(Locale.CHINESE)).zipWithNext().mapNotNullTo(mutableSetOf()) { (word, next) ->
+        end += word.length
+        end.takeIf { word.length > 1 && next.length > 1 && (word + next).all { it.isHan() } }
+    }
+}
+
+private fun String.parts(iterator: BreakIterator): List<String> {
+    iterator.setText(this)
+    return generateSequence(iterator.first()) { iterator.next() }.takeWhile { it != BreakIterator.DONE }.zipWithNext(::substring).toList()
+}
+
+/**
+ * For names and addresses that are wider than a small phone with a large font. Android does not break them after a hyphen, a dot
+ * or a slash, but inside of a word, so a long one gets places for that. A short one stays as it is.
+ */
+internal fun String.withBreaksInLongNames(): String = replace(LONG_NAME) { name -> name.value.replace(JOINT, "$0$BREAK_HERE") }
+
+/**
+ * Makes a title as large as possible, from the size of [style] down to [smallest], with at most [maxLines] lines and no broken word. A
+ * name that is still too long gets more lines, and a word that is too long gets even smaller letters: a title is never cut. Android
+ * does not break a name after its hyphens, so the text gets places for that.
+ */
+@Composable
+fun FittingTitle(text: String, style: TextStyle, smallest: TextUnit, modifier: Modifier = Modifier, maxLines: Int = 2) {
+    val shown = remember(text) { text.replace(HYPHEN_IN_WORD, "-$BREAK_HERE") }
+    val dots = rememberLineEndDots()
+    BasicText(
+        shown, modifier.semantics { this.text = AnnotatedString(text) }.then(dots.modifier), style = style,
+        onTextLayout = dots.onTextLayout, autoSize = FittingSize(smallest, style.fontSize, maxLines),
+    )
+}
+
+private data class FittingSize(val smallest: TextUnit, val largest: TextUnit, val maxLines: Int) : TextAutoSize {
+    override fun TextAutoSizeLayoutScope.getFontSize(constraints: Constraints, text: AnnotatedString): TextUnit {
+        var size = largest.value
+        // Of those with more lines than wished for, the one with the fewest.
+        var best: Pair<Float, Int>? = null
+        while (size >= TINY && (size >= smallest.value || best == null)) {
+            val layout = performLayout(constraints, text, size.sp)
+            if (layout.fits()) {
+                if (layout.lineCount <= maxLines) return size.sp
+                if (best == null || layout.lineCount < best.second) best = size to layout.lineCount
+            }
+            size--
+        }
+        return best?.first?.sp ?: smallest
+    }
+
+    private fun TextLayoutResult.fits(): Boolean {
+        val letters = layoutInput.text.text
+        return !didOverflowHeight && (0 until lineCount - 1).all { line ->
+            val end = getLineEnd(line)
+            !letters[end - 1].isInWord() || !letters[end].isInWord()
+        }
+    }
+
+    private fun Char.isInWord() = isLetter() && !isHan()
+}
+
+private fun Char.isHan() = Character.UnicodeScript.of(code) == Character.UnicodeScript.HAN
+
+private val HYPHEN_IN_WORD = Regex("(?<=\\p{L})-(?=\\p{L})")
+/** Without them, the last line of a sentence often has a single word. */
+private val EVEN_LINES = LineBreak(LineBreak.Strategy.Balanced, LineBreak.Strictness.Normal, LineBreak.WordBreak.Default)
+private val LONG_PHRASE = Regex("\\p{IsHan}{6,}")
+private val LONG_NAME = Regex("\\S{16,}")
+private val JOINT = Regex("(?<=\\p{L})[-.](?=\\p{L})|/(?=\\p{L})")
+
+/** Nobody can read less. */
+private const val TINY = 6f
+private const val BREAK_HERE = '\u200b'
+private const val WORD_JOINER = '\u2060'

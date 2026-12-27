@@ -1,0 +1,157 @@
+{
+  "schema": 1,
+  "model": "ecmwf-ifs-0.25",
+  "run": "2026-12-23T00:00:00Z",
+  "generated_at": "2026-12-23T11:39:44Z",
+  "layers": {
+    "t2m": {
+      "unit": "C",
+      "min": -80,
+      "max": 55,
+      "scale": "linear",
+      "frames": [
+        {
+          "valid": "2026-12-23T00:00:00Z",
+          "file": "t2m_2026122300_000.png"
+        },
+        {
+          "valid": "2026-12-23T03:00:00Z",
+          "file": "t2m_2026122300_003.png"
+        },
+        {
+          "valid": "2026-12-23T06:00:00Z",
+          "file": "t2m_2026122300_006.png"
+        },
+        {
+          "valid": "2026-12-23T09:00:00Z",
+          "file": "t2m_2026122300_009.png"
+        },
+        {
+          "valid": "2026-12-23T12:00:00Z",
+          "file": "t2m_2026122300_012.png"
+        },
+        {
+          "valid": "2026-12-23T15:00:00Z",
+          "file": "t2m_2026122300_015.png"
+        },
+        {
+          "valid": "2026-12-23T18:00:00Z",
+          "file": "t2m_2026122300_018.png"
+        },
+        {
+          "valid": "2026-12-23T21:00:00Z",
+          "file": "t2m_2026122300_021.png"
+        },
+        {
+          "valid": "2026-12-24T00:00:00Z",
+          "file": "t2m_2026122300_024.png"
+        },
+        {
+          "valid": "2026-12-24T03:00:00Z",
+          "file": "t2m_2026122300_027.png"
+        },
+        {
+          "valid": "2026-12-24T06:00:00Z",
+          "file": "t2m_2026122300_030.png"
+        },
+        {
+          "valid": "2026-12-24T09:00:00Z",
+          "file": "t2m_2026122300_033.png"
+        },
+        {
+          "valid": "2026-12-24T12:00:00Z",
+          "file": "t2m_2026122300_036.png"
+        },
+        {
+          "valid": "2026-12-24T15:00:00Z",
+          "file": "t2m_2026122300_039.png"
+        },
+        {
+          "valid": "2026-12-24T18:00:00Z",
+          "file": "t2m_2026122300_042.png"
+        },
+        {
+          "valid": "2026-12-24T21:00:00Z",
+          "file": "t2m_2026122300_045.png"
+        },
+        {
+          "valid": "2026-12-25T00:00:00Z",
+          "file": "t2m_2026122300_048.png"
+        }
+      ]
+    },
+    "precip": {
+      "unit": "mm/3h",
+      "min": 0,
+      "max": 50,
+      "scale": "log",
+      "frames": [
+        {
+          "valid": "2026-12-23T00:00:00Z",
+          "file": "precip_2026122300_000.png"
+        },
+        {
+          "valid": "2026-12-23T03:00:00Z",
+          "file": "precip_2026122300_003.png"
+        },
+        {
+          "valid": "2026-12-23T06:00:00Z",
+          "file": "precip_2026122300_006.png"
+        },
+        {
+          "valid": "2026-12-23T09:00:00Z",
+          "file": "precip_2026122300_009.png"
+        },
+        {
+          "valid": "2026-12-23T12:00:00Z",
+          "file": "precip_2026122300_012.png"
+        },
+        {
+          "valid": "2026-12-23T15:00:00Z",
+          "file": "precip_2026122300_015.png"
+        },
+        {
+          "valid": "2026-12-23T18:00:00Z",
+          "file": "precip_2026122300_018.png"
+        },
+        {
+          "valid": "2026-12-23T21:00:00Z",
+          "file": "precip_2026122300_021.png"
+        },
+        {
+          "valid": "2026-12-24T00:00:00Z",
+          "file": "precip_2026122300_024.png"
+        },
+        {
+          "valid": "2026-12-24T03:00:00Z",
+          "file": "precip_2026122300_027.png"
+        },
+        {
+          "valid": "2026-12-24T06:00:00Z",
+          "file": "precip_2026122300_030.png"
+        },
+        {
+          "valid": "2026-12-24T09:00:00Z",
+          "file": "precip_2026122300_033.png"
+        },
+        {
+          "valid": "2026-12-24T12:00:00Z",
+          "file": "precip_2026122300_036.png"
+        },
+        {
+          "valid": "2026-12-24T15:00:00Z",
+          "file": "precip_2026122300_039.png"
+        },
+        {
+          "valid": "2026-12-24T18:00:00Z",
+          "file": "precip_2026122300_042.png"
+        },
+        {
+          "valid": "2026-12-24T21:00:00Z",
+          "file": "precip_2026122300_045.png"
+        }
+      ]
+    }
+  },
+  "attribution": "Copyright © 2026 European Centre for Medium-Range Weather Forecasts (ECMWF). This output is based on data and products of the European Centre for Medium-Range Weather Forecasts (ECMWF). Source: www.ecmwf.int. This data is published under a Creative Commons Attribution 4.0 International (CC BY 4.0). https://creativecommons.org/licenses/by/4.0/ ECMWF does not accept any liability whatsoever for any error or omission in the data, their availability, or for any loss or damage arising from their use. The data has been modified: averaged to pixels, rounded to 256 steps, and precipitation turned into amounts per 3 hours."
+}

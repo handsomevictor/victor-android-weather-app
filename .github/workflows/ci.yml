@@ -1,0 +1,60 @@
+# Lint, all JVM tests and the tests of the Python tools, for every push and every pull request. The tests on an emulator run on the
+# computer of a developer, see docs/09-testing.md.
+name: CI
+
+on:
+  push:
+    # Tags have their own workflow.
+    branches: ["**"]
+  pull_request:
+
+# It reads the code. It needs no secret, and a pull request from a fork gets none.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+      # The Android SDK is a part of the runner.
+      - name: Lint and all JVM tests
+        run: ./gradlew --console=plain --continue :app:lintDebug :app:testDebugUnitTest
+      - name: Keep the reports of a failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports
+          path: app/build/reports
+          retention-days: 7
+
+  tools:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: tools/globe/requirements.txt
+      - name: Install the pinned packages
+        run: 'python -m pip install --only-binary=:all: --requirement tools/globe/requirements.txt'
+      - name: Tests of the globe pictures
+        run: python -m unittest discover -s tools/tests -t tools
+      - name: Tests of the release scripts
+        run: python scripts/test_release_info.py

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="globe_layer_temperature">Temperature</string>
+    <string name="globe_layer_precipitation">Precipitation</string>
+
+    <string name="globe_time">Time on the globe</string>
+    <string name="globe_time_at">%1$s %2$s</string>
+    <string name="globe_time_between">%1$s %2$s–%3$s</string>
+    <string name="globe_back_to_now">Back to now</string>
+    <string name="globe_play">Play</string>
+    <string name="globe_pause">Pause</string>
+
+    <!-- The unit of the numbers below the colours: "mm / 3 h". The precipitation is the sum of three hours. -->
+    <string name="globe_unit_amount">%1$s / 3 h</string>
+    <string name="globe_legend">Colour scale from %1$s to %2$s</string>
+    <string name="globe_legend_amount">Colour scale from %1$s to %2$s over 3 hours</string>
+
+    <!-- When the forecast was made. %1$s is a time, or a day and a time. ECMWF is the weather service, CC BY 4.0 the licence. -->
+    <string name="globe_source">ECMWF forecast of %1$s UTC · CC BY 4.0</string>
+    <string name="globe_about_data">About the data</string>
+    <string name="globe_close">Close</string>
+    <string name="globe_old">These pictures are from %1$s. There are no newer ones.</string>
+    <string name="globe_offline">No connection. This is the last saved forecast.</string>
+    <string name="globe_not_refreshed">There is no newer forecast right now. This is the last saved one.</string>
+    <string name="globe_picture_loading">Loading the picture for this time…</string>
+    <string name="globe_picture_offline">No connection. No picture for this time.</string>
+    <string name="globe_picture_missing">The picture for this time could not be loaded.</string>
+    <string name="globe_problem_no_connection">No connection. Until there is one, the globe has no weather colours.</string>
+    <string name="globe_problem_source">The weather for the globe is not available right now, so the globe has no colours.</string>
+
+    <string name="globe_name">Globe</string>
+    <string name="globe_center">Centre: %1$s</string>
+    <string name="globe_center_value">Centre: %1$s, %2$s</string>
+    <string name="globe_coordinates">%1$s, %2$s</string>
+    <string name="globe_north">%1$s° N</string>
+    <string name="globe_south">%1$s° S</string>
+    <string name="globe_east">%1$s° E</string>
+    <string name="globe_west">%1$s° W</string>
+    <string name="globe_turn_north">Turn to the north</string>
+    <string name="globe_turn_south">Turn to the south</string>
+    <string name="globe_turn_east">Turn to the east</string>
+    <string name="globe_turn_west">Turn to the west</string>
+    <string name="globe_zoom_in">Zoom in</string>
+    <string name="globe_zoom_out">Zoom out</string>
+    <string name="globe_weather_in_center">Weather in the centre</string>
+    <string name="globe_home">Back to my place</string>
+
+    <string name="globe_point">Selected place</string>
+    <string name="globe_point_on_map">On the globe · %1$s: %2$s</string>
+    <!-- "1.2 mm over 3 hours" -->
+    <string name="globe_point_amount">%1$s over 3 hours</string>
+    <string name="globe_point_loading">Loading the weather</string>
+    <string name="globe_point_add">Add to my places</string>
+    <string name="globe_point_added">In my places</string>
+
+    <string name="globe_borders">Show borders</string>
+    <string name="globe_borders_text">Lines between the countries. Disputed borders are dashed.</string>
+
+    <string name="debug_globe">Debug: globe</string>
+    <string name="debug_globe_address">Address of the pictures</string>
+    <string name="debug_globe_text">Empty: the address in the build. For pictures on your computer, see docs/globe-setup.md.</string>
+    <string name="debug_globe_use">Use and load again</string>
+    <string name="debug_globe_wrong">This is not an address that ends with a slash.</string>
+</resources>

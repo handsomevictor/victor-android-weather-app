@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_temperature">Temperature</string>
+    <string name="settings_celsius">Celsius (°C)</string>
+    <string name="settings_fahrenheit">Fahrenheit (°F)</string>
+    <string name="settings_wind">Wind speed</string>
+    <string name="settings_kmh">Kilometres per hour (km/h)</string>
+    <string name="settings_ms">Metres per second (m/s)</string>
+    <string name="settings_mph">Miles per hour (mph)</string>
+    <string name="settings_precipitation">Precipitation</string>
+    <string name="settings_mm">Millimetres (mm)</string>
+    <string name="settings_inch">Inches (in)</string>
+
+    <string name="settings_theme">Theme</string>
+    <string name="settings_light">Light</string>
+    <string name="settings_dark">Dark</string>
+    <string name="settings_theme_note">The widgets always look like the home screen of the phone.</string>
+    <string name="settings_font_size">Font size</string>
+    <string name="settings_font_small">Small</string>
+    <string name="settings_font_standard">Standard</string>
+    <string name="settings_font_large">Large</string>
+    <string name="settings_font_very_large">Very large</string>
+    <string name="settings_font_size_note">On top of the font size of the phone, up to 200%. Widgets only follow the phone.</string>
+
+    <string name="settings_weather_page">Weather page</string>
+    <string name="settings_sky">Moving sky</string>
+    <string name="settings_sky_text">Rain, snow, clouds, sun and stars behind the weather, as they are outside. It stands still while the phone saves power.</string>
+    <string name="sky_debug_title">Debug: skies</string>
+    <string name="sky_debug_day">Day</string>
+    <string name="sky_debug_twilight">Sunset</string>
+    <string name="sky_debug_night">Night</string>
+
+    <string name="widgets_interval">Refresh interval</string>
+    <string name="widgets_half_hour">Every 30 minutes</string>
+    <string name="widgets_hour">Every hour</string>
+    <string name="widgets_two_hours">Every 2 hours</string>
+    <string name="widgets_interval_note">A shorter interval shows newer weather, but it wakes up the phone more often and uses a little more battery.</string>
+
+    <!-- A number with its unit. -->
+    <string name="unit_value">%1$s %2$s</string>
+    <string name="unit_less">&lt;%1$s</string>
+    <string name="unit_less_spoken">less than %1$s</string>
+    <string name="unit_celsius">°C</string>
+    <string name="unit_fahrenheit">°F</string>
+    <string name="unit_mm">mm</string>
+    <string name="unit_cm">cm</string>
+    <string name="unit_inch">in</string>
+</resources>

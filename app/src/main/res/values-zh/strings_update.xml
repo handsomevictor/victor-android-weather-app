@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="updates_card">更新</string>
+    <string name="updates_title">检查更新</string>
+    <string name="updates_new_version">新版本 %1$s</string>
+    <string name="updates_installed">已安装的版本：%1$s</string>
+
+    <string name="updates_automatic">自动检查更新</string>
+    <string name="updates_automatic_text">每天最多一次，只在有网络时。只有你同意，才会安装新版本。</string>
+    <string name="updates_check">立即检查</string>
+    <string name="updates_checking">正在检查…</string>
+    <string name="updates_never_checked">还没有检查过。</string>
+    <string name="updates_newest">已经是最新版本。</string>
+    <string name="updates_available">有新版本：%1$s。</string>
+    <string name="updates_last_check">上次检查：%1$s</string>
+    <string name="updates_check_time">M月d日 HH:mm</string>
+
+    <string name="updates_notes_heading">中文</string>
+    <string name="updates_notes">更新内容</string>
+    <string name="updates_size">下载大小：%1$s</string>
+    <string name="updates_install">下载并安装</string>
+    <string name="updates_loading">已下载 %1$s，共 %2$s</string>
+    <string name="updates_cancel">取消</string>
+    <string name="updates_verifying">正在校验文件…</string>
+    <string name="updates_ready">已经下载，并通过了校验。</string>
+    <string name="updates_install_ready">安装</string>
+    <string name="updates_permission">Android 需要先允许这个 APP 安装自己的更新。请打开设置，在那里允许，然后返回。</string>
+    <string name="updates_open_setting">打开设置</string>
+    <string name="updates_installing">Android 现在会询问你，然后安装更新。安装时它会关闭这个 APP。之后请重新打开。</string>
+    <string name="updates_continue">继续下载</string>
+    <string name="updates_explanation">查看 Android 的说明</string>
+    <string name="tab_news">有新版本</string>
+
+    <string name="updates_no_connection">没有网络连接。</string>
+    <string name="updates_unreachable">连不上 GitHub。请稍后再试。</string>
+    <string name="updates_interrupted">网络中断了。已经下载的部分会保留。</string>
+    <string name="updates_paused">GitHub 收到了太多来自你的网络的请求。请稍后再试。</string>
+    <string name="updates_list_not_found">在 GitHub 上找不到这个 APP 的发布页。</string>
+    <string name="updates_file_not_found">在 GitHub 上找不到这个版本的文件。请重新检查更新。</string>
+    <string name="updates_source_error">GitHub 现在有问题。请稍后再试。</string>
+    <string name="updates_unreadable">无法读取 GitHub 的回答。</string>
+    <string name="updates_no_space">手机的存储空间不够。</string>
+    <string name="updates_wrong_checksum">下载的文件已损坏，或者被人改动过。文件已删除。</string>
+    <string name="updates_wrong_app">下载的文件不是这个 APP 的 %1$s 版本。文件已删除。</string>
+    <string name="updates_wrong_signature">下载的文件不是由这个 APP 的开发者签名的。文件已删除。</string>
+
+    <string name="updates_blocked">这台手机不允许这次安装。</string>
+    <string name="updates_incompatible">新版本不能在这台手机上运行。</string>
+    <string name="updates_developer_not_checked">Android 没能查到这个 APP 的开发者是谁。请在有网络时重试。</string>
+    <string name="updates_developer_refused">Android 拒绝了这次更新，因为它无法验证这个 APP 的开发者。</string>
+    <string name="updates_not_installed">Android 没能安装这次更新。</string>
+</resources>

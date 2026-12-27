@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Design tokens, the only place with colour values. See docs/05-design.md.
+     Compose reads them in ui/theme, widget layouts and the launcher icon read them here. -->
+<resources>
+    <color name="dark_background">#0A0F1A</color>
+    <color name="dark_surface">#131C2B</color>
+    <!-- The same, but 15 % of the sky shines through. In the light theme 10 %. -->
+    <color name="dark_card_on_sky">#D9131C2B</color>
+    <color name="dark_nav_bar">#0E1522</color>
+    <color name="dark_text_primary">#F2F5FA</color>
+    <color name="dark_text_secondary">#B3BDCE</color>
+    <color name="dark_text_tertiary">#A0ABBF</color>
+    <color name="dark_rain">#6FB1FF</color>
+    <color name="dark_temperature">#FFC46B</color>
+    <color name="dark_temperature_trend">#95784E</color>
+    <color name="dark_temperature_text">#FFC46B</color>
+    <color name="dark_divider">#223046</color>
+    <!-- Places in a comparison. They also differ in brightness, and each has its own kind of line. -->
+    <color name="dark_climate_first">#A9F5DF</color>
+    <color name="dark_climate_second">#8767F2</color>
+    <color name="dark_climate_third">#FF82AB</color>
+    <!-- Days from cold to warm. -->
+    <color name="dark_climate_cold">#4278C0</color>
+    <color name="dark_climate_mild">#A99A90</color>
+    <color name="dark_climate_warm">#FFD58F</color>
+    <color name="dark_alert_red_surface">#3D1518</color>
+    <color name="dark_alert_red_text">#FFB3AD</color>
+    <color name="dark_alert_orange_surface">#3A2410</color>
+    <color name="dark_alert_orange_text">#FFB869</color>
+    <color name="dark_alert_yellow_surface">#2E2D0A</color>
+    <color name="dark_alert_yellow_text">#F2E26B</color>
+
+    <color name="light_background">#F3F6FA</color>
+    <color name="light_surface">#FBFCFE</color>
+    <color name="light_card_on_sky">#E6FBFCFE</color>
+    <color name="light_nav_bar">#FFFFFF</color>
+    <color name="light_text_primary">#111827</color>
+    <color name="light_text_secondary">#4B5565</color>
+    <color name="light_text_tertiary">#586373</color>
+    <color name="light_rain">#1A61C2</color>
+    <color name="light_temperature">#C2620A</color>
+    <color name="light_temperature_trend">#CB792F</color>
+    <color name="light_temperature_text">#A24E07</color>
+    <color name="light_divider">#E2E8F0</color>
+    <color name="light_climate_first">#0B8F86</color>
+    <color name="light_climate_second">#2F158C</color>
+    <color name="light_climate_third">#A81657</color>
+    <color name="light_climate_cold">#5F8CC4</color>
+    <color name="light_climate_mild">#946E5B</color>
+    <color name="light_climate_warm">#7A2C00</color>
+    <color name="light_alert_red_surface">#FFE1DE</color>
+    <color name="light_alert_red_text">#9B1C1C</color>
+    <color name="light_alert_orange_surface">#FFE9CC</color>
+    <color name="light_alert_orange_text">#8A4B00</color>
+    <color name="light_alert_yellow_surface">#FFF6B0</color>
+    <color name="light_alert_yellow_text">#625500</color>
+
+    <!-- The globe. The values that belong to the colours of a ramp are in ui/globe/GlobeColors.kt. In a ramp the brightness
+         only changes in one direction and by similar steps, so that it can also be read without seeing all colours. -->
+    <color name="dark_globe_sea">#111B2C</color>
+    <color name="dark_globe_land">#26344B</color>
+    <color name="dark_globe_line">#F2F5FA</color>
+    <color name="dark_globe_halo">#0A0F1A</color>
+    <array name="dark_globe_temperature">
+        <item>#001243</item>
+        <item>#012169</item>
+        <item>#042794</item>
+        <item>#2E38A3</item>
+        <item>#5A45A2</item>
+        <item>#8E4992</item>
+        <item>#BB456A</item>
+        <item>#CE4F3E</item>
+        <item>#D16218</item>
+        <item>#CC7712</item>
+    </array>
+    <array name="dark_globe_precipitation">
+        <item>#00285CC2</item>
+        <item>#99285CC2</item>
+        <item>#E03C6FE7</item>
+        <item>#7A7CF0</item>
+        <item>#B684F9</item>
+        <item>#E798F3</item>
+    </array>
+    <color name="light_globe_sea">#DCE5F0</color>
+    <color name="light_globe_land">#FBFCFE</color>
+    <color name="light_globe_line">#111827</color>
+    <color name="light_globe_halo">#FFFFFF</color>
+    <array name="light_globe_temperature">
+        <item>#315FCF</item>
+        <item>#4B78DB</item>
+        <item>#6287E4</item>
+        <item>#8495E8</item>
+        <item>#AA9DE6</item>
+        <item>#DCA0D6</item>
+        <item>#FEACB1</item>
+        <item>#FEC7A6</item>
+        <item>#FFDEAB</item>
+        <item>#FFF2AF</item>
+    </array>
+    <array name="light_globe_precipitation">
+        <item>#007AAEEF</item>
+        <item>#B87AAEEF</item>
+        <item>#EB4683E8</item>
+        <item>#3655CD</item>
+        <item>#4B2099</item>
+        <item>#3F0059</item>
+    </array>
+
+    <!-- The sky behind the weather page: at the top, in the middle and at the bottom of the screen. White text stands on the upper half,
+         so it must stay dark enough there, see SkyPictureTest. -->
+    <array name="sky_clear_day"><item>#174F9C</item><item>#2A6AB4</item><item>#7DB4E8</item></array>
+    <array name="sky_cloudy_day"><item>#425871</item><item>#61768D</item><item>#A6B6C5</item></array>
+    <array name="sky_dark_day"><item>#222C3A</item><item>#38465A</item><item>#5D6E84</item></array>
+    <array name="sky_snow_day"><item>#48607C</item><item>#6A819B</item><item>#C4D1DE</item></array>
+    <array name="sky_fog_day"><item>#586470</item><item>#687580</item><item>#A8B1B9</item></array>
+    <array name="sky_twilight"><item>#2B3D78</item><item>#8A5A7E</item><item>#F0A266</item></array>
+    <array name="sky_clear_night"><item>#050A1C</item><item>#0F1B3D</item><item>#243766</item></array>
+    <array name="sky_cloudy_night"><item>#0D131D</item><item>#1B2532</item><item>#35414F</item></array>
+    <!-- It says nothing about the weather: on the page before the weather is there, and on a widget behind old data. -->
+    <array name="sky_neutral"><item>#2F3946</item><item>@color/widget_surface</item><item>#4B5866</item></array>
+    <color name="sky_cloud_bright_day">#FFFFFF</color>
+    <color name="sky_cloud_dark_day">#8FA3B8</color>
+    <color name="sky_cloud_bright_gloom">#8493A6</color>
+    <color name="sky_cloud_dark_gloom">#1B2430</color>
+    <color name="sky_cloud_bright_night">#5B6A80</color>
+    <color name="sky_cloud_dark_night">#0B111B</color>
+    <color name="sky_sunlight">#FFE9B8</color>
+    <color name="sky_sunset">#FFB27A</color>
+    <color name="sky_rain">#DCEBFF</color>
+    <color name="sky_snow">#FFFFFF</color>
+    <color name="sky_star">#FFFFFF</color>
+    <color name="sky_lightning">#E8EEFF</color>
+    <color name="sky_text">#FFFFFF</color>
+    <color name="sky_text_soft">#F1F5FB</color>
+    <!-- Lies over what is behind the texts when that is too bright. -->
+    <color name="sky_shade">#0E1826</color>
+    <!-- Lighter than the night and darker than the day. -->
+    <color name="sky_button">#803A4F72</color>
+    <color name="sky_dot">#80FFFFFF</color>
+    <color name="sky_line">#33FFFFFF</color>
+    <color name="sky_skeleton">#24FFFFFF</color>
+    <!-- Only on the widgets. Their sky is never brighter than the text on it allows, see SkyPicture.kt and WidgetContrastTest. -->
+    <color name="sky_curve">#FFC971</color>
+    <color name="sky_area">#29FFFFFF</color>
+    <color name="sky_bar">#7CC4FF</color>
+    <color name="sky_chance">#EAF4FF</color>
+    <color name="sky_cold">#8CCBFF</color>
+    <color name="sky_stale">#C3CCD8</color>
+    <color name="widget_surface">#3C4856</color>
+    <color name="sky_icon_sun_top">#FFE394</color>
+    <color name="sky_icon_sun">#FFC23D</color>
+    <color name="sky_icon_moon">#FBE8B8</color>
+    <color name="sky_icon_cloud_top">#FFFFFF</color>
+    <color name="sky_icon_cloud">#D3DFEE</color>
+    <color name="sky_icon_cloud_behind">#A3B4C8</color>
+    <color name="sky_icon_drop">#7CC4FF</color>
+    <color name="sky_icon_flake">#FFFFFF</color>
+    <color name="sky_icon_bolt">#FFD04A</color>
+
+    <!-- Lighter than the page background, so the icon stands out on a dark wallpaper. -->
+    <color name="launcher_background">#1A2A45</color>
+
+    <!-- Follow the system theme, for everything Android draws without our code. -->
+    <color name="background">@color/light_background</color>
+</resources>

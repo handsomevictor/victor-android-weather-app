@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- For a place in another time zone. The time can have a day in front: "tomorrow 02:05". -->
+    <string name="weather_local_time">Local time %1$s</string>
+    <!-- Read aloud for the dots above the name of the place. -->
+    <string name="places_position">Place %1$d of %2$d</string>
+    <!-- %1$s is a region, %2$s its country. -->
+    <string name="places_region_and_country">%1$s, %2$s</string>
+    <string name="search_hint">City or village</string>
+    <string name="search_clear">Clear the text</string>
+    <string name="search_too_short">Type at least two letters.</string>
+    <string name="search_nothing">No place with this name was found. Please check the spelling, or try the name in another language.</string>
+    <string name="search_offline">No internet connection. Only large cities can be found without one.</string>
+    <string name="search_failed">The place search does not answer. Only large cities can be found now.</string>
+    <!-- Read aloud for a place that is in the list of the user already. -->
+    <string name="search_chosen">already added</string>
+    <string name="places_too_many">There is room for %1$d places. Please delete one first.</string>
+    <string name="places_deleted">%1$s was deleted</string>
+    <string name="places_undo">Undo</string>
+    <!-- Actions for a screen reader, in the place of the gestures. -->
+    <string name="places_delete">Delete</string>
+    <string name="places_move_up">Move up</string>
+    <string name="places_move_down">Move down</string>
+    <string name="places_hint_delete">Swipe a place to the side to delete it.</string>
+    <!-- %1$s is the sentence above. -->
+    <string name="places_hint_order">%1$s Drag the lines at its end to change the order.</string>
+    <string name="places_find_phone_again">Not found yet. Tap to try again.</string>
+    <string name="places_find_phone">Tap to allow the app to find the phone</string>
+</resources>

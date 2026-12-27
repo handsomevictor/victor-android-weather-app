@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Everything stays inside the safe zone: a circle with a radius of 33 around the centre. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="1.24"
+        android:scaleY="1.24">
+        <path
+            android:fillColor="@color/dark_rain"
+            android:pathData="M39.4 67.5h1.2a1.6 1.6 0 0 1 1.6 1.6v2.8a1.6 1.6 0 0 1 -1.6 1.6h-1.2a1.6 1.6 0 0 1 -1.6 -1.6v-2.8a1.6 1.6 0 0 1 1.6 -1.6z" />
+        <path
+            android:fillColor="@color/dark_rain"
+            android:pathData="M46.4 62h1.2a1.6 1.6 0 0 1 1.6 1.6v8.3a1.6 1.6 0 0 1 -1.6 1.6h-1.2a1.6 1.6 0 0 1 -1.6 -1.6v-8.3a1.6 1.6 0 0 1 1.6 -1.6z" />
+        <path
+            android:fillColor="@color/dark_rain"
+            android:pathData="M53.4 56.5h1.2a1.6 1.6 0 0 1 1.6 1.6v13.8a1.6 1.6 0 0 1 -1.6 1.6h-1.2a1.6 1.6 0 0 1 -1.6 -1.6v-13.8a1.6 1.6 0 0 1 1.6 -1.6z" />
+        <path
+            android:fillColor="@color/dark_rain"
+            android:pathData="M60.4 63h1.2a1.6 1.6 0 0 1 1.6 1.6v7.3a1.6 1.6 0 0 1 -1.6 1.6h-1.2a1.6 1.6 0 0 1 -1.6 -1.6v-7.3a1.6 1.6 0 0 1 1.6 -1.6z" />
+        <path
+            android:fillColor="@color/dark_rain"
+            android:pathData="M67.4 68.5h1.2a1.6 1.6 0 0 1 1.6 1.6v1.8a1.6 1.6 0 0 1 -1.6 1.6h-1.2a1.6 1.6 0 0 1 -1.6 -1.6v-1.8a1.6 1.6 0 0 1 1.6 -1.6z" />
+        <path
+            android:pathData="M34 48.5C39.5 48.5 41 38 48.5 38S58.5 50.5 64 50.5 70.5 46.5 74 43"
+            android:strokeColor="@color/dark_temperature"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="4.2" />
+        <path
+            android:fillColor="@color/dark_temperature"
+            android:pathData="M52.7 38a4.2 4.2 0 1 1-8.4 0 4.2 4.2 0 0 1 8.4 0z" />
+    </group>
+</vector>

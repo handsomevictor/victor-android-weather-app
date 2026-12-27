@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One of the next days on a widget -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_day"
+    android:layout_width="match_parent"
+    android:layout_height="27dp"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <TextView
+        android:id="@+id/widget_day_name"
+        style="@style/WidgetText"
+        android:fontFamily="sans-serif-medium" />
+
+    <ImageView
+        android:id="@+id/widget_day_icon"
+        android:layout_width="19dp"
+        android:layout_height="19dp"
+        android:layout_marginStart="10dp"
+        android:contentDescription="@null" />
+
+    <ImageView
+        android:id="@+id/widget_day_drop"
+        android:layout_width="9dp"
+        android:layout_height="9dp"
+        android:layout_marginStart="12dp"
+        android:contentDescription="@null"
+        android:src="@drawable/ic_drop_small" />
+
+    <TextView
+        android:id="@+id/widget_day_rain"
+        style="@style/WidgetText"
+        android:layout_width="0dp"
+        android:layout_marginStart="3dp"
+        android:layout_weight="1" />
+
+    <TextView
+        android:id="@+id/widget_day_low"
+        style="@style/WidgetText"
+        android:gravity="end" />
+
+    <ImageView
+        android:id="@+id/widget_day_range"
+        android:layout_width="96dp"
+        android:layout_height="5dp"
+        android:layout_marginHorizontal="10dp"
+        android:contentDescription="@null" />
+
+    <TextView
+        android:id="@+id/widget_day_high"
+        style="@style/WidgetText"
+        android:fontFamily="sans-serif-medium"
+        android:gravity="end" />
+</LinearLayout>

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="globe_layer_temperature">温度</string>
+    <string name="globe_layer_precipitation">降水</string>
+
+    <string name="globe_time">地球上的时间</string>
+    <string name="globe_time_at">%1$s %2$s</string>
+    <string name="globe_time_between">%1$s %2$s–%3$s</string>
+    <string name="globe_back_to_now">回到现在</string>
+    <string name="globe_play">播放</string>
+    <string name="globe_pause">暂停</string>
+
+    <string name="globe_unit_amount">%1$s / 3 小时</string>
+    <string name="globe_legend">色带：从 %1$s 到 %2$s</string>
+    <string name="globe_legend_amount">色带：3 小时从 %1$s 到 %2$s</string>
+
+    <string name="globe_source">ECMWF %1$s UTC 的预报 · CC BY 4.0</string>
+    <string name="globe_about_data">关于这些数据</string>
+    <string name="globe_close">关闭</string>
+    <string name="globe_old">这些图片来自 %1$s，之后没有更新。</string>
+    <string name="globe_offline">没有网络。这是上次保存的预报。</string>
+    <string name="globe_not_refreshed">现在没有更新的预报。这是上次保存的预报。</string>
+    <string name="globe_picture_loading">正在加载这个时间的图片…</string>
+    <string name="globe_picture_offline">没有网络，没有这个时间的图片。</string>
+    <string name="globe_picture_missing">这个时间的图片没有加载成功。</string>
+    <string name="globe_problem_no_connection">没有网络。有网络之前，地球上没有天气的颜色。</string>
+    <string name="globe_problem_source">地球的天气数据现在不可用，所以地球上没有颜色。</string>
+
+    <string name="globe_name">地球</string>
+    <string name="globe_center">中心：%1$s</string>
+    <string name="globe_center_value">中心：%1$s，%2$s</string>
+    <string name="globe_coordinates">%1$s，%2$s</string>
+    <string name="globe_north">北纬 %1$s°</string>
+    <string name="globe_south">南纬 %1$s°</string>
+    <string name="globe_east">东经 %1$s°</string>
+    <string name="globe_west">西经 %1$s°</string>
+    <string name="globe_turn_north">向北转</string>
+    <string name="globe_turn_south">向南转</string>
+    <string name="globe_turn_east">向东转</string>
+    <string name="globe_turn_west">向西转</string>
+    <string name="globe_zoom_in">放大</string>
+    <string name="globe_zoom_out">缩小</string>
+    <string name="globe_weather_in_center">查看中心的天气</string>
+    <string name="globe_home">回到我的位置</string>
+
+    <string name="globe_point">选中的位置</string>
+    <string name="globe_point_on_map">地球上 · %1$s：%2$s</string>
+    <string name="globe_point_amount">3 小时 %1$s</string>
+    <string name="globe_point_loading">正在加载天气</string>
+    <string name="globe_point_add">添加为地点</string>
+    <string name="globe_point_added">已在我的地点里</string>
+
+    <string name="globe_borders">显示国界</string>
+    <string name="globe_borders_text">国家之间的线。有争议的国界是虚线。</string>
+
+    <string name="debug_globe">调试：地球</string>
+    <string name="debug_globe_address">图片的地址</string>
+    <string name="debug_globe_text">留空：用 build 里的地址。用这台电脑上的图片：见 docs/globe-setup.md。</string>
+    <string name="debug_globe_use">使用并重新加载</string>
+    <string name="debug_globe_wrong">这不是一个以斜杠结尾的地址。</string>
+</resources>

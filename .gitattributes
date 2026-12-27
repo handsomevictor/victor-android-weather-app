@@ -1,2 +1,8 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+# Lists where several branches add lines at the same place. A merge keeps the lines of both.
+docs/device-checklist.md merge=union
+docs/api-notes.md merge=union
+CHANGELOG.md merge=union
+# Made by scripts/make-profiles.sh.
+app/src/release/generated/** linguist-generated

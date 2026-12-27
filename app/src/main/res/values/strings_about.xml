@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="about_title">About</string>
+    <string name="about_text">Version, sources of the data, open-source licences</string>
+    <string name="about_version">Version</string>
+    <string name="about_code">Source code</string>
+    <string name="about_licence">Licence of the app</string>
+    <string name="about_privacy">Privacy</string>
+    <string name="about_privacy_text">No account, no ads, no tracking. Your position is rounded to about 1\u00a0km. It is only sent to the weather services below, and to the service of your phone that knows the names of places. Once a day at most, the app looks for a new version on GitHub. You can switch that off.</string>
+
+    <string name="link_opens">Opens in the browser</string>
+    <string name="link_no_browser">There is no browser on this phone.</string>
+
+    <string name="sources_title">Sources of the data</string>
+    <string name="source_weather">Weather</string>
+    <!-- The licence asks for this sentence with a link. -->
+    <string name="source_open_meteo">Weather data by Open-Meteo.com</string>
+    <string name="source_weather_text">Forecasts, trends and the weather of the past. Open-Meteo combines the models of national weather services, among them Météo-France, ECMWF, DWD, NOAA, the Met Office, JMA, KNMI, DMI, MET Norway and Environment Canada. The app rounds the numbers and converts them to your units.</string>
+    <string name="source_models">All models and their licences</string>
+    <string name="source_past">Weather of past years</string>
+    <string name="source_past_text">For the trip climate and for this day last year. The app calculates its statistics from the ERA5 data of Copernicus and ECMWF, which it gets through Open-Meteo.</string>
+    <string name="source_copernicus" translatable="false">Copernicus Climate Change Service</string>
+    <!-- Words of the licence. -->
+    <string name="source_copernicus_words" translatable="false">Contains modified Copernicus Climate Change Service information 2026. Neither the European Commission nor ECMWF is responsible for any use that may be made of the Copernicus information or data it contains.</string>
+    <string name="source_meteo_france" translatable="false">Météo-France</string>
+    <string name="source_meteo_france_text">Source: Météo-France. Official alerts in France with the coast of their zones, which is simplified, and measurements of the nearest weather station. The app shows the time of the data next to it.</string>
+    <string name="source_ign" translatable="false">IGN, ADMIN EXPRESS</string>
+    <string name="source_ign_text">Source: IGN, ADMIN EXPRESS COG CARTO, December 2026. The borders of the French departments, which are simplified. The app uses them to find the alerts of a place.</string>
+    <string name="source_alerts">Alerts in other countries</string>
+    <string name="source_alerts_text">They come from the national authority that is named in each alert. The public alert server of KDE collects them.</string>
+    <string name="source_kde">KDE public alert server</string>
+    <string name="source_ecmwf" translatable="false">ECMWF</string>
+    <string name="source_ecmwf_text">The globe, and the trend of the next weeks. The app shows the data in a modified form: as colours, rounded, and compared with usual weather.</string>
+    <!-- The terms of ECMWF prescribe these words. -->
+    <string name="source_ecmwf_words" translatable="false">This service is based on data and products of the European Centre for Medium-Range Weather Forecasts (ECMWF). Source: www.ecmwf.int. This ECMWF data is published under a Creative Commons Attribution 4.0 International (CC BY 4.0). ECMWF does not accept any liability whatsoever for any error or omission in the data, their availability, or for any loss or damage arising from their use.</string>
+    <string name="source_maps">Coastlines and borders</string>
+    <string name="source_maps_text">Made with Natural Earth. The maps are in the public domain.</string>
+    <string name="source_natural_earth" translatable="false">Natural Earth</string>
+    <string name="source_names">Names of places</string>
+    <string name="source_names_text">The app contains a list of cities. Their English and Chinese names come from Natural Earth, their local names and positions from GeoNames. The search for all other places uses GeoNames, through Open-Meteo.</string>
+    <string name="source_geonames" translatable="false">GeoNames</string>
+    <string name="licence_cc_by" translatable="false">CC BY 4.0</string>
+    <string name="licence_ouverte" translatable="false">Licence Ouverte 2.0</string>
+
+    <string name="libraries_title">Open-source libraries</string>
+    <string name="libraries_text">Code of others in this app</string>
+    <string name="licence_text">Text of the licence</string>
+</resources>

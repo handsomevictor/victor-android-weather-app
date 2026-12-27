@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Project-local sdkmanager: private HOME, no writes outside this repository.
+: "${VAW_ROOT:?run: source scripts/env.sh}"
+export HOME="$VAW_TOOL_HOME"
+exec "$VAW_ROOT/scripts/sandbox.sh" "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "$@"

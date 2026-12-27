@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Trip climate (docs/07-climate.md). -->
+<resources>
+    <string-array name="climate_months">
+        <item>January</item>
+        <item>February</item>
+        <item>March</item>
+        <item>April</item>
+        <item>May</item>
+        <item>June</item>
+        <item>July</item>
+        <item>August</item>
+        <item>September</item>
+        <item>October</item>
+        <item>November</item>
+        <item>December</item>
+    </string-array>
+    <string-array name="climate_months_short">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mar</item>
+        <item>Apr</item>
+        <item>May</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Aug</item>
+        <item>Sep</item>
+        <item>Oct</item>
+        <item>Nov</item>
+        <item>Dec</item>
+    </string-array>
+    <!-- Below a chart, when there is no room for more. -->
+    <string-array name="climate_months_narrow">
+        <item>J</item>
+        <item>F</item>
+        <item>M</item>
+        <item>A</item>
+        <item>M</item>
+        <item>J</item>
+        <item>J</item>
+        <item>A</item>
+        <item>S</item>
+        <item>O</item>
+        <item>N</item>
+        <item>D</item>
+    </string-array>
+    <!-- %1$s is the name of the month, %2$d the day in it. -->
+    <string name="climate_date">%1$s %2$d</string>
+
+    <!-- The places on the page -->
+    <string name="climate_choose_place">Choose a place</string>
+    <string name="climate_change_place">Another place instead of %1$s</string>
+    <string name="climate_remove_place">Remove %1$s</string>
+    <string name="climate_add_place">Compare</string>
+    <string name="climate_add_place_description">Add a place to compare</string>
+    <string name="climate_no_place">What is the weather like in another month, or in another place? Choose a place to see it.</string>
+    <string name="climate_whole_year">Year</string>
+    <string name="climate_whole_year_description">The whole year</string>
+
+    <!-- The download -->
+    <string name="climate_downloading">Downloading the data of %1$d, %2$d/%3$d</string>
+    <string name="climate_waiting">Waiting until the other place is there</string>
+    <string name="climate_download_once">Every place is downloaded once. After that it works without a network.</string>
+    <string name="climate_cancel">Cancel</string>
+    <!-- For a screen reader: what the button does, and for which place -->
+    <string name="climate_download_button">%1$s, %2$s</string>
+    <string name="climate_stopped">The download was cancelled. %1$d of %2$d years are there.</string>
+    <string name="climate_continue">Continue</string>
+
+    <!-- One month -->
+    <string name="climate_temperature">Temperature</string>
+    <string name="climate_temperature_sentence">Days are usually %1$s, nights %2$s</string>
+    <string name="climate_range">%1$s to %2$s</string>
+    <string name="climate_about">about %1$s</string>
+    <string name="climate_day">Day</string>
+    <string name="climate_night">Night</string>
+    <string name="climate_strip_note">Each bar covers eight days out of ten (P10 to P90). The line in it is the median.</string>
+    <string name="climate_strip_description">%1$s: usually %2$s, median %3$s</string>
+    <string name="climate_rain">Rain and snow</string>
+    <!-- %1$d is the length of the month, %2$s a number of days. -->
+    <string name="climate_wet_days">Rain or snow on %2$s out of %1$d on average</string>
+    <!-- The ones with "few" are for a mean of less than one day. -->
+    <string name="climate_wet_days_few">Rain or snow on less than 1 day of the month on average</string>
+    <string name="climate_dry">Usually no rain or snow in the whole month</string>
+    <string name="climate_month_total">The whole month has %1$s on average. Days with less than %2$s do not count as rainy.</string>
+    <string name="climate_snow">Snow</string>
+    <string name="climate_snowfall">Fresh snow on %1$s on average</string>
+    <string name="climate_snowfall_few">Fresh snow on less than 1 day of the month on average</string>
+    <string name="climate_snowfall_none">No fresh snow in these years</string>
+    <string name="climate_snow_depth">Snow on the ground: usually %1$s, at most %2$s</string>
+    <string name="climate_snow_rare">Usually no snow on the ground, at most %1$s</string>
+    <string name="climate_snow_gone">The snow does not stay on the ground</string>
+    <string name="climate_wind">Wind</string>
+    <string name="climate_gusts">Gusts of %2$s or more on %1$s on average</string>
+    <string name="climate_gusts_few">Gusts of %1$s or more on less than 1 day of the month on average</string>
+    <string name="climate_gusts_none">No gusts of %1$s or more in these years</string>
+    <string name="climate_light">Daylight</string>
+    <string name="climate_first_daylight">Day length on the 1st</string>
+    <string name="climate_last_daylight">Day length at the end</string>
+    <string name="climate_sunshine">Sunshine per day</string>
+    <string name="climate_day_to_year">Year by year</string>
+    <string name="climate_year_description">%1$d: the highest temperature of a day is %2$s on average, rain or snow on %3$s</string>
+    <string name="climate_year_unfinished">The data of %1$d ends on %2$s. It does not count for the numbers above.</string>
+    <string name="climate_scale">Highest temperature of the day</string>
+    <string name="climate_rain_dots">Rain or snow, a larger dot means more</string>
+    <string name="climate_best_worst">Best and worst year</string>
+    <string name="climate_warmest">Warmest: %1$s, %2$s on average. Coldest: %3$s, %4$s.</string>
+    <string name="climate_same_temperature">All years were equally warm, %1$s on average.</string>
+    <string name="climate_driest">Best: %1$s, rain or snow on %2$s. Worst: %3$s, %4$s.</string>
+    <string name="climate_same_rain">All years had rain or snow on %1$s.</string>
+    <string name="climate_same_dry">No year had a day with rain or snow.</string>
+
+    <!-- Several places in one month -->
+    <string name="climate_compare_month">Side by side</string>
+    <string name="climate_row_wet_days">Days with rain or snow</string>
+    <string name="climate_row_total">Rain and snow in the month</string>
+    <string name="climate_row_snowfall">Days with fresh snow</string>
+    <string name="climate_row_snow_median">Snow on the ground, usually</string>
+    <string name="climate_row_snow_deepest">Snow on the ground, at most</string>
+    <string name="climate_row_gusts">Days with gusts of %1$s or more</string>
+
+    <!-- The whole year -->
+    <string name="climate_year_temperature">Mean temperature of the day</string>
+    <string name="climate_year_rain">Rain and snow per month</string>
+    <string name="climate_year_table">The year in numbers</string>
+    <string name="climate_annual_mean">Mean of the year</string>
+    <string name="climate_annual_total">Total of the year</string>
+    <string name="climate_touch_days">Hold and move to read every day. Tap to open the month.</string>
+    <string name="climate_touch_months">Hold and move to read every month. Tap to open it.</string>
+    <string name="climate_open_month">Open %1$s</string>
+    <string name="climate_curve_description">%1$s: coldest around %2$s with %3$s, warmest around %4$s with %5$s</string>
+    <string name="climate_bars_description">%1$s: %2$s in the year, driest month %3$s with %4$s, wettest month %5$s with %6$s</string>
+    <string name="climate_value_of">%1$s %2$s</string>
+    <string name="climate_row_mean">Mean temperature</string>
+    <string name="climate_row_warmest">Average high in the warmest month</string>
+    <string name="climate_row_coldest">Average low in the coldest month</string>
+    <string name="climate_row_year_total">Rain and snow per year</string>
+    <string name="climate_row_year_wet_days">Days with rain or snow per year</string>
+    <string name="climate_row_year_sunshine">Hours of sunshine per year</string>
+    <string name="climate_compare_hint">Add one or two more places to compare them over the year.</string>
+
+    <!-- Below every page -->
+    <string name="climate_note">%1$s %2$s</string>
+    <string name="climate_note_source">Based on reanalysis data of %1$s.</string>
+    <!-- When the places have different years. -->
+    <string name="climate_note_source_place">%1$s: based on reanalysis data of %2$s.</string>
+    <string name="climate_note_meaning">These are climate statistics, not a forecast. In mountains, on coasts and in fjords, the real values can differ a lot.</string>
+    <string name="climate_years">%1$s</string>
+    <string name="climate_list_separator">", "</string>
+
+    <!-- Units -->
+    <plurals name="climate_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="climate_less_than_a_day">less than 1 day</string>
+    <string name="climate_less_than_one">&lt;1</string>
+    <string name="climate_hours_minutes">%1$d h %2$d min</string>
+    <string name="climate_hours">%1$s h</string>
+    <string name="climate_minutes">%1$d min</string>
+
+    <!-- Choosing a place -->
+    <string name="climate_saved_places">My places</string>
+    <string name="climate_seen_places">Already looked at</string>
+    <string name="climate_place_on_page">On the page</string>
+
+    <!-- On the weather page -->
+    <string name="climate_link">The climate of this place in other months</string>
+    <string name="climate_last_year">This day last year</string>
+    <string name="climate_high_low">%1$s / %2$s</string>
+</resources>

@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Trip climate (docs/07-climate.md). -->
+<resources>
+    <string-array name="climate_months">
+        <item>1 月</item>
+        <item>2 月</item>
+        <item>3 月</item>
+        <item>4 月</item>
+        <item>5 月</item>
+        <item>6 月</item>
+        <item>7 月</item>
+        <item>8 月</item>
+        <item>9 月</item>
+        <item>10 月</item>
+        <item>11 月</item>
+        <item>12 月</item>
+    </string-array>
+    <string-array name="climate_months_short">
+        <item>1 月</item>
+        <item>2 月</item>
+        <item>3 月</item>
+        <item>4 月</item>
+        <item>5 月</item>
+        <item>6 月</item>
+        <item>7 月</item>
+        <item>8 月</item>
+        <item>9 月</item>
+        <item>10 月</item>
+        <item>11 月</item>
+        <item>12 月</item>
+    </string-array>
+    <!-- Below a chart, when there is no room for more. -->
+    <string-array name="climate_months_narrow">
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+        <item>8</item>
+        <item>9</item>
+        <item>10</item>
+        <item>11</item>
+        <item>12</item>
+    </string-array>
+    <!-- %1$s is the name of the month, %2$d the day in it. -->
+    <string name="climate_date">%1$s %2$d 日</string>
+
+    <!-- The places on the page -->
+    <string name="climate_choose_place">选择地点</string>
+    <string name="climate_change_place">把 %1$s 换成别的地点</string>
+    <string name="climate_remove_place">移除 %1$s</string>
+    <string name="climate_add_place">对比</string>
+    <string name="climate_add_place_description">添加一个地点来对比</string>
+    <string name="climate_no_place">别的月份或者别的地方，天气通常怎么样？选一个地点看看。</string>
+    <string name="climate_whole_year">全年</string>
+    <string name="climate_whole_year_description">全年</string>
+
+    <!-- The download -->
+    <string name="climate_downloading">正在下载 %1$d 年的数据 %2$d/%3$d</string>
+    <string name="climate_waiting">等前一个地点下载完</string>
+    <string name="climate_download_once">每个地点只需要下载一次，之后没有网络也能看。</string>
+    <string name="climate_cancel">取消</string>
+    <!-- For a screen reader: what the button does, and for which place -->
+    <string name="climate_download_button">%1$s，%2$s</string>
+    <string name="climate_stopped">下载已取消。%2$d 年的数据里已经有 %1$d 年。</string>
+    <string name="climate_continue">继续下载</string>
+
+    <!-- One month -->
+    <string name="climate_temperature">温度</string>
+    <string name="climate_temperature_sentence">白天通常 %1$s，夜间通常 %2$s</string>
+    <string name="climate_range">%1$s 到 %2$s</string>
+    <string name="climate_about">%1$s 左右</string>
+    <string name="climate_day">白天</string>
+    <string name="climate_night">夜间</string>
+    <string name="climate_strip_note">长条是十天里的八天（P10 到 P90）。里面的竖线是中位数。</string>
+    <string name="climate_strip_description">%1$s：通常 %2$s，中位数 %3$s</string>
+    <string name="climate_rain">降水</string>
+    <!-- %1$d is the length of the month, %2$s a number of days. -->
+    <string name="climate_wet_days">平均 %1$d 天里有 %2$s下雨或下雪</string>
+    <!-- The ones with "few" are for a mean of less than one day. -->
+    <string name="climate_wet_days_few">整个月下雨或下雪的日子平均不到 1 天</string>
+    <string name="climate_dry">整个月通常不下雨，也不下雪</string>
+    <string name="climate_month_total">整月平均降水 %1$s。降水不到 %2$s 的日子不算雨雪天。</string>
+    <string name="climate_snow">雪</string>
+    <string name="climate_snowfall">平均有 %1$s下雪</string>
+    <string name="climate_snowfall_few">整个月下雪的日子平均不到 1 天</string>
+    <string name="climate_snowfall_none">这几年没有下雪</string>
+    <string name="climate_snow_depth">积雪通常 %1$s 深，最深 %2$s</string>
+    <string name="climate_snow_rare">地面上通常没有积雪，最深 %1$s</string>
+    <string name="climate_snow_gone">地面上没有积雪</string>
+    <string name="climate_wind">风</string>
+    <string name="climate_gusts">平均有 %1$s的阵风达到 %2$s 或更强</string>
+    <string name="climate_gusts_few">阵风达到 %1$s 或更强的日子平均不到 1 天</string>
+    <string name="climate_gusts_none">这几年没有一天的阵风达到 %1$s</string>
+    <string name="climate_light">光照</string>
+    <string name="climate_first_daylight">月初的白昼</string>
+    <string name="climate_last_daylight">月末的白昼</string>
+    <string name="climate_sunshine">平均每天的日照</string>
+    <string name="climate_day_to_year">每年的样子</string>
+    <string name="climate_year_description">%1$d 年：每天的最高温平均 %2$s，%3$s下雨或下雪</string>
+    <string name="climate_year_unfinished">%1$d 年的数据到 %2$s为止，不算进上面的统计。</string>
+    <string name="climate_scale">当天的最高温</string>
+    <string name="climate_rain_dots">下雨或下雪，点越大，降水越多</string>
+    <string name="climate_best_worst">最好和最差的一年</string>
+    <string name="climate_warmest">最暖的是 %1$s，平均 %2$s；最冷的是 %3$s，平均 %4$s。</string>
+    <string name="climate_same_temperature">每年一样暖，平均都是 %1$s。</string>
+    <string name="climate_driest">最好的是 %1$s，%2$s下雨或下雪；最差的是 %3$s，有 %4$s。</string>
+    <string name="climate_same_rain">每年都有 %1$s下雨或下雪。</string>
+    <string name="climate_same_dry">每年都没有下雨，也没有下雪。</string>
+
+    <!-- Several places in one month -->
+    <string name="climate_compare_month">并排对比</string>
+    <string name="climate_row_wet_days">下雨或下雪的天数</string>
+    <string name="climate_row_total">整月降水量</string>
+    <string name="climate_row_snowfall">下雪的天数</string>
+    <string name="climate_row_snow_median">通常的积雪深度</string>
+    <string name="climate_row_snow_deepest">最深的积雪</string>
+    <string name="climate_row_gusts">阵风达到 %1$s 的天数</string>
+
+    <!-- The whole year -->
+    <string name="climate_year_temperature">全年日均温</string>
+    <string name="climate_year_rain">全年降水</string>
+    <string name="climate_year_table">全年对比</string>
+    <string name="climate_annual_mean">全年平均</string>
+    <string name="climate_annual_total">全年合计</string>
+    <string name="climate_touch_days">按住图表左右移动，看每一天。点一下，看那个月。</string>
+    <string name="climate_touch_months">按住图表左右移动，看每个月。点一下，打开那个月。</string>
+    <string name="climate_open_month">打开 %1$s</string>
+    <string name="climate_curve_description">%1$s：%2$s前后最冷，%3$s；%4$s前后最热，%5$s</string>
+    <string name="climate_bars_description">%1$s：全年 %2$s，%3$s最少，%4$s；%5$s最多，%6$s</string>
+    <string name="climate_value_of">%1$s %2$s</string>
+    <string name="climate_row_mean">年均温</string>
+    <string name="climate_row_warmest">最热月的平均最高温</string>
+    <string name="climate_row_coldest">最冷月的平均最低温</string>
+    <string name="climate_row_year_total">年降水量</string>
+    <string name="climate_row_year_wet_days">年降水天数</string>
+    <string name="climate_row_year_sunshine">年日照时数</string>
+    <string name="climate_compare_hint">再添加一两个地点，就能对比它们的全年气候。</string>
+
+    <!-- Below every page -->
+    <string name="climate_note">%1$s%2$s</string>
+    <string name="climate_note_source">基于 %1$s 年的再分析数据。</string>
+    <!-- When the places have different years. -->
+    <string name="climate_note_source_place">%1$s：基于 %2$s 年的再分析数据。</string>
+    <string name="climate_note_meaning">这是气候统计，不是预报。山区、海岸和峡湾地区的局部偏差可能较大。</string>
+    <string name="climate_years">%1$s 年</string>
+    <string name="climate_list_separator">、</string>
+
+    <!-- Units -->
+    <plurals name="climate_days">
+        <item quantity="other">%1$d 天</item>
+    </plurals>
+    <string name="climate_less_than_a_day">不到 1 天</string>
+    <string name="climate_less_than_one">&lt;1</string>
+    <string name="climate_hours_minutes">%1$d 小时 %2$d 分钟</string>
+    <string name="climate_hours">%1$s 小时</string>
+    <string name="climate_minutes">%1$d 分钟</string>
+
+    <!-- Choosing a place -->
+    <string name="climate_saved_places">我的地点</string>
+    <string name="climate_seen_places">看过的地点</string>
+    <string name="climate_place_on_page">已在页面上</string>
+
+    <!-- On the weather page -->
+    <string name="climate_link">看这个地方其他月份的气候</string>
+    <string name="climate_last_year">去年今天</string>
+    <string name="climate_high_low">%1$s / %2$s</string>
+</resources>

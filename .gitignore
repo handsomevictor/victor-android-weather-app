@@ -1,0 +1,47 @@
+# Local toolchain: SDK, JDK, emulators, Gradle cache, venv
+/.toolchain
+/screenshots/
+
+# Secrets and signing material. This repository is public.
+local.properties
+*.keystore
+*.jks
+*.jceks
+*.ks
+*.bks
+*.bcfks
+*.p12
+*.p8
+*.pfx
+*.pem
+*.key
+.env*
+secrets.properties
+keystore.properties
+google-services.json
+
+# Android / Gradle / Kotlin
+.gradle/
+build/
+/captures/
+.externalNativeBuild/
+.cxx/
+.kotlin/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.hprof
+
+# Python tools, /out/ is the example folder of tools/globe/build.py
+/out/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# IDE and OS
+.idea/
+*.iml
+.DS_Store
+

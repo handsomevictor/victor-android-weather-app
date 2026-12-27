@@ -1,0 +1,66 @@
+[
+  {
+    "tag_name": "2026.12.23-1-android",
+    "draft": false,
+    "body": "• Follow hiking and cycling routes from the map\n• Follow tracks on Android Auto while driving\n• Avoid unpaved roads on walking, cycling, or driving routes\n• Edit and sort imported areas alongside bookmarks and tracks\n• OSM data as of December 22\n• Find bomb shelters on the map\n• Fixed slow animations to the current position\n• Fixed routing failures and long detours near dead ends and disconnected roads\n• Bug fixes and improvements\nMore details at omaps.org/news\nSee [a detailed announce](https://organicmaps.app/news/) on our website when app updates are published in all stores.\nYou can get automatic app updates from GitHub [using Obtainium](https://github.com/organicmaps/organicmaps/wiki/Installing-Organic-Maps-from-GitHub-using-Obtainium).",
+    "assets": [
+      {
+        "name": "OrganicMaps-26122301-web-release.apk",
+        "state": "uploaded",
+        "size": 66138937,
+        "browser_download_url": "https://github.com/organicmaps/organicmaps/releases/download/2026.12.23-1-android/OrganicMaps-26122301-web-release.apk"
+      },
+      {
+        "name": "OrganicMaps-26122301-web-release.apk.sha256sum",
+        "state": "uploaded",
+        "size": 103,
+        "browser_download_url": "https://github.com/organicmaps/organicmaps/releases/download/2026.12.23-1-android/OrganicMaps-26122301-web-release.apk.sha256sum"
+      }
+    ]
+  },
+  {
+    "tag_name": "2026.12.02-5-android",
+    "draft": false,
+    "body": "• Pick a starting point on the map or elevation chart and follow a saved track in either direction\n• Improved address search in the US and Canada. Search is faster everywhere\n• OpenStreetMap data as of December 2\n• Avoid stairs when walking or cycling. Cyclists can also avoid unpaved roads\n• Walking routes mark difficult trails so you can choose to avoid them\n• Improved track recording and GPS recovery\n• Android Auto fixes\n• Faster, smoother map animations\nMore at omaps.org/news\nSee [a detailed announce](https://organicmaps.app/news/) on our website when app updates are published in all stores.\nYou can get automatic app updates from GitHub [using Obtainium](https://github.com/organicmaps/organicmaps/wiki/Installing-Organic-Maps-from-GitHub-using-Obtainium).",
+    "assets": [
+      {
+        "name": "OrganicMaps-26120205-web-release.apk",
+        "state": "uploaded",
+        "size": 66071726,
+        "browser_download_url": "https://github.com/organicmaps/organicmaps/releases/download/2026.12.02-5-android/OrganicMaps-26120205-web-release.apk"
+      },
+      {
+        "name": "OrganicMaps-26120205-web-release.apk.sha256sum",
+        "state": "uploaded",
+        "size": 103,
+        "browser_download_url": "https://github.com/organicmaps/organicmaps/releases/download/2026.12.02-5-android/OrganicMaps-26120205-web-release.apk.sha256sum"
+      }
+    ]
+  },
+  {
+    "tag_name": "v65.1",
+    "draft": false,
+    "body": "- fix overlay selection, preset selection, marking messages as read, updating app locale (et al) didn't work (#7448)",
+    "assets": [
+      {
+        "name": "StreetComplete-v65.1.apk",
+        "state": "uploaded",
+        "size": 82322021,
+        "browser_download_url": "https://github.com/streetcomplete/StreetComplete/releases/download/v65.1/StreetComplete-v65.1.apk"
+      }
+    ]
+  },
+  {
+    "tag_name": "v64.0-beta2",
+    "draft": false,
+    "body": "- Fix opening hours quest would show up for *any* barrier, amongst other things (#7267) (regression of #6732)",
+    "assets": [
+      {
+        "name": "StreetComplete-v64.0-beta2.apk",
+        "state": "uploaded",
+        "size": 89460072,
+        "browser_download_url": "https://github.com/streetcomplete/StreetComplete/releases/download/v64.0-beta2/StreetComplete-v64.0-beta2.apk"
+      }
+    ]
+  }
+]

@@ -1,0 +1,23 @@
+# Python 3.13. The upper four are used by the scripts in this folder, the others are what they need themselves.
+# Everything is pinned, so that the workflow and this computer make the same pictures.
+ecmwf-opendata==0.3.35
+eccodes==2.51.0
+numpy==2.5.5
+pillow==13.0.0
+
+attrs==26.1.0
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+eccodeslib==2.50.2.38
+eckitlib==2.5.1.38
+findlibs==0.1.5
+idna==3.22
+multiurl==0.3.10
+pycparser==3.12
+python-dateutil==4.0.0
+pytz==2026.6
+requests==2.34.2
+tqdm==4.70.2
+tzdata==2026.6
+urllib3==2.8.1

@@ -1,0 +1,28 @@
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+ <identifier>137725</identifier>
+ <sender>www.gov.uk/environment-agency</sender>
+ <sent>2026-12-24T10:21:52+00:00</sent>
+ <status>Actual</status>
+ <msgType>Alert</msgType>
+ <scope>Public</scope>
+ <info>
+  <language>en-GB</language>
+  <category>Met</category>
+  <event>Issue</event>
+  <urgency>Immediate</urgency>
+  <severity>Minor</severity>
+  <certainty>Likely</certainty>
+  <expires>2026-12-26T10:21:52+00:00</expires>
+  <senderName>Environment Agency</senderName>
+  <description>High tides over the next three days may lead to flooding. Flooding is possible over the next 4 days, with the highest tide expected around Midday on Saturday 26 December 2026. Locations most affected will be low lying land and roads at Fiddlers Ferry, Eastford Road, and Arpley Bridge. It is possible that river levels may affect Arpley Road under the railway bridge. We are closely monitoring the situation we will provide updated messaging during this period of high tides Avoid using low lying footpaths and any bridges near local watercourses. Do not attempt to walk or drive through flood water. This message will be updated by 10:00AM on Friday 25 December or as the situation changes.</description>
+  <web>https://check-for-flooding.service.gov.uk</web>
+  <area>
+   <areaDesc>Mersey Estuary at Warrington</areaDesc>
+   <polygon>53.4,-2.7 53.4,-2.5 53.3,-2.5 53.3,-2.7 53.4,-2.7</polygon>
+   <geocode>
+    <valueName>TargetAreaCode</valueName>
+    <value>013WATMEW</value>
+   </geocode>
+  </area>
+ </info>
+</alert>

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Blocks a commit that contains anything that looks like a secret.
+# This repository is public. Do not bypass this hook with --no-verify.
+set -euo pipefail
+# The name of a user can be the name of a person. Once it is in a commit, only a rewrite of the history takes it out.
+if git diff --cached -U0 --no-color | grep -E '^\+' | grep -qE '/(Users|home)/[A-Za-z0-9]'; then
+  echo "Blocked: a path has the name of a user. Write /Users/<user> instead." >&2
+  exit 1
+fi
+exec "$(git rev-parse --show-toplevel)/scripts/scan-secrets.sh" staged

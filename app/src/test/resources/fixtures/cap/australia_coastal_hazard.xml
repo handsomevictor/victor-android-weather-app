@@ -1,0 +1,50 @@
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+ <identifier>AusBoM-IDN21137-2026-12-24T11:49:38+00:00</identifier>
+ <sender>australia-weather</sender>
+ <sent>2026-12-24T11:49:38+00:00</sent>
+ <status>Actual</status>
+ <msgType>Update</msgType>
+ <scope>Public</scope>
+ <info>
+  <language>en-AU</language>
+  <category>Met</category>
+  <event>Weather</event>
+  <urgency>Unknown</urgency>
+  <severity>Unknown</severity>
+  <certainty>Unknown</certainty>
+  <eventCode>
+   <valueName>https://govshare.gov.au/xmlui/handle/10772/6495</valueName>
+   <value>weather</value>
+  </eventCode>
+  <effective>2026-12-24T11:49:32+00:00</effective>
+  <expires>2026-12-24T18:00:00+00:00</expires>
+  <senderName>Australian Government Bureau of Meteorology</senderName>
+  <headline>Coastal Hazard Warning for Sydney Metropolitan, Mid North Coast, Hunter, Illawarra and South Coast forecast districts</headline>
+  <description>DAMAGING SURF CONDITIONS which may lead to coastal erosion and damage to coastal infrastructure are possible about exposed beaches between Broulee (south of Batemans Bay) and Newcastle tonight and extending to Forster on Friday morning. Damaging surf conditions are forecast to persist during Friday. Surf conditions are expected to be more damaging at south-facing locations, particularly between Kiama and Terrigal around the time of the Friday morning high tide. Beach conditions in these areas could be dangerous and people should stay well away from the surf and surf exposed areas. Damaging surf conditions are expected to ease during Saturday morning. ABNORMALLY HIGH TIDES which may lead to sea water flooding of low-lying coastal areas between Broulee (south of Batemans Bay) and Forster, including Sydney. Tides are likely to rise above the normal high tide mark Friday morning and again late Saturday morning. Locations which may be affected include Sydney, Newcastle, Central Coast (including The Entrance North), Wollongong, Batemans Bay, and Forster.</description>
+  <web>http://www.bom.gov.au/australia/warnings</web>
+  <area>
+   <areaDesc>New South Wales: Mid North Coast, Hunter, Metropolitan, Illawarra and South Coast</areaDesc>
+   <geocode>
+    <valueName>AMOC-AreaCode</valueName>
+    <value>NSW_PW005</value>
+   </geocode>
+   <geocode>
+    <valueName>AMOC-AreaCode</valueName>
+    <value>NSW_PW002</value>
+   </geocode>
+   <geocode>
+    <valueName>AMOC-AreaCode</valueName>
+    <value>NSW_PW003</value>
+   </geocode>
+   <geocode>
+    <valueName>AMOC-AreaCode</valueName>
+    <value>NSW_PW006</value>
+   </geocode>
+   <geocode>
+    <valueName>AMOC-AreaCode</valueName>
+    <value>NSW_PW007</value>
+   </geocode>
+   <polygon>-33.0,151.8 -33.0,150.6 -34.6,150.3 -34.6,151.0 -33.0,151.8</polygon>
+  </area>
+ </info>
+</alert>

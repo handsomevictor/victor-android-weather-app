@@ -1,0 +1,280 @@
+package io.github.handsomevictor.weather.ui.globe
+
+import android.content.Context
+import android.graphics.ImageDecoder
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.handsomevictor.weather.core.Connection
+import io.github.handsomevictor.weather.core.GridPoint
+import io.github.handsomevictor.weather.core.connection
+import io.github.handsomevictor.weather.core.inAppLanguage
+import io.github.handsomevictor.weather.core.minutes
+import io.github.handsomevictor.weather.core.reconnections
+import io.github.handsomevictor.weather.data.local.GlobeSettings
+import io.github.handsomevictor.weather.data.local.Settings
+import io.github.handsomevictor.weather.data.remote.openmeteo.ForecastDetail
+import io.github.handsomevictor.weather.data.remote.openmeteo.FoundPlace
+import io.github.handsomevictor.weather.data.repo.AddResult
+import io.github.handsomevictor.weather.data.repo.FailureReason
+import io.github.handsomevictor.weather.data.repo.ForecastRepository
+import io.github.handsomevictor.weather.data.repo.GlobeRepository
+import io.github.handsomevictor.weather.data.repo.PlaceRepository
+import io.github.handsomevictor.weather.data.repo.RefreshResult
+import io.github.handsomevictor.weather.data.repo.WeatherRepository
+import io.github.handsomevictor.weather.di.AppScope
+import io.github.handsomevictor.weather.domain.Place
+import io.github.handsomevictor.weather.domain.globe.GeoPoint
+import io.github.handsomevictor.weather.domain.globe.GlobeDemand
+import io.github.handsomevictor.weather.domain.globe.GlobeForecast
+import io.github.handsomevictor.weather.domain.globe.GlobeFrame
+import io.github.handsomevictor.weather.domain.globe.GlobeLayer
+import io.github.handsomevictor.weather.location.PlaceName
+import io.github.handsomevictor.weather.location.PlaceNames
+import io.github.handsomevictor.weather.ui.weather.weatherPage
+import io.github.handsomevictor.weather.work.WidgetRefresher
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.util.Locale
+import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** What the user looks at. [time] is null for now. */
+internal data class GlobeLook(val layer: GlobeLayer, val time: Instant?, val isPlaying: Boolean = false) {
+    fun indexIn(forecast: GlobeForecast, now: Instant) = forecast.layers.getValue(layer).indexAt(time ?: now, layer)
+}
+
+@HiltViewModel
+internal class GlobeViewModel @Inject constructor(
+    @param:ApplicationContext private val context: Context,
+    private val globe: GlobeRepository,
+    private val weather: WeatherRepository,
+    private val forecasts: ForecastRepository,
+    private val names: PlaceNames,
+    private val clock: Clock,
+    private val places: PlaceRepository,
+    private val refresher: WidgetRefresher,
+    settings: GlobeSettings,
+    private val preferences: Settings,
+    @param:AppScope private val scope: CoroutineScope,
+) : ViewModel(), GlobeActions {
+    private val look = MutableStateFlow(GlobeLook(GlobeLayer.Temperature, time = null))
+    private val problem = MutableStateFlow<FailureReason?>(null)
+    private val loader = GlobeLoader(
+        saved = globe::saved, load = globe::load, discard = { globe.discard(it) }, computation = Dispatchers.Default,
+        onOutdated = ::lookForNewer,
+    )
+    private var outdated: Instant? = null
+
+    private val savedPlaces: Flow<List<GlobePlace>> = places.all.flatMapLatest { all ->
+        if (all.isEmpty()) return@flatMapLatest flowOf(emptyList())
+        combine(all.map { place -> weather.weather(place.point).map { place to it } }) { found ->
+            found.map { (place, weather) -> globePlace(place, weather, clock.instant()) }
+        }
+    }
+
+    /** Null until the database has answered, which takes a few milliseconds. */
+    val state: StateFlow<GlobeState?> = combine(globe.forecast, problem, savedPlaces, clock.minutes(), ::GlobeState)
+        .distinctUntilChanged()
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_MILLIS), null)
+
+    /** The pictures need much memory. They are gone some seconds after the page was left, and come back from the phone in a moment. */
+    val pictures: StateFlow<LoadedPictures> = channelFlow {
+        launch { context.reconnections().collect { refresh() } }
+        launch { loader.run(demands()) }
+        combine(loader.pictures, context.connection()) { pictures, connection -> pictures.copy(isOffline = connection == Connection.None) }
+            .collect { send(it) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_MILLIS, replayExpirationMillis = 0), LoadedPictures())
+
+    /** Null until they are read, which takes a few milliseconds. */
+    val lines: StateFlow<GlobeLines?> = combine(
+        flow { emit(decodeLines("coast")) },
+        settings.showsBorders.map { if (it) decodeLines("borders") else null },
+        ::GlobeLines,
+    ).flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Lazily, null)
+
+    override fun onLook(new: GlobeLook) {
+        look.value = new
+    }
+
+    /** What the page does on its own, when it appears and when there is a network again. Old pictures stay until there are new ones. */
+    fun refresh(maxAge: Duration = GlobeRepository.LIFETIME) {
+        viewModelScope.launch {
+            val result = globe.refresh(maxAge, ::frameOnScreen)
+            problem.value = (result as? RefreshResult.Failed)?.reason
+            if (problem.value == null) loader.retry()
+        }
+    }
+
+    /** The source has deleted a picture, so there must be a newer forecast. When there is none, it does not help to ask again. */
+    private suspend fun lookForNewer() {
+        val run = globe.forecast.first()?.run
+        if (run == outdated) return
+        outdated = run
+        refresh(Duration.ZERO)
+    }
+
+    override fun retry() {
+        problem.value = null
+        loader.retry()
+        refresh()
+    }
+
+    private fun frameOnScreen(forecast: GlobeForecast): GlobeFrame =
+        look.value.let { forecast.layers.getValue(it.layer).frames[it.indexIn(forecast, clock.instant())] }
+
+    private fun demands(): Flow<GlobeDemand?> =
+        combine(globe.forecast, look, context.connection(), clock.minutes()) { forecast, look, connection, now ->
+            val isMetered = connection != Connection.Unmetered
+            forecast?.let { GlobeDemand(it, look.layer, look.indexIn(it, now), look.isPlaying, isMetered) }
+        }.distinctUntilChanged()
+
+    private fun decodeLines(name: String) = GlobePicture.decode(
+        ImageDecoder.createSource(context.assets, "globe/$name.png"), GlobePicture.LINES_WIDTH, GlobePicture.LINES_HEIGHT,
+    )
+
+    // The sheet
+
+    /** @param saved the marker that was tapped. Null for any other point. */
+    private class Tap(val point: GeoPoint, val saved: GlobePlace?) {
+        val grid = GridPoint.of(point.latitude, point.longitude)
+    }
+
+    /** @param name what the phone calls the point in the language of the app. It takes a moment to find that out. */
+    private data class Chosen(
+        val tap: Tap, val name: Deferred<PlaceName?>, val problem: FailureReason? = null, val saving: Saving = Saving.Possible,
+    )
+
+    private val chosen = MutableStateFlow<Chosen?>(null)
+    private val languages = MutableStateFlow(context.resources.configuration.locales[0])
+    private var asking: Job? = null
+
+    /** Null when nothing is chosen. */
+    val point: StateFlow<GlobePointState?> = chosen.map { it?.tap }.distinctUntilChanged()
+        .flatMapLatest { tap -> if (tap == null) flowOf(null) else describe(tap) }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_MILLIS), null)
+
+    override fun choose(point: GeoPoint, saved: GlobePlace?) {
+        val tap = Tap(point, saved)
+        chosen.value = Chosen(tap, nameOf(tap))
+        askForWeather()
+    }
+
+    private fun nameOf(tap: Tap): Deferred<PlaceName?> = scope.async { if (tap.saved == null) names.nameOf(tap.grid) else null }
+
+    /** One request for one tap. The measurements of the stations nearby would be more, and the forecast knows the weather now, too. */
+    override fun askForWeather() {
+        val tap = chosen.value?.tap ?: return
+        change(tap) { it.copy(problem = null) }
+        asking?.cancel()
+        asking = viewModelScope.launch {
+            val result = forecasts.refresh(tap.grid, ForecastDetail.Full)
+            change(tap) { it.copy(problem = (result as? RefreshResult.Failed)?.reason) }
+        }
+    }
+
+    /**
+     * Saves the place under the name that the sheet shows. A phone without a service for names calls it by its position. Goes on when
+     * the sheet or the app is closed.
+     */
+    override fun add() {
+        val now = chosen.value?.takeIf { it.saving == Saving.Possible } ?: return
+        val tap = now.tap
+        change(tap) { it.copy(saving = Saving.Running) }
+        scope.launch {
+            val name = now.name.await()
+            val found = FoundPlace(
+                name = name?.name ?: GlobeTexts(context.inAppLanguage().resources).coordinates(tap.point, digits = 2),
+                region = name?.region,
+                country = name?.country,
+                countryCode = name?.countryCode,
+                timezone = forecasts.timezone(tap.grid),
+                point = tap.grid,
+                // The names of the phone are not always in the language of the app. The next line looks for a better one.
+                language = "",
+                exact = tap.point,
+            )
+            val result = places.add(found)
+            places.translateNames()
+            if (result != AddResult.TooMany) places.all.first { all -> all.any { it.isAt(tap.grid) } }
+            change(tap) { it.copy(saving = if (result == AddResult.TooMany) Saving.TooMany else Saving.Possible) }
+            // The widgets show the first place when the phone was never found.
+            refresher.redraw()
+        }
+    }
+
+    private fun Place.isAt(point: GridPoint) = !isCurrentLocation && this.point == point
+
+    /** Nothing happens when the user has chosen another place in the meantime. */
+    private fun change(tap: Tap, new: (Chosen) -> Chosen) = chosen.update { if (it?.tap === tap) new(it) else it }
+
+    override fun close() {
+        asking?.cancel()
+        chosen.value = null
+    }
+
+    /** The names of places change with the language, too. */
+    fun onLanguage(locale: Locale) {
+        if (locale == languages.value) return
+        languages.value = locale
+        scope.launch { places.translateNames() }
+        val tap = chosen.value?.tap ?: return
+        val name = nameOf(tap)
+        change(tap) { it.copy(name = name) }
+    }
+
+    private fun describe(tap: Tap): Flow<GlobePointState> {
+        val name = if (tap.saved == null) nameOfPoint(tap) else nameOfPlace(tap, tap.saved)
+        val saving = combine(chosen, places.all) { chosen, all ->
+            if (tap.saved != null || all.any { it.isAt(tap.grid) }) Saving.Saved else chosen?.saving
+        }
+        val reading = combine(preferences.units, languages) { units, _ -> units }
+        val page = combine(weather.weather(tap.grid), clock.minutes(), reading) { data, now, units ->
+            data?.let { weatherPage(it, now, units, context.inAppLanguage().resources) }
+        }
+        return combine(name, page, chosen, saving) { found, weather, chosen, state ->
+            GlobePointState(tap.point, found, weather, chosen?.problem, state)
+        }.distinctUntilChanged()
+    }
+
+    private fun nameOfPoint(tap: Tap): Flow<PointName> =
+        chosen.mapNotNull { now -> now?.takeIf { it.tap === tap }?.name }.distinctUntilChanged().transformLatest { name ->
+            emit(PointName.Searching)
+            emit(name.await()?.let { PointName.Known(it.name, it.country) } ?: PointName.Unknown)
+        }
+
+    private fun nameOfPlace(tap: Tap, saved: GlobePlace): Flow<PointName> = places.all.map { all ->
+        val name = all.firstOrNull { it.isCurrentLocation == saved.isCurrentLocation && it.point == tap.grid }?.name ?: saved.name
+        if (name.isEmpty()) PointName.CurrentLocation else PointName.Known(name, country = null)
+    }
+
+    private companion object {
+        const val KEEP_MILLIS = 5_000L
+    }
+}

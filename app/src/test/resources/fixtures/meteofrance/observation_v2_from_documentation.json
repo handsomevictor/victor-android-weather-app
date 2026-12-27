@@ -1,0 +1,14 @@
+[
+  {
+    "type": "Feature",
+    "geometry": { "type": "Point", "coordinates": [2.34, 48.82] },
+    "properties": {
+      "geo_id_insee": "75114001",
+      "reference_time": "2026-12-23T12:09:10Z",
+      "insert_time": "2026-12-23T12:03:20Z",
+      "validity_time": "2026-12-23T12:00:00Z",
+      "t": 280.35, "td": null, "u": 81, "dd": 240, "ff": 3.5, "raf10": 7.0, "ddraf10": 250,
+      "rr_per": 0.2, "pmer": 101840.0, "pres": 100910.0, "vv": 12000, "sss": 0, "insolh": null
+    }
+  }
+]

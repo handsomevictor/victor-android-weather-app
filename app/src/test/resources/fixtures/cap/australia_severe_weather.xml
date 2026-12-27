@@ -1,0 +1,54 @@
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+ <identifier>AusBoM-IDN21037-2026-12-24T11:45:17+00:00</identifier>
+ <sender>australia-weather</sender>
+ <sent>2026-12-24T11:45:17+00:00</sent>
+ <status>Actual</status>
+ <msgType>Update</msgType>
+ <scope>Public</scope>
+ <info>
+  <language>en-AU</language>
+  <category>Met</category>
+  <event>Weather</event>
+  <urgency>Unknown</urgency>
+  <severity>Unknown</severity>
+  <certainty>Unknown</certainty>
+  <eventCode>
+   <valueName>https://govshare.gov.au/xmlui/handle/10772/6495</valueName>
+   <value>weather</value>
+  </eventCode>
+  <effective>2026-12-24T11:45:15+00:00</effective>
+  <expires>2026-12-24T18:00:00+00:00</expires>
+  <senderName>Australian Government Bureau of Meteorology</senderName>
+  <headline>Severe Weather Warning for Sydney Metropolitan, Hunter, Illawarra, South Coast, Southern Tablelands and Snowy Mountains forecast districts</headline>
+  <description>DAMAGING SOUTHERLY WINDS averaging 60 to 70 km/h with peak gusts of around 90 km/h are possible over the coastal strip from Gosford to around Ulladulla from early Friday morning, easing late Friday night. HEAVY RAINFALL is possible over the Illawarra from Wollongong southwards during Friday evening, spreading to the South Coast overnight. 6 hour rainfall of 70 to 90 mm is expected, with isolated falls reaching 110 mm. Rainfall is forecast to ease during Saturday morning. Locations which may be affected include Gosford, Sydney, Wollongong, Nowra, Batemans Bay and Eden. A separate Coastal Hazard Warning and Flood Watches are also current. Please see https://www.bom.gov.au/weather-and-climate/warnings-and-alerts</description>
+  <web>http://www.bom.gov.au/australia/warnings</web>
+  <area>
+   <areaDesc>New South Wales: Hunter, Metropolitan, Illawarra, South Coast, Southern Tablelands and Snowy Mountains</areaDesc>
+   <geocode>
+    <valueName>AMOC-AreaCode</valueName>
+    <value>NSW_PW005</value>
+   </geocode>
+   <geocode>
+    <valueName>AMOC-AreaCode</valueName>
+    <value>NSW_PW003</value>
+   </geocode>
+   <geocode>
+    <valueName>AMOC-AreaCode</valueName>
+    <value>NSW_PW006</value>
+   </geocode>
+   <geocode>
+    <valueName>AMOC-AreaCode</valueName>
+    <value>NSW_PW007</value>
+   </geocode>
+   <geocode>
+    <valueName>AMOC-AreaCode</valueName>
+    <value>NSW_PW009</value>
+   </geocode>
+   <geocode>
+    <valueName>AMOC-AreaCode</valueName>
+    <value>NSW_PW010</value>
+   </geocode>
+   <polygon>-33.0,151.8 -33.0,150.6 -34.6,150.3 -34.6,151.0 -33.0,151.8</polygon>
+  </area>
+ </info>
+</alert>

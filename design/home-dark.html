@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>主界面 方向 A</title>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=Noto+Sans+SC:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+</style>
+<div style="width: 390px; height: 1040px; box-sizing: border-box; padding: 20px 16px 0; display: flex; flex-direction: column; gap: 12px; background: #0A0F1A; font-family: 'Inter','Noto Sans SC',system-ui,sans-serif; color: #F2F5FA; font-variant-numeric: tabular-nums">
+
+<div style="display: flex; justify-content: space-between; align-items: center">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h1 style="margin: 0; font-size: 20px; font-weight: 600">巴黎</h1>
+<div style="font-size: 12px; color: #A9B4C6">我的位置 · 更新于 13:05</div>
+</div>
+<div style="display: flex; gap: 4px">
+<button aria-label="添加城市" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 22px; background: #131C2B"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F2F5FA" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></button>
+<button aria-label="语言：中文 / English" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 22px; background: #131C2B; font-size: 13px; font-weight: 600">中</button>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 4px 4px 0">
+<div style="font-size: 88px; font-weight: 300; line-height: 1; letter-spacing: -3px">6°</div>
+<div style="font-size: 16px; font-weight: 500">小雨 · 最高 8° 最低 3°</div>
+<div style="font-size: 13px; color: #A9B4C6">体感 3° · 比昨天低 2°</div>
+</div>
+
+<button style="display: flex; align-items: center; gap: 8px; min-height: 44px; box-sizing: border-box; background: #3A2410; border-radius: 14px; padding: 10px 12px; font-size: 13px; font-weight: 500; color: #FFB869; text-align: left">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFB869" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 16H3L12 4z"></path><path d="M12 10v4"></path><path d="M12 17h.01"></path></svg>
+<span style="flex: 1">橙色预警 · 大风 · 至周四 06:00</span>
+<span>详情</span>
+</button>
+
+<div style="background: #131C2B; border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 12px; color: #A9B4C6">未来 8 小时</div>
+<div style="display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600">
+<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6FB1FF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"></path></svg>
+<span>14:00 开始下雨，约 3 小时</span>
+</div>
+<svg role="img" aria-label="未来 8 小时的温度曲线和降水概率" width="100%" viewBox="0 0 340 88" style="display: block">
+<polyline points="12,26 57,26 102,19 147,19 192,26 237,33 282,40 327,40" fill="none" stroke="#FFC46B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></polyline>
+<g fill="#FFC46B"><circle cx="12" cy="26" r="2.5"></circle><circle cx="57" cy="26" r="2.5"></circle><circle cx="102" cy="19" r="2.5"></circle><circle cx="147" cy="19" r="2.5"></circle><circle cx="192" cy="26" r="2.5"></circle><circle cx="237" cy="33" r="2.5"></circle><circle cx="282" cy="40" r="2.5"></circle><circle cx="327" cy="40" r="2.5"></circle></g>
+<g fill="#F2F5FA" font-size="11" font-weight="500" text-anchor="middle"><text x="12" y="14">6°</text><text x="57" y="14">6°</text><text x="102" y="10">7°</text><text x="147" y="10">7°</text><text x="192" y="14">6°</text><text x="237" y="21">5°</text><text x="282" y="28">4°</text><text x="327" y="28">4°</text></g>
+<g fill="#6FB1FF"><rect x="6" y="68" width="12" height="2" rx="1"></rect><rect x="51" y="56" width="12" height="14" rx="2"></rect><rect x="96" y="52" width="12" height="18" rx="2"></rect><rect x="141" y="54" width="12" height="16" rx="2"></rect><rect x="186" y="62" width="12" height="8" rx="2"></rect><rect x="231" y="66" width="12" height="4" rx="2"></rect><rect x="276" y="68" width="12" height="2" rx="1"></rect><rect x="321" y="68" width="12" height="2" rx="1"></rect></g>
+<g fill="#A9B4C6" font-size="11" text-anchor="middle"><text x="12" y="85">现在</text><text x="57" y="85">14</text><text x="102" y="85">15</text><text x="147" y="85">16</text><text x="192" y="85">17</text><text x="237" y="85">18</text><text x="282" y="85">19</text><text x="327" y="85">20</text></g>
+</svg>
+</div>
+
+<div style="background: #131C2B; border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 10px; font-size: 14px">
+<div style="font-size: 12px; color: #A9B4C6">16 天预报 · 第 8 天以后只是趋势</div>
+<div style="display: grid; grid-template-columns: 40px 1fr 30px 110px 30px; align-items: center; gap: 8px">
+<span style="font-weight: 500">周四</span>
+<span style="color: #A9B4C6">小雨 70%</span>
+<span style="text-align: right; color: #A9B4C6">3°</span>
+<span style="height: 4px; border-radius: 2px; background: #223046; position: relative"><span style="position: absolute; top: 0; bottom: 0; left: 44%; width: 56%; border-radius: 2px; background: #FFC46B"></span></span>
+<span style="text-align: right; font-weight: 500">8°</span>
+</div>
+<div style="display: grid; grid-template-columns: 40px 1fr 30px 110px 30px; align-items: center; gap: 8px">
+<span style="font-weight: 500">周五</span>
+<span style="color: #A9B4C6">多云 20%</span>
+<span style="text-align: right; color: #A9B4C6">2°</span>
+<span style="height: 4px; border-radius: 2px; background: #223046; position: relative"><span style="position: absolute; top: 0; bottom: 0; left: 33%; width: 56%; border-radius: 2px; background: #FFC46B"></span></span>
+<span style="text-align: right; font-weight: 500">7°</span>
+</div>
+<div style="display: grid; grid-template-columns: 40px 1fr 30px 110px 30px; align-items: center; gap: 8px">
+<span style="font-weight: 500">周六</span>
+<span style="color: #A9B4C6">晴 0%</span>
+<span style="text-align: right; color: #A9B4C6">-1°</span>
+<span style="height: 4px; border-radius: 2px; background: #223046; position: relative"><span style="position: absolute; top: 0; bottom: 0; left: 0%; width: 67%; border-radius: 2px; background: #FFC46B"></span></span>
+<span style="text-align: right; font-weight: 500">5°</span>
+</div>
+<div style="display: grid; grid-template-columns: 40px 1fr 30px 110px 30px; align-items: center; gap: 8px">
+<span style="font-weight: 500">周日</span>
+<span style="color: #A9B4C6">多云 10%</span>
+<span style="text-align: right; color: #A9B4C6">0°</span>
+<span style="height: 4px; border-radius: 2px; background: #223046; position: relative"><span style="position: absolute; top: 0; bottom: 0; left: 11%; width: 67%; border-radius: 2px; background: #FFC46B"></span></span>
+<span style="text-align: right; font-weight: 500">6°</span>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div style="background: #131C2B; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #A9B4C6">风</span><span style="font-size: 18px; font-weight: 500">18 km/h 西南</span></div>
+<div style="background: #131C2B; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #A9B4C6">湿度</span><span style="font-size: 18px; font-weight: 500">82%</span></div>
+<div style="background: #131C2B; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #A9B4C6">日出 / 日落</span><span style="font-size: 18px; font-weight: 500">08:43 / 16:57</span></div>
+<div style="background: #131C2B; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #A9B4C6">去年今天</span><span style="font-size: 18px; font-weight: 500">9° / 4°</span></div>
+</div>
+
+<nav aria-label="主导航" style="margin: auto -16px 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: #0E1522; border-top: 1px solid #223046; font-size: 11px">
+<button aria-current="page" style="min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #6FB1FF; font-weight: 600"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6FB1FF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17a4 4 0 0 1 .5-8 5 5 0 0 1 9.6 1.2A3.5 3.5 0 0 1 17 17H7z"></path></svg>天气</button>
+<button style="min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #A9B4C6"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#A9B4C6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"></path><path d="M10 20V4"></path><path d="M16 20v-7"></path><path d="M21 20H3"></path></svg>出行气候</button>
+<button style="min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #A9B4C6"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#A9B4C6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path><path d="M12 3c3 3.2 3 14.8 0 18"></path><path d="M12 3c-3 3.2-3 14.8 0 18"></path></svg>地球</button>
+<button style="min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #A9B4C6"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#A9B4C6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10"></path><path d="M18 7h2"></path><circle cx="16" cy="7" r="2"></circle><path d="M4 17h2"></path><path d="M10 17h10"></path><circle cx="8" cy="17" r="2"></circle></svg>设置</button>
+</nav>
+
+</div>
+</body>
+</html>

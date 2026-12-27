@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Git does not run pre-commit for a merge without conflicts.
+set -euo pipefail
+exec "$(dirname "${BASH_SOURCE[0]}")/pre-commit"

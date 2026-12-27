@@ -1,0 +1,259 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Victor Weather</string>
+    <string name="tab_weather">Weather</string>
+    <string name="tab_climate">Trip Climate</string>
+    <string name="tab_globe">Globe</string>
+    <string name="tab_settings">Settings</string>
+    <string name="settings_language">Language</string>
+    <string name="language_system">Follow the system</string>
+    <!-- Each language is always written in itself. -->
+    <string name="language_chinese" translatable="false">中文</string>
+    <string name="language_english" translatable="false">English</string>
+
+    <string name="weather_clear">Clear</string>
+    <string name="weather_mostly_clear">Mostly clear</string>
+    <string name="weather_partly_cloudy">Partly cloudy</string>
+    <string name="weather_overcast">Overcast</string>
+    <string name="weather_fog">Fog</string>
+    <string name="weather_drizzle">Drizzle</string>
+    <string name="weather_freezing_rain">Freezing rain</string>
+    <string name="weather_light_rain">Light rain</string>
+    <string name="weather_rain">Rain</string>
+    <string name="weather_heavy_rain">Heavy rain</string>
+    <string name="weather_light_snow">Light snow</string>
+    <string name="weather_snow">Snow</string>
+    <string name="weather_heavy_snow">Heavy snow</string>
+    <string name="weather_thunderstorm">Thunderstorm</string>
+    <string name="weather_thunderstorm_hail">Thunderstorm with hail</string>
+
+    <string name="rain_now">It is raining</string>
+    <string name="rain_now_for">Raining, stops in about %1$s</string>
+    <string name="rain_now_until">Raining until about %1$s</string>
+    <string name="rain_now_lasting">Raining, and it will not stop in the next hours</string>
+    <string name="rain_soon">Rain in about %1$s, for about %2$s</string>
+    <string name="rain_at">Rain from %1$s, for about %2$s</string>
+    <string name="rain_at_lasting">Rain from %1$s, for many hours</string>
+    <string name="rain_on_and_off">Rain on and off from %1$s to %2$s</string>
+    <string name="rain_possible">Rain is possible in the next 8 hours, chance up to %1$d%%</string>
+    <string name="rain_almost_none">Almost no rain in the next 8 hours</string>
+    <string name="rain_none">No rain in the next 8 hours</string>
+    <string name="rain_again">%1$s, then again from %2$s</string>
+    <string name="snow_now">It is snowing</string>
+    <string name="snow_now_for">Snowing, stops in about %1$s</string>
+    <string name="snow_now_until">Snowing until about %1$s</string>
+    <string name="snow_now_lasting">Snowing, and it will not stop in the next hours</string>
+    <string name="snow_soon">Snow in about %1$s, for about %2$s</string>
+    <string name="snow_at">Snow from %1$s, for about %2$s</string>
+    <string name="snow_at_lasting">Snow from %1$s, for many hours</string>
+    <string name="snow_on_and_off">Snow on and off from %1$s to %2$s</string>
+    <string name="snow_almost_none">Almost no snow in the next 8 hours</string>
+    <string name="snow_possible">Snow is possible in the next 8 hours, chance up to %1$d%%</string>
+
+    <string name="place_current">Current location</string>
+    <string name="debug_title">Debug: data</string>
+    <string name="debug_locate">Locate and refresh</string>
+    <string name="debug_no_place">No location yet</string>
+    <string name="debug_place">%1$s · %2$s</string>
+    <string name="debug_cache">Cache</string>
+    <string name="debug_cache_empty">empty</string>
+    <string name="debug_cache_fresh">saved %1$s, fresh</string>
+    <string name="debug_cache_expired">saved %1$s, expired</string>
+    <string name="debug_raw">Raw forecast</string>
+    <string name="debug_result_updated">Updated</string>
+    <string name="debug_result_fresh">Still fresh, nothing was requested</string>
+    <string name="debug_result_failed">Refresh failed: %1$s</string>
+    <string name="debug_busy">Locating and loading…</string>
+    <string name="debug_not_located">The location could not be found</string>
+    <string name="debug_cache_line">%1$s: %2$s</string>
+    <string name="debug_cache_forecast">Forecast</string>
+    <string name="debug_cache_forecast_widget">Forecast for widgets</string>
+    <string name="debug_cache_observation">Station observation</string>
+    <string name="debug_cache_stations">List of stations</string>
+    <string name="debug_cache_search">Place search</string>
+
+    <string name="failure_no_connection">No connection</string>
+    <string name="failure_unreachable">The data source could not be reached</string>
+    <string name="failure_source_error">The data source reported an error</string>
+    <string name="failure_paused">Paused to protect the data source</string>
+    <string name="failure_unreadable">The answer could not be read</string>
+
+    <!-- What a percentage is about. The second one is there when it can also snow. Chinese has one word for both. -->
+    <string name="chance_rain">Chance of rain</string>
+    <string name="chance_rain_or_snow">Chance of rain or snow</string>
+    <string name="chance_rain_in_sentence">chance of rain</string>
+    <string name="chance_rain_or_snow_in_sentence">chance of rain or snow</string>
+    <!-- "Chance of rain 90%" -->
+    <string name="chance_value">%1$s %2$d%%</string>
+
+    <string name="chart_now">Now</string>
+    <!-- Below the hours of a chart. The letters stand for the time, see DateTimeFormatter. -->
+    <string name="chart_hour_pattern">HH:mm</string>
+    <!-- Which parts a date has where there is little room: "Dec 27" -->
+    <string name="date_tiny_skeleton">MMMd</string>
+    <string name="chart_temperature">Temperature</string>
+    <!-- %6$s is "chance of rain" -->
+    <string name="chart_description">Next %1$d hours: %2$d to %3$d degrees, %6$s up to %4$d%% at %5$s:00</string>
+    <string name="chart_description_dry">Next %1$d hours: %2$d to %3$d degrees, %4$s 0%%</string>
+    <!-- %1$s is one of the two sentences above, %2$s and %6$s are "Friday 14:00", %7$s is "chance of rain" -->
+    <string name="chart_description_later">%1$s. Then until %2$s: %3$d to %4$d degrees, %7$s up to %5$d%%, %6$s</string>
+    <string name="chart_description_later_dry">%1$s. Then until %2$s: %3$d to %4$d degrees, %5$s 0%%</string>
+
+    <string name="widget_language">en</string>
+    <string name="widget_date_pattern">EEE, MMM d</string>
+    <string name="widget_tap_to_refresh">Tap to refresh</string>
+    <!-- The highest and the lowest temperature of today, where there is little room. -->
+    <string name="widget_range">↑%1$s ↓%2$s</string>
+    <!-- Short facts about the weather. A widget stays as it is for up to an hour, so they only name times, never "in 20 minutes". -->
+    <string name="widget_humidity">Humidity %1$d%%</string>
+    <string name="widget_uv">UV %1$d</string>
+    <string name="widget_wind_spoken">wind %1$s</string>
+    <string name="widget_sunrise">Sunrise %1$s</string>
+    <string name="widget_sunset">Sunset %1$s</string>
+    <string name="widget_rain_until">Rain until %1$s</string>
+    <string name="widget_snow_until">Snow until %1$s</string>
+    <string name="widget_rain_lasting">Rain for hours</string>
+    <string name="widget_snow_lasting">Snow for hours</string>
+    <string name="widget_rain_from">Rain from %1$s</string>
+    <string name="widget_snow_from">Snow from %1$s</string>
+    <string name="widget_rain_on_and_off">Showers from %1$s</string>
+    <string name="widget_snow_on_and_off">Snow showers from %1$s</string>
+    <string name="widget_rain_almost_none">Hardly any rain</string>
+    <string name="widget_snow_almost_none">Hardly any snow</string>
+    <!-- For a widget that is too narrow for "Chance of rain 45%". A drop stands beside it, so "Rain or snow" can be left out. -->
+    <string name="widget_chance_rain_short">Rain %1$d%%</string>
+    <string name="widget_chance_rain_or_snow_short">%1$d%%</string>
+    <string name="widget_dry">No rain for 8 h</string>
+    <!-- For a screen reader. %1$s is "Light rain, 6°, high 8°, low 3°" -->
+    <string name="widget_now_spoken">Now: %1$s</string>
+    <string name="widget_high_spoken">high %1$s</string>
+    <string name="widget_low_spoken">low %1$s</string>
+    <string name="widget_clock_name">Clock and weather</string>
+    <string name="widget_clock_description">Time, date, weather and the next hours. The larger it is, the more it shows, from 4×1 to 4×4.</string>
+    <string name="widget_square_name">Small square</string>
+    <string name="widget_square_description">Time, date and the weather now. 2×2 or 2×1.</string>
+    <string name="widget_weather_name">Weather only</string>
+    <string name="widget_weather_description">The weather now, with high and low. 2×1.</string>
+
+    <string name="debug_age">Data age %1$d h</string>
+    <string name="gallery_title">Debug: widgets</string>
+    <string name="gallery_loading">First start</string>
+    <string name="gallery_fresh">Fresh</string>
+    <string name="gallery_stale">4 hours old</string>
+    <string name="gallery_expired">13 hours old</string>
+    <string name="gallery_system_colors">System colours</string>
+
+    <string name="back">Back</string>
+    <string name="settings_widgets">Home screen widgets</string>
+    <string name="settings_widgets_text">Add them, change their look, and keep them up to date</string>
+    <string name="widgets_title">Widgets</string>
+    <string name="widgets_add">Add to home screen</string>
+    <string name="widgets_look">Look</string>
+    <string name="widgets_system_colors">Use system colours</string>
+    <string name="widgets_system_colors_text">Colours from your wallpaper instead of the ones of this app</string>
+    <string name="widgets_keep_updated">Keep them up to date</string>
+    <string name="widgets_location">Location</string>
+    <string name="widgets_location_text">Only the approximate position, rounded to about 1\u00a0km. It is only sent to the weather services, and to the service of your phone that knows the names of places.</string>
+    <string name="widgets_background">Location while the app is closed</string>
+    <string name="widgets_background_text">Choose “%1$s”. Then the widgets follow you when you travel. Without it, they stay at the place where you last opened the app.</string>
+    <string name="widgets_battery">Refresh without limits</string>
+    <string name="widgets_battery_text">Some phones stop the regular refresh to save battery. This app needs very little: one short request each time.</string>
+    <string name="widgets_allow">Allow</string>
+    <string name="widgets_allowed">Allowed</string>
+    <string name="widgets_log">Last 10 refreshes in the background</string>
+    <string name="widgets_log_empty">No refresh in the background yet</string>
+    <string name="widgets_log_time">MMM d, HH:mm:ss</string>
+    <string name="trigger_hourly">Regular refresh</string>
+    <string name="trigger_before_rain">More often before rain</string>
+    <string name="trigger_reconnected">Network is back</string>
+    <string name="trigger_widget_added">Widget added or phone restarted</string>
+    <string name="trigger_app_opened">App opened</string>
+    <string name="outcome_updated">Updated</string>
+    <string name="outcome_still_fresh">Already up to date</string>
+    <string name="outcome_no_place">No place yet</string>
+
+    <string name="language_short">EN</string>
+    <string name="language_button">Language: English. Switch to 中文.</string>
+    <string name="places_title">Places</string>
+    <string name="places_add">Add a place</string>
+    <string name="weather_my_location">My location</string>
+    <string name="weather_updated">Updated %1$s</string>
+    <string name="weather_offline">no connection</string>
+    <string name="weather_slow">Still loading. Your location or the connection may take a moment.</string>
+    <string name="weather_refresh_failed">refresh failed</string>
+    <string name="weather_updating">Updating</string>
+    <string name="weather_refresh">Refresh</string>
+    <string name="weather_high_low">High %1$s, low %2$s</string>
+    <string name="weather_feels_like">Feels like %1$s</string>
+    <string name="weather_warmer">%1$s warmer than yesterday</string>
+    <string name="weather_colder">%1$s colder than yesterday</string>
+    <string name="weather_same">Same as yesterday</string>
+    <string name="weather_station">Measured at %1$s, %2$s km away</string>
+    <string name="weather_no_value">–</string>
+    <string name="hours_title">Next 8 hours</string>
+    <string name="days_title">%1$d-day forecast</string>
+    <string name="days_title_trend">%1$d-day forecast · only a trend from day 8 on</string>
+    <string name="days_trend">Trend</string>
+    <string name="days_today">Today</string>
+    <string name="day_tomorrow">Tomorrow</string>
+    <string name="day_yesterday">Yesterday</string>
+    <!-- "Updated yesterday 22:17", "Local time tomorrow 02:05" -->
+    <string name="day_tomorrow_in_sentence">tomorrow</string>
+    <string name="day_yesterday_in_sentence">yesterday</string>
+    <string name="day_and_time">%1$s %2$s</string>
+    <!-- Above the columns of the forecast -->
+    <string name="days_date">Date</string>
+    <string name="days_weather">Weather</string>
+    <string name="days_low">Low</string>
+    <string name="days_high">High</string>
+    <!-- "Light rain · Chance of rain 90%" -->
+    <string name="days_weather_and_chance">%1$s · %2$s</string>
+    <!-- "Light rain, chance of rain 90%", for a screen reader -->
+    <string name="days_weather_and_chance_spoken">%1$s, %2$s</string>
+    <string name="days_description">%1$s: %2$s, low %3$s, high %4$s</string>
+    <string name="days_description_trend">Trend, %1$s</string>
+    <string name="metric_wind">Wind</string>
+    <string name="metric_humidity">Humidity</string>
+    <string name="metric_sun">Sunrise / sunset</string>
+    <string name="metric_uv">UV index, highest today</string>
+    <string name="metric_pressure">Pressure</string>
+    <string name="metric_visibility">Visibility</string>
+    <string name="metric_wind_value">%1$d %2$s %3$s</string>
+    <string name="metric_percent">%1$d%%</string>
+    <string name="metric_sun_value">%1$s / %2$s</string>
+    <string name="metric_sun_up">Sun is up all day</string>
+    <string name="metric_sun_down">Sun stays down</string>
+    <string name="metric_uv_value">%1$d %2$s</string>
+    <string name="metric_pressure_value">%1$d hPa</string>
+    <string name="metric_kilometers">%1$d km</string>
+    <string name="metric_meters">%1$d m</string>
+    <string name="unit_kmh">km/h</string>
+    <string name="unit_ms">m/s</string>
+    <string name="unit_mph">mph</string>
+    <string-array name="wind_directions">
+        <item>N</item>
+        <item>NE</item>
+        <item>E</item>
+        <item>SE</item>
+        <item>S</item>
+        <item>SW</item>
+        <item>W</item>
+        <item>NW</item>
+    </string-array>
+    <string name="uv_low">low</string>
+    <string name="uv_moderate">moderate</string>
+    <string name="uv_high">high</string>
+    <string name="uv_very_high">very high</string>
+    <string name="uv_extreme">extreme</string>
+    <string name="problem_no_connection">There is no internet connection.</string>
+    <string name="problem_unreachable">The weather service could not be reached.</string>
+    <string name="problem_source_error">The weather service has a problem right now.</string>
+    <string name="problem_paused">Too many requests. The app waits a few minutes to protect the free weather service.</string>
+    <string name="problem_unreadable">The answer of the weather service could not be read.</string>
+    <string name="problem_no_location">Your location could not be found. Turn on location in the settings of the phone.</string>
+    <string name="problem_retry">Try again</string>
+    <string name="location_question">Weather where you are</string>
+    <string name="location_reason">For this, the app needs the approximate position of the phone. Only the weather services and the phone\'s own service for place names get it.</string>
+    <string name="location_allow">Allow location</string>
+    <string name="trigger_pulled">Refreshed by hand</string>
+</resources>

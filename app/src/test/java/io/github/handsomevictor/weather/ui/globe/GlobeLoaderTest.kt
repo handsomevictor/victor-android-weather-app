@@ -1,0 +1,196 @@
+package io.github.handsomevictor.weather.ui.globe
+
+import android.graphics.Bitmap
+import io.github.handsomevictor.weather.data.remote.HttpStatusException
+import io.github.handsomevictor.weather.data.repo.FailureReason
+import io.github.handsomevictor.weather.domain.globe.GlobeDemand
+import io.github.handsomevictor.weather.domain.globe.GlobeForecast
+import io.github.handsomevictor.weather.domain.globe.GlobeFrame
+import io.github.handsomevictor.weather.domain.globe.GlobeLayer
+import io.github.handsomevictor.weather.domain.globe.GlobePictures
+import io.github.handsomevictor.weather.domain.globe.GlobeScale
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import java.io.File
+import java.io.IOException
+import java.time.Duration
+import java.time.Instant
+
+@RunWith(RobolectricTestRunner::class)
+class GlobeLoaderTest {
+    private val run = Instant.parse("2026-12-23T12:00:00Z")
+
+    private fun forecast(name: String = "", frames: Int = 5) = GlobeForecast(
+        run, run, "ECMWF",
+        GlobeLayer.entries.associateWith { layer ->
+            GlobePictures(
+                GlobeScale(0.0, 1.0, false),
+                List(frames) { GlobeFrame(run + Duration.ofHours(3L * it), "$name${layer.name.first().lowercase()}$it") },
+            )
+        },
+    )
+
+    private fun picture() = GlobePicture(Bitmap.createBitmap(1, 1, Bitmap.Config.ALPHA_8))
+
+    private val requests = mutableListOf<String>()
+    private val discarded = mutableListOf<String>()
+    private val noPicture = mutableSetOf<String>()
+    private var outdated = 0
+    private var onPhone = emptySet<String>()
+
+    /** What the source does. */
+    private var answer: suspend (String) -> Unit = {}
+    private val demand = MutableStateFlow<GlobeDemand?>(null)
+
+    private val loader = GlobeLoader(
+        saved = { onPhone },
+        load = { requests += it.file; answer(it.file); File(it.file) },
+        discard = { discarded += it.file },
+        computation = Dispatchers.Unconfined,
+        onOutdated = { outdated++ },
+        decode = { if (it.name in noPicture) throw IOException("no picture") else picture() },
+    )
+
+    private fun loading(block: suspend TestScope.(Job) -> Unit) = runTest(UnconfinedTestDispatcher()) {
+        val job = launch { loader.run(demand) }
+        block(job)
+        job.cancel()
+    }
+
+    private val opened get() = loader.pictures.value.opened.keys
+
+    @Test
+    fun `the picture on the screen comes first, then the rest of the layer, then the other layer`() = loading {
+        demand.value = GlobeDemand(forecast(), GlobeLayer.Temperature, index = 2)
+        assertEquals(listOf("t2", "t3", "t4", "t1", "t0", "p0", "p1", "p2", "p3", "p4"), requests)
+        // The other layer is on the phone, but it does not use the memory.
+        assertEquals(setOf("t0", "t1", "t2", "t3", "t4"), opened)
+        assertTrue("p4" in loader.pictures.value.saved!!)
+
+        demand.value = GlobeDemand(forecast(), GlobeLayer.Precipitation, index = 1)
+        assertEquals(setOf("p0", "p1", "p2", "p3", "p4"), opened)
+    }
+
+    @Test
+    fun `mobile data is only used for what the user looks at`() = loading {
+        onPhone = setOf("t4")
+        demand.value = GlobeDemand(forecast(), GlobeLayer.Temperature, index = 2, isMetered = true)
+        assertEquals(listOf("t2"), requests)
+        demand.value = demand.value!!.copy(index = 0)
+        assertEquals(listOf("t2", "t0"), requests)
+        demand.value = demand.value!!.copy(isPlaying = true)
+        assertEquals(listOf("t2", "t0", "t1"), requests)
+    }
+
+    @Test
+    fun `it leaves a picture that nobody waits for any more`() = loading {
+        val slow = CompletableDeferred<Unit>()
+        answer = { if (it == "t2") slow.await() }
+        demand.value = GlobeDemand(forecast(), GlobeLayer.Temperature, index = 2, isMetered = true)
+        assertEquals(emptySet<String>(), opened)
+        demand.value = demand.value!!.copy(index = 0)
+        assertEquals(setOf("t0"), opened)
+        slow.complete(Unit)
+        assertEquals(setOf("t0"), opened)
+    }
+
+    @Test
+    fun `without a connection it asks once and waits for another chance`() = loading {
+        answer = { throw IOException("no connection") }
+        demand.value = GlobeDemand(forecast(), GlobeLayer.Temperature, index = 2)
+        assertEquals(listOf("t2"), requests)
+        assertEquals(mapOf("t2" to FailureReason.Unreachable), loader.pictures.value.failed)
+        // The user wants to see another one.
+        demand.value = demand.value!!.copy(index = 0)
+        assertEquals(listOf("t2", "t0"), requests)
+
+        answer = {}
+        loader.retry()
+        assertEquals(emptyMap<String, FailureReason>(), loader.pictures.value.failed)
+        assertEquals(setOf("t0", "t1", "t2", "t3", "t4"), opened)
+        val before = loader.pictures.value
+        loader.retry()
+        assertEquals("nothing to repeat", before, loader.pictures.value)
+    }
+
+    @Test
+    fun `when it fails again after another chance, it says so again`() = loading {
+        answer = { throw IOException("no connection") }
+        demand.value = GlobeDemand(forecast(), GlobeLayer.Temperature, index = 2)
+        loader.retry()
+        assertEquals(listOf("t2", "t2"), requests)
+        assertEquals(setOf("t2"), loader.pictures.value.failed.keys)
+    }
+
+    /** The source keeps the pictures of one run. Later they are gone, and the list on the phone is too old. */
+    @Test
+    fun `a picture that is gone means that there is a newer forecast`() = loading {
+        answer = { if (it.startsWith("new")) Unit else throw HttpStatusException(404) }
+        demand.value = GlobeDemand(forecast(), GlobeLayer.Temperature, index = 2)
+        assertEquals(1, outdated)
+        demand.value = GlobeDemand(forecast("new "), GlobeLayer.Temperature, index = 1, isMetered = true)
+        assertEquals(setOf("new t1"), opened)
+        assertEquals(1, outdated)
+    }
+
+    @Test
+    fun `a file that is no picture is deleted and not shown`() = loading {
+        noPicture += "t2"
+        demand.value = GlobeDemand(forecast(), GlobeLayer.Temperature, index = 2, isMetered = true)
+        assertEquals(listOf("t2"), discarded)
+        assertEquals(mapOf("t2" to FailureReason.UnreadableAnswer), loader.pictures.value.failed)
+        assertFalse("t2" in loader.pictures.value.saved!!)
+    }
+
+    /** Otherwise the globe would be grey for a moment. */
+    @Test
+    fun `the old pictures stay until the new one is there`() = loading {
+        demand.value = GlobeDemand(forecast(), GlobeLayer.Temperature, index = 2, isMetered = true)
+        val slow = CompletableDeferred<Unit>()
+        answer = { slow.await() }
+        demand.value = GlobeDemand(forecast("new "), GlobeLayer.Temperature, index = 1, isMetered = true)
+        assertEquals(setOf("t2"), opened)
+        slow.complete(Unit)
+        assertEquals(setOf("new t1"), opened)
+    }
+
+    @Test
+    fun `it gives the memory back when the page is gone`() = loading { job ->
+        demand.value = GlobeDemand(forecast(), GlobeLayer.Temperature, index = 2)
+        assertEquals(5, opened.size)
+        job.cancel()
+        assertEquals(LoadedPictures(), loader.pictures.value)
+    }
+
+    @Test
+    fun `between two pictures both are drawn`() {
+        val pictures = forecast().layers.getValue(GlobeLayer.Temperature)
+        val (first, second) = List(2) { picture() }
+        val both = mapOf("t1" to first, "t2" to second)
+        fun at(hours: Double, opened: Map<String, GlobePicture> = both) = pictures.valuesAt(run.epochSecond + hours * 3600, opened)
+
+        assertEquals(listOf(first, 1f, null, 0f), at(3.0)!!.run { listOf(before, beforeShare, after, afterShare) })
+        val between = at(4.0)!!
+        assertEquals(first to second, between.before to between.after)
+        assertEquals(0.667f, between.beforeShare, 0.001f)
+        assertEquals(0.333f, between.afterShare, 0.001f)
+        // One of them is not there: the other one fades.
+        assertEquals(0.667f, at(4.0, both - "t2")!!.beforeShare, 0.001f)
+        assertEquals(second to 0.333f, at(4.0, both - "t1")!!.let { it.before to (it.beforeShare * 1000).toInt() / 1000f })
+        assertNull(at(9.0))
+        assertNull(at(99.0))
+    }
+}
