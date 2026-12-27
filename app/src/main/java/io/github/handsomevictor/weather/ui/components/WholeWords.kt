@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
@@ -21,6 +22,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
 
@@ -117,26 +119,42 @@ private fun String.parts(iterator: BreakIterator): List<String> {
 internal fun String.withBreaksInLongNames(): String = replace(LONG_NAME) { name -> name.value.replace(JOINT, "$0$BREAK_HERE") }
 
 /**
+ * A name of any length, such as the region and the country of a place, in as many lines as it needs. A new line only starts at a space or after
+ * a hyphen. When a word is wider than the room, all letters get smaller.
+ */
+@Composable
+fun FittingName(text: String, style: TextStyle, modifier: Modifier = Modifier) =
+    FittingText(text, remember(text) { text.withWholeWords() }, style, with(LocalDensity.current) { SMALL.toSp() }, modifier, maxLines = Int.MAX_VALUE, isName = true)
+
+/**
  * Makes a title as large as possible, from the size of [style] down to [smallest], with at most [maxLines] lines and no broken word. A
  * name that is still too long gets more lines, and a word that is too long gets even smaller letters: a title is never cut. Android
  * does not break a name after its hyphens, so the text gets places for that.
  */
 @Composable
-fun FittingTitle(text: String, style: TextStyle, smallest: TextUnit, modifier: Modifier = Modifier, maxLines: Int = 2) {
-    val shown = remember(text) { text.replace(HYPHEN_IN_WORD, "-$BREAK_HERE") }
+fun FittingTitle(text: String, style: TextStyle, smallest: TextUnit, modifier: Modifier = Modifier, maxLines: Int = 2) =
+    FittingText(text, text, style, smallest, modifier, maxLines, isName = false)
+
+/**
+ * @param prepared the same text, with invisible characters that say where a line may not end.
+ * @param isName a line only ends at a space or after a hyphen, also in Chinese, and a comma never stands alone.
+ */
+@Composable
+private fun FittingText(text: String, prepared: String, style: TextStyle, smallest: TextUnit, modifier: Modifier, maxLines: Int, isName: Boolean) {
+    val shown = remember(prepared) { prepared.replace(HYPHEN_IN_WORD, "-$BREAK_HERE") }
     val dots = rememberLineEndDots()
     BasicText(
         shown, modifier.semantics { this.text = AnnotatedString(text) }.then(dots.modifier), style = style,
-        onTextLayout = dots.onTextLayout, autoSize = FittingSize(smallest, style.fontSize, maxLines),
+        onTextLayout = dots.onTextLayout, autoSize = FittingSize(smallest, style.fontSize, maxLines, isName),
     )
 }
 
-private data class FittingSize(val smallest: TextUnit, val largest: TextUnit, val maxLines: Int) : TextAutoSize {
+private data class FittingSize(val smallest: TextUnit, val largest: TextUnit, val maxLines: Int, val isName: Boolean) : TextAutoSize {
     override fun TextAutoSizeLayoutScope.getFontSize(constraints: Constraints, text: AnnotatedString): TextUnit {
         var size = largest.value
         // Of those with more lines than wished for, the one with the fewest.
         var best: Pair<Float, Int>? = null
-        while (size >= TINY && (size >= smallest.value || best == null)) {
+        while (size >= minOf(TINY, smallest.value) && (size >= smallest.value || best == null)) {
             val layout = performLayout(constraints, text, size.sp)
             if (layout.fits()) {
                 if (layout.lineCount <= maxLines) return size.sp
@@ -151,7 +169,7 @@ private data class FittingSize(val smallest: TextUnit, val largest: TextUnit, va
         val letters = layoutInput.text.text
         return !didOverflowHeight && (0 until lineCount - 1).all { line ->
             val end = getLineEnd(line)
-            !letters[end - 1].isInWord() || !letters[end].isInWord()
+            if (isName) letters[end - 1] == ' ' || letters[end - 1] == BREAK_HERE else !letters[end - 1].isInWord() || !letters[end].isInWord()
         }
     }
 
@@ -166,6 +184,9 @@ private val EVEN_LINES = LineBreak(LineBreak.Strategy.Balanced, LineBreak.Strict
 private val LONG_PHRASE = Regex("\\p{IsHan}{6,}")
 private val LONG_NAME = Regex("\\S{16,}")
 private val JOINT = Regex("(?<=\\p{L})[-.](?=\\p{L})|/(?=\\p{L})")
+
+/** As large as the small texts of a phone with the usual font size. */
+private val SMALL = 10.dp
 
 /** Nobody can read less. */
 private const val TINY = 6f

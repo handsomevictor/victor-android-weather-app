@@ -110,5 +110,7 @@ internal fun SemanticsNode.textLayout(): TextLayoutResult =
 
 private fun TextLayoutResult.lineWidth(line: Int): Float = getLineRight(line) - getLineLeft(line)
 
-/** Also in a number or a time. Without Chinese, where a line can end everywhere. */
-private fun Char.isInWord() = this in 'a'..'z' || this in 'A'..'Z' || this in '0'..'9' || this == ':'
+/** Also in a number or a time. Not in Chinese or Thai: they have no spaces, so a line can end between two of their words. */
+private fun Char.isInWord() = isDigit() || this == ':' || isLetter() && Character.UnicodeScript.of(code) in WITH_SPACES
+
+private val WITH_SPACES = setOf(Character.UnicodeScript.LATIN, Character.UnicodeScript.GREEK, Character.UnicodeScript.CYRILLIC)

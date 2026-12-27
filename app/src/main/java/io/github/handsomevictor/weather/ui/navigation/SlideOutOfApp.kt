@@ -154,8 +154,11 @@ private const val QUIET_MILLIS = 50L
 /** After this, only the wallpaper is shown. It should be rare: then the home screen makes the app smaller when it leaves. */
 private const val LONGEST_UNCOVERING_MILLIS = 500L
 
-/** Usually it takes a few frames. A phone that needs longer shows hardly anything in time. */
-private const val LONGEST_WALLPAPER_MILLIS = 1_000L
+/**
+ * Usually it takes a few frames. But when the home screen was closed completely, Android starts it again in the background, and shows nothing new
+ * for 5 s after that. Whoever leaves the app just then waits for it, because the only other way out makes the app smaller.
+ */
+private const val LONGEST_WALLPAPER_MILLIS = 5_000L
 
 /** Two frames of a screen with 60 Hz. */
 private const val LATE_FRAME_MILLIS = 34L
@@ -198,7 +201,14 @@ private fun rememberHomeScreen(): Behind? {
  *
  * Android 16 fades the home screen in, and shows the wallpaper only when that is over. Until then the icons are in front of black.
  */
-private class HomeScreen(private val activity: Activity) : Behind {
+internal class HomeScreen(
+    private val activity: Activity,
+    /**
+     * When the home screen was closed to save memory, Android 17 starts it again in the background. After that it takes it for visible although it
+     * is not, and shows only black.
+     */
+    private val canBeLost: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN,
+) : Behind {
     private val window get() = activity.window
     private val saysWhenDrawn = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
     override var isShown by mutableStateOf(false)
@@ -257,6 +267,8 @@ private class HomeScreen(private val activity: Activity) : Behind {
 
     private fun setTransparent(isTransparent: Boolean) {
         isShown = setTranslucent(isTransparent) && isTransparent
+        // Nothing says whether it is lost. But then it helps to cover it once.
+        if (isShown && canBeLost && setTranslucent(false)) isShown = setTranslucent(true)
         window.decorView.background?.alpha = if (isShown) 0 else 255
         window.setFlags(if (isShown && !saysWhenDrawn) FLAG_SHOW_WALLPAPER else 0, FLAG_SHOW_WALLPAPER)
         // Android shows its last picture of the app until the app has drawn itself again. One of a transparent window is black.

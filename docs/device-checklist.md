@@ -20,7 +20,6 @@
 
 - 它的包名以 `.benchmark` 结尾，所以以后可以和正式版同时安装。试用完就卸载它。
 - 它的设置不会带到正式版里。
-- 在 push 之前，地球仪没有颜色，因为图片要由 GitHub 生成。海岸线、转动、放大和点一个地方都能用。
 
 ## 先看这 10 件事
 
@@ -177,10 +176,10 @@ Emulator 用的是电脑的显卡。所以地球在手机上是否流畅，只�
 
 只有在 push 之后，或者在真机上才能检查。步骤见 `docs/release-setup.md`。
 
-- [ ] 第一次 push 之后：Actions 页面的 CI 是绿色的。
-- [ ] 设置 4 个 secrets 之后：手动运行一次 Release。`build` 和 `sign` 是绿色的，`publish` 被跳过，日志里没有任何 secret。
+- [x] 第一次 push 之后：Actions 页面的 CI 是绿色的。
+- [x] 设置 4 个 secrets 之后：手动运行一次 Release。`build` 和 `sign` 是绿色的，`publish` 被跳过，日志里没有任何 secret。
 - [ ] 把试运行得到的 APK 装到手机上：能打开，天气和 widget 都正常。
-- [ ] 发布第一个 release：Releases 页面上有 APK 和 `.sha256`，标为 Pre-release，说明有中文和英文。
+- [x] 发布第一个 release：Releases 页面上有 APK 和 `.sha256`，标为 Pre-release，说明有中文和英文。
 - [ ] 发布第二个 release 之后，在手机上 设置 → 检查更新：显示新版本和更新说明。点"下载并安装"：Android 先问是否允许这个 APP 安装应用（Android 16 和更早：APP 先带你去设置），然后问是否更新。更新成功，设置和地点都还在。
 - [ ] 更新之后：widget 继续显示天气，过一会儿自动刷新。
 - [ ] 下载到一半时关掉网络：出现"继续下载"。打开网络后继续，不从头开始。

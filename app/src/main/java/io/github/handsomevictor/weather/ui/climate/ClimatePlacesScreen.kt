@@ -32,9 +32,9 @@ import io.github.handsomevictor.weather.data.remote.openmeteo.FoundPlace
 import io.github.handsomevictor.weather.data.repo.ClimatePlaces
 import io.github.handsomevictor.weather.data.repo.ClimateRepository
 import io.github.handsomevictor.weather.domain.Place
+import io.github.handsomevictor.weather.ui.components.FittingName
 import io.github.handsomevictor.weather.ui.components.PlaceText
 import io.github.handsomevictor.weather.ui.components.SettingsCard
-import io.github.handsomevictor.weather.ui.components.WholeWords
 import io.github.handsomevictor.weather.ui.components.rememberSmoothFling
 import io.github.handsomevictor.weather.ui.places.LeavingPage
 import io.github.handsomevictor.weather.ui.places.PlaceSearch
@@ -136,7 +136,7 @@ internal fun PlaceList(title: String, places: List<Place>, onPage: Set<GridPoint
             ) {
                 PlaceText(place.name.ifEmpty { stringResource(R.string.place_current) }, MaterialTheme.typography.bodyMedium)
                 val more = if (isOnPage) stringResource(R.string.climate_place_on_page) else regionAndCountry(place.region, place.country)
-                more?.let { WholeWords(it, color = AppTheme.colors.textSecondary, style = MaterialTheme.typography.bodySmall) }
+                more?.let { FittingName(it, MaterialTheme.typography.bodySmall.copy(color = AppTheme.colors.textSecondary)) }
             }
         }
     }

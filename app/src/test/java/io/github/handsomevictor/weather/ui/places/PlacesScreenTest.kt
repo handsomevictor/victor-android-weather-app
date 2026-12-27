@@ -239,7 +239,8 @@ class PlacesScreenTest {
     /** With names that are longer than the screen of the smallest phone. */
     private fun showLongNames() {
         items = items + item(4, "Saint-Remy-en-Bouzemont-Saint-Genest-et-Isson", "France").copy(region = "Grand Est", temperature = "-12°") +
-            item(5, "维多利亚-加斯泰兹", "西班牙").copy(region = "巴斯克自治区")
+            item(5, "维多利亚-加斯泰兹", "西班牙").copy(region = "巴斯克自治区") +
+            item(6, "Boston", "United States").copy(region = "Massachusetts", temperature = "-12°")
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                 AppTheme(dark) {

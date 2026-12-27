@@ -24,8 +24,8 @@ android {
         applicationId = "io.github.handsomevictor.weather"
         minSdk = 33
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // The pictures of the globe, see docs/globe-setup.md. A fork puts its own address here. It ends with a slash.
         buildConfigField("String", "GLOBE_BASE_URL", "\"https://handsomevictor.github.io/victor-android-weather-app/globe/\"")

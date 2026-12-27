@@ -62,10 +62,10 @@ import io.github.handsomevictor.weather.data.repo.FailureReason
 import io.github.handsomevictor.weather.data.repo.PlaceRepository
 import io.github.handsomevictor.weather.data.repo.RefreshResult
 import io.github.handsomevictor.weather.data.repo.refreshing
+import io.github.handsomevictor.weather.ui.components.FittingName
 import io.github.handsomevictor.weather.ui.components.PlaceText
 import io.github.handsomevictor.weather.ui.components.Shimmer
 import io.github.handsomevictor.weather.ui.components.SkeletonBlock
-import io.github.handsomevictor.weather.ui.components.WholeWords
 import io.github.handsomevictor.weather.ui.components.rememberSmoothFling
 import io.github.handsomevictor.weather.ui.theme.AppTheme
 import io.github.handsomevictor.weather.ui.theme.Dimens
@@ -248,7 +248,7 @@ private fun FoundRow(place: FoundPlace, isChosen: Boolean, onClick: () -> Unit) 
         Column(Modifier.weight(1f)) {
             PlaceText(place.name, MaterialTheme.typography.titleSmall)
             regionAndCountry(place.region, place.country)?.let {
-                WholeWords(it, color = AppTheme.colors.textSecondary, style = MaterialTheme.typography.bodySmall)
+                FittingName(it, MaterialTheme.typography.bodySmall.copy(color = AppTheme.colors.textSecondary))
             }
         }
         if (isChosen) Icon(painterResource(R.drawable.ic_check), contentDescription = null, Modifier.size(20.dp), tint = AppTheme.colors.rain)

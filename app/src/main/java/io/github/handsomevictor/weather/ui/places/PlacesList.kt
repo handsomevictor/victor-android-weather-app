@@ -57,8 +57,8 @@ import androidx.compose.ui.unit.sp
 import io.github.handsomevictor.weather.R
 import io.github.handsomevictor.weather.domain.HERE
 import io.github.handsomevictor.weather.ui.components.Accent
+import io.github.handsomevictor.weather.ui.components.FittingName
 import io.github.handsomevictor.weather.ui.components.FittingTitle
-import io.github.handsomevictor.weather.ui.components.WholeWords
 import io.github.handsomevictor.weather.ui.components.accent
 import io.github.handsomevictor.weather.ui.components.icon
 import io.github.handsomevictor.weather.ui.components.label
@@ -246,7 +246,7 @@ private fun PlaceCard(
             if (isHere) Icon(painterResource(R.drawable.ic_location), contentDescription = null, Modifier.size(20.dp), tint = colors.rain)
             Column(Modifier.weight(1f)) {
                 FittingTitle(name, MaterialTheme.typography.titleSmall.copy(color = colors.textPrimary), smallest = 12.sp)
-                details?.let { WholeWords(it, color = colors.textSecondary, style = MaterialTheme.typography.bodySmall) }
+                details?.let { FittingName(it, MaterialTheme.typography.bodySmall.copy(color = colors.textSecondary)) }
             }
             item.condition?.let {
                 Icon(

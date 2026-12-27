@@ -5,6 +5,23 @@ Versions follow [Semantic Versioning](https://semver.org/). Everything before 1.
 Every change is there twice: once in Chinese and once in English, in the same order. The app shows the part in its own language, so
 the headings must stay as they are. `scripts/release_info.py` checks this before a release.
 
+## 0.1.1 (2026-12-27)
+
+### 中文
+
+- 手机为了节省内存关掉过桌面时，离开 APP 也会正常滑出去：旁边没有黑色，APP 也不会缩小。桌面几秒之前才被关掉时，APP 可能要等几秒才滑出去。
+- 地点列表和搜索结果里，地区和国家的名称不会在词的中间换行，例如 Auvergne-Rhône-Alpes。一个词放不下时，字会小一点。
+- 已知问题：如果 Android 正好在你离开 APP 的那一刻关掉桌面，或者刚刚关掉桌面而且手机非常忙，APP 旁边仍然可能是黑色或白色，APP 也可能又回到屏幕上。
+
+### English
+
+- Leaving the app also slides it out when the phone had closed the home screen to save memory: nothing black beside it, and the app
+  does not get smaller. If that happened only a few seconds ago, it can take a few seconds until the app slides out.
+- In the list of places and in the search, the names of regions and countries are not broken inside of a word any more, such as
+  Auvergne-Rhône-Alpes. When a word is too wide, the letters get a little smaller.
+- Known problem: if Android closes the home screen in the very moment in which you leave the app, or has just closed it and the phone is
+  very busy, it can still be black or white beside the app, and the app may come back.
+
 ## 0.1.0 (2026-12-27)
 
 ### 中文

@@ -1,5 +1,8 @@
 package io.github.handsomevictor.weather.ui.navigation
 
+import android.app.Activity
+import android.os.Looper
+import android.os.OutcomeReceiver
 import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
@@ -27,9 +30,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.Duration
 import kotlin.math.absoluteValue
 
 /** The way out of the app. What Android draws behind it can only be seen on a phone, so here is something else instead of the home screen. */
@@ -165,13 +171,13 @@ class SlideOutOfAppTest {
     )
 
     /** @return after how many milliseconds the app moves. */
-    private fun waits(home: FakeHome, leave: () -> Unit): Long {
+    private fun waits(home: FakeHome, leave: () -> Unit, longest: Long = 1_000): Long {
         show(home)
         val start = compose.mainClock.currentTime
         compose.runOnUiThread(leave)
         while (left() == 0f) {
             frames(1)
-            assertTrue("It never moves", compose.mainClock.currentTime - start < 1_000)
+            assertTrue("It never moves", compose.mainClock.currentTime - start < longest)
         }
         assertTrue(home.isShown)
         val millis = compose.mainClock.currentTime - start
@@ -204,6 +210,16 @@ class SlideOutOfAppTest {
         }
     }
 
+    /** Android shows nothing new for up to 5 s after it has started the home screen again. Leaving before that would make the window smaller. */
+    @Test
+    fun `when Android has started the home screen again, the app still slides out`() {
+        for (leave in waysOut) {
+            val home = FakeHome().apply { busy = Int.MAX_VALUE; busyWithWallpaper = 4_500 / 16 }
+            waits(home, leave, longest = 5_400).let { assertTrue("$it ms", it in 5_000..5_250) }
+            assertFalse(home.hasLeft)
+        }
+    }
+
     /** Then there is only black behind the app, and only Android knows when that is over. */
     @Test
     fun `when nothing is there, the app leaves without moving`() {
@@ -216,9 +232,9 @@ class SlideOutOfAppTest {
             while (!home.hasLeft) {
                 frames(1)
                 assertEquals(0f, left(), 0f)
-                assertTrue("It never leaves", ++frames < 1_900 / 16)
+                assertTrue("It never leaves", ++frames < 5_900 / 16)
             }
-            assertTrue("$frames frames", frames > 1_500 / 16)
+            assertTrue("$frames frames", frames > 5_500 / 16)
         }
     }
 
@@ -298,6 +314,33 @@ class SlideOutOfAppTest {
         compose.onRoot().performTouchInput { down(centerRight); up() }
         frames(2)
         assertEquals(0, taps)
+    }
+
+    /** What Android 17 does with a home screen that it has started again in the background: it takes it for visible, so it does not show it. */
+    class ActivityBeforeLostHome : Activity() {
+        private var isTakenForVisible = true
+        var isHomeVisible = false
+
+        override fun setTranslucent(translucent: Boolean): Boolean {
+            if (!translucent) isHomeVisible = false else if (!isTakenForVisible) isHomeVisible = true
+            isTakenForVisible = translucent
+            return true
+        }
+
+        override fun requestFullscreenMode(request: Int, approvalCallback: OutcomeReceiver<Void?, Throwable>?) = Unit
+    }
+
+    @Test
+    fun `a home screen that Android has started again gets visible, too`() {
+        val activity = Robolectric.buildActivity(ActivityBeforeLostHome::class.java).setup().get()
+        val home = HomeScreen(activity, canBeLost = true)
+        assertTrue(home.show())
+        assertTrue(home.isShown)
+        assertTrue("There is only black behind the app", activity.isHomeVisible)
+        home.hide()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100))
+        assertFalse(home.isShown)
+        assertFalse(activity.isHomeVisible)
     }
 
     @Test
