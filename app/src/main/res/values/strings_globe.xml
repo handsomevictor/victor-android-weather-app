@@ -6,6 +6,9 @@
     <string name="globe_time">Time on the globe</string>
     <string name="globe_time_at">%1$s %2$s</string>
     <string name="globe_time_between">%1$s %2$s–%3$s</string>
+    <string name="globe_past">Past</string>
+    <string name="globe_now">Now</string>
+    <string name="globe_forecast">Forecast</string>
     <string name="globe_back_to_now">Back to now</string>
     <string name="globe_play">Play</string>
     <string name="globe_pause">Pause</string>
@@ -22,11 +25,13 @@
     <string name="globe_about_from">Where it comes from</string>
     <string name="globe_about_from_text">ECMWF, the European centre for weather forecasts, computes a forecast for the whole Earth four times a day. It is published about 7 hours later.</string>
     <string name="globe_about_way">How it gets to your phone</string>
-    <string name="globe_about_way_text">The app loads the numbers directly from ECMWF, and your phone turns them into colours. No server of ours is in between, and your position is not sent. On Wi-Fi it loads all pictures of the two days, about 12 MB. On mobile data it only loads what you look at, about 0.4 to 1 MB for each picture.</string>
+    <string name="globe_about_way_text">The app loads the numbers directly from ECMWF, and your phone turns them into colours. No server of ours is in between, and your position is not sent. On Wi-Fi it loads the pictures of two days first, about 12 MB. The other days are loaded when you look at them, about 0.4 to 1 MB for each picture. On mobile data it only ever loads what you look at. Loaded pictures stay on the phone and are not loaded again.</string>
+    <string name="globe_about_past">Past and forecast</string>
+    <string name="globe_about_past_text">You can see the past 6 days, and 6 days from the start of this forecast, with a picture every 3 hours. The past is what ECMWF computed at that time. It is very close to the real weather, but not measured by a station.</string>
     <string name="globe_about_detail">When you zoom in</string>
     <string name="globe_about_detail_text">From about twice the size on, the app loads a finer picture of the time that you see: a value every 11 km instead of every 28 km, about 1.5 to 4 MB. ECMWF publishes these files 2 hours later than the others. Until then, the forecast before is used for them.</string>
     <string name="globe_about_problem">When ECMWF cannot be reached</string>
-    <string name="globe_about_problem_text">Then the pictures come from a copy on GitHub, which can be some hours older. When that one cannot be reached either, you see the pictures that were loaded last, and this page says so.</string>
+    <string name="globe_about_problem_text">Then the pictures come from an exact copy at Google, and after that from a backup on GitHub, which has only two days and can be some hours older. When nobody can be reached, you see the pictures that are on the phone, and this page says so.</string>
     <string name="globe_about_words">Copyright and licence of ECMWF</string>
     <string name="globe_close">Close</string>
     <string name="globe_old">These pictures are old. They are from %1$s.</string>
@@ -38,6 +43,7 @@
     <string name="globe_picture_loading">Loading the picture for this time…</string>
     <string name="globe_picture_offline">No connection. No picture for this time.</string>
     <string name="globe_picture_missing">The picture for this time could not be loaded.</string>
+    <string name="globe_picture_not_now">There is no picture for now. This is the nearest one.</string>
     <string name="globe_problem_no_connection">No connection, so there are no weather colours yet.</string>
     <string name="globe_problem_source">The weather is not available right now, so there are no colours.</string>
 

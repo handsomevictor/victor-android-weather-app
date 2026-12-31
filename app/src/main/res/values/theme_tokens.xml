@@ -160,10 +160,10 @@
     <color name="sky_icon_bolt">#FFD04A</color>
 
     <!-- Lighter than the page background, so the icon stands out on a dark wallpaper. -->
-    <color name="launcher_sky_top">#1E6FD9</color>
-    <color name="launcher_sky_bottom">#6DB9F7</color>
-    <color name="launcher_glow">#8CFFE9A8</color>
-    <color name="launcher_glow_end">#00FFE9A8</color>
+    <color name="launcher_sky_top">#0C2F6E</color>
+    <color name="launcher_sky_bottom">#2C68B8</color>
+    <color name="launcher_glow">#4DFFDF94</color>
+    <color name="launcher_glow_end">#00FFDF94</color>
     <color name="launcher_sun_light">#FFE27A</color>
     <color name="launcher_sun">#FFAE1F</color>
     <color name="launcher_cloud_shade">#D5E5F8</color>

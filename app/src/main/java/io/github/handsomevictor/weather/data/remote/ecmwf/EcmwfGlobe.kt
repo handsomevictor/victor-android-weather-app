@@ -29,11 +29,14 @@ import java.time.temporal.ChronoUnit
  * Makes the pictures of the globe on the phone, from the open data of ECMWF. Of each file of 100 MB, it only loads the 0.3 MB that it needs,
  * or 1.4 to 1.8 MB for a picture with more detail. docs/api-notes.md describes the files.
  *
- * @param address ends with a slash.
+ * @param address ends with a slash. There are exact copies of the files at other addresses. They come some minutes later, and stay there
+ * for years instead of four days.
  */
 class EcmwfGlobe(
     private val http: LimitedHttp, private val address: HttpUrl, private val json: Json, private val computation: CoroutineDispatcher,
 ) : GlobeSource {
+    override val knowsNewest get() = true
+
     /** Where the fields are in the file of one step. */
     @Serializable
     private class Entry(val param: String, @SerialName("_offset") val offset: Long, @SerialName("_length") val length: Int)
@@ -53,7 +56,7 @@ class EcmwfGlobe(
     override suspend fun newest(known: Instant?, now: Instant): FoundForecast? {
         for (run in runs(now).takeWhile { known == null || it > known }) {
             val published = try {
-                // One byte is enough to know that it is there. All steps come at the same time.
+                // One byte is enough to know that it is there. A copy gets the steps one after the other, so this is the last one that is needed.
                 http.stream(address(Step(run, LAST_STEP, EcmwfGrid.Whole), "index"), { headersOf("Range", "bytes=0-0") }, RETRIES) { it.headers.getInstant("Last-Modified") }
             } catch (e: HttpStatusException) {
                 if (e.status == NOT_FOUND) continue else throw e
@@ -89,7 +92,7 @@ class EcmwfGlobe(
     override fun detailed(frame: GlobeFrame): List<GlobeFrame> {
         val parts = parts(frame.file)
         return listOf(0, BETWEEN_RUNS).map { earlier ->
-            GlobeFrame(frame.valid, DETAILED + name(parts.layer, parts.run - Duration.ofHours(earlier.toLong()), parts.hours + earlier))
+            GlobeFrame(frame.valid, DETAILED + globeFileName(parts.layer, parts.run - Duration.ofHours(earlier.toLong()), parts.hours + earlier))
         }
     }
 
@@ -131,32 +134,25 @@ class EcmwfGlobe(
         return address.newBuilder().addPathSegments("$folder/${DAY.format(start)}${HOUR.format(start)}0000-${step.hours}h-oper-fc$part.$ending").build()
     }
 
+    /** The same list as the one from GitHub. [withAllTimes] adds the rest. */
     private fun forecast(run: Instant, published: Instant): GlobeForecast {
         fun frames(layer: GlobeLayer, last: Int) = (0..last step BETWEEN_STEPS).map { hours ->
-            GlobeFrame(run + Duration.ofHours(hours.toLong()), name(layer, run, hours))
+            GlobeFrame(run + Duration.ofHours(hours.toLong()), globeFileName(layer, run, hours))
         }
         return GlobeForecast(
             run, published, ATTRIBUTION.replace("%d", run.atZone(ZoneOffset.UTC).year.toString()),
             mapOf(
-                GlobeLayer.Temperature to GlobePictures(GlobePixels.TEMPERATURE, frames(GlobeLayer.Temperature, LAST_STEP)),
-                GlobeLayer.Precipitation to GlobePictures(GlobePixels.PRECIPITATION, frames(GlobeLayer.Precipitation, LAST_STEP - BETWEEN_STEPS)),
+                GlobeLayer.Temperature to GlobePictures(GlobePixels.TEMPERATURE, frames(GlobeLayer.Temperature, LAST_PUBLISHED)),
+                GlobeLayer.Precipitation to GlobePictures(GlobePixels.PRECIPITATION, frames(GlobeLayer.Precipitation, LAST_PUBLISHED - BETWEEN_STEPS)),
             ),
         )
     }
-
-    private fun name(layer: GlobeLayer, run: Instant, hours: Int) =
-        "${prefix(layer)}_${NAME.format(run.atZone(ZoneOffset.UTC))}_${hours.toString().padStart(3, '0')}.png"
 
     private fun parts(file: String): Parts {
         val (detailed, prefix, day, hour, step) = requireNotNull(FILE.matchEntire(file)) { "Not one of our names" }.destructured
         val run = LocalDate.parse(day, DAY).atTime(hour.toInt(), 0).toInstant(ZoneOffset.UTC)
         val grid = if (detailed.isEmpty()) EcmwfGrid.Whole else EcmwfGrid.Detailed
-        return Parts(GlobeLayer.entries.first { prefix(it) == prefix }, run, step.toInt(), grid)
-    }
-
-    private fun prefix(layer: GlobeLayer) = when (layer) {
-        GlobeLayer.Temperature -> "t2m"
-        GlobeLayer.Precipitation -> "precip"
+        return Parts(GlobeLayer.entries.first { it.prefix == prefix }, run, step.toInt(), grid)
     }
 
     companion object {
@@ -175,9 +171,9 @@ class EcmwfGlobe(
 
         /** An older one says too little about the next days. */
         private val OLDEST = Duration.ofHours(36)
-        private const val BETWEEN_RUNS = 6
-        private const val BETWEEN_STEPS = 3
-        private const val LAST_STEP = 48
+
+        /** In the list of tools/globe/build.py, in hours. */
+        private const val LAST_PUBLISHED = 48
         private const val DETAILED = "detailed_"
 
         /** There is another source. */
@@ -188,7 +184,6 @@ class EcmwfGlobe(
         private val FILE = Regex("($DETAILED)?(t2m|precip)_(\\d{8})(\\d{2})_(\\d{3})\\.png")
         private val DAY = DateTimeFormatter.ofPattern("yyyyMMdd")
         private val HOUR = DateTimeFormatter.ofPattern("HH")
-        private val NAME = DateTimeFormatter.ofPattern("yyyyMMddHH")
 
         /** The words that https://apps.ecmwf.int/datasets/licences/general/ asks for, as in tools/globe/build.py. */
         private const val ATTRIBUTION = "Copyright © %d European Centre for Medium-Range Weather Forecasts (ECMWF). " +

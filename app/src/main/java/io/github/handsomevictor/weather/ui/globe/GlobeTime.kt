@@ -90,14 +90,14 @@ internal class GlobeTime(private val scope: CoroutineScope, private val spring: 
     }
 
     /**
-     * Runs to the end. At the end it starts again from the beginning. It waits when the next picture is not there yet.
+     * Runs to the end. At the end it starts again from [now]. It waits when the next picture is not there yet.
      *
      * @param isSmooth with removed animations, one picture follows the other without a transition.
      */
-    fun play(isSmooth: Boolean, canShow: (GlobeFrame) -> Boolean) {
+    fun play(isSmooth: Boolean, now: Int = 0, canShow: (GlobeFrame) -> Boolean) {
         pause()
         isNow = false
-        if (step >= lastStep) seconds = secondsAt(0.0)
+        if (step >= lastStep) seconds = secondsAt(if (now < lastStep) now.toDouble() else 0.0)
         isPlaying = true
         fun isReady(step: Int) = pictures?.frames?.getOrNull(step)?.let(canShow) == true
         run { if (isSmooth) runSmoothly(::isReady) else runInSteps(::isReady) }

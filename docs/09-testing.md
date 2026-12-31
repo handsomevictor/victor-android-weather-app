@@ -107,7 +107,7 @@ Instrumented 测试（在 emulator 里，只属于 extensive 测试）：
 ## CI
 
 - 仓库是 public 的，所以标准 runner 上的 GitHub Actions 是免费的。
-- `ci.yml`：在 push 和 pull request 时运行 lint 和全部的 JVM 测试。只在一个版本准备好时才 push，所以它运行的次数很少。
+- `ci.yml`：在 push 和 pull request 时运行 lint 和全部的 JVM 测试。库下载失败时，它等一下再试，最多 3 次；测试失败时不重试。只在一个版本准备好时才 push，所以它运行的次数很少。
 - `release.yml`：见 `11-release-update.md`。
 - 不在 CI 里运行 emulator 测试。
 

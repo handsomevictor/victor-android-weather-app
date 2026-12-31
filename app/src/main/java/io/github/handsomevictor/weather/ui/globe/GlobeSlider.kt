@@ -34,6 +34,7 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -41,11 +42,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
+import io.github.handsomevictor.weather.R
 import io.github.handsomevictor.weather.ui.theme.AppTheme
 import io.github.handsomevictor.weather.ui.theme.Dimens
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** Where a day begins. @param position from 0 to 1. */
@@ -54,7 +58,7 @@ internal data class DayMark(val name: String, val position: Float)
 
 /**
  * The time of the globe. The slider of Material composes itself again in every frame in which it moves. This one is only drawn again,
- * so nothing disturbs the globe while the time runs.
+ * so nothing disturbs the globe while the time runs. Above the line it says what is over, where this moment is, and what is a forecast.
  *
  * @param now where this moment is, from 0 to 1.
  * @param value the time in words.
@@ -68,8 +72,14 @@ internal fun GlobeSlider(
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelSmall
     val names = remember(days, measurer, style) { days.map { measurer.measure(it.name, style, softWrap = false, maxLines = 1) } }
-    val textHeight = names.maxOfOrNull { it.size.height } ?: 0
-    val height = with(LocalDensity.current) { (LINE * 2 + textHeight.toDp()).coerceAtLeast(Dimens.touchTarget) }
+    fun measure(text: String, weight: FontWeight? = null) = measurer.measure(text, style.merge(fontWeight = weight), softWrap = false, maxLines = 1)
+    val (pastText, nowText, forecastText) = listOf(R.string.globe_past, R.string.globe_now, R.string.globe_forecast).map { stringResource(it) }
+    val words = remember(pastText, nowText, forecastText, measurer, style) {
+        Triple(measure(pastText), measure(nowText, FontWeight.Bold), measure(forecastText))
+    }
+    val textHeight = maxOf(words.second.size.height, names.maxOfOrNull { it.size.height } ?: 0)
+    val lineY = with(LocalDensity.current) { textHeight.toDp() } + ABOVE_LINE
+    val height = with(LocalDensity.current) { (lineY + BELOW_LINE + textHeight.toDp()).coerceAtLeast(Dimens.touchTarget) }
     var isTouched by remember { mutableStateOf(false) }
     var isFocused by remember { mutableStateOf(false) }
     val thumb by animateFloatAsState(if (isTouched) 1f else 0f, MaterialTheme.motionScheme.fastSpatialSpec())
@@ -96,7 +106,7 @@ internal fun GlobeSlider(
             .focusable()
             .pointerInput(time, haptics) { detectTimeGestures(time, haptics) { isTouched = it } }
             .drawBehind {
-                val line = LINE.toPx()
+                val line = lineY.toPx()
                 val left = THUMB.toPx()
                 val width = size.width - 2 * left
                 fun x(share: Float) = left + width * share
@@ -105,17 +115,22 @@ internal fun GlobeSlider(
                 val share = if (time.lastStep == 0) 0f else (time.position / time.lastStep).toFloat()
 
                 drawRoundRect(colors.divider, Offset(left, line - bar.height / 2), bar, corner)
-                drawRoundRect(colors.rain, Offset(left, line - bar.height / 2), Size(width * share, bar.height), corner)
-                // Now: a small dot above the line. It stays visible next to the thumb.
-                drawCircle(colors.textSecondary, 2.dp.toPx(), Offset(x(now), line - 12.dp.toPx()))
-                var end = 0f
+                // How far the chosen time is from this moment.
+                drawRoundRect(colors.rain, Offset(x(minOf(now, share)), line - bar.height / 2), Size(width * abs(share - now), bar.height), corner)
+                drawRect(colors.textPrimary, Offset(x(now) - 1.dp.toPx(), textHeight.toFloat()), Size(2.dp.toPx(), line - textHeight))
+                val (past, moment, forecast) = words
+                val nowStart = (x(now) - moment.size.width / 2).coerceIn(0f, maxOf(0f, size.width - moment.size.width))
+                drawText(moment, colors.textPrimary, Offset(nowStart, 0f))
+                // Without room, or when nothing is over, the word is not needed.
+                val gap = 8.dp.toPx()
+                if (past.size.width + gap <= nowStart) drawText(past, colors.textSecondary)
+                val forecastStart = size.width - forecast.size.width
+                if (nowStart + moment.size.width + gap <= forecastStart) drawText(forecast, colors.textSecondary, Offset(forecastStart, 0f))
+                val starts = dateStarts(days.map { x(it.position) }, names.map { it.size.width.toFloat() }, size.width, gap = 6.dp.toPx())
                 days.forEachIndexed { index, day ->
-                    val text = names[index]
                     val mark = Offset(x(day.position) - 0.5.dp.toPx(), line + 6.dp.toPx())
                     drawRect(colors.textTertiary, mark, Size(1.dp.toPx(), 5.dp.toPx()))
-                    val start = (x(day.position) - text.size.width / 2).coerceIn(0f, maxOf(0f, size.width - text.size.width))
-                    if (start >= end) drawText(text, colors.textSecondary, Offset(start, line + 12.dp.toPx()))
-                    end = maxOf(end, start + text.size.width + 6.dp.toPx())
+                    starts[index]?.let { drawText(names[index], colors.textSecondary, Offset(it, line + 12.dp.toPx())) }
                 }
                 val center = Offset(x(share), line)
                 val radius = THUMB.toPx() + 2.dp.toPx() * thumb
@@ -124,6 +139,19 @@ internal fun GlobeSlider(
                 drawCircle(colors.rain, radius, center)
             },
     )
+}
+
+/**
+ * Where the dates begin: every one, or every second one and so on, so that they never touch and are equally far apart. Null for the others.
+ *
+ * @param centers of the marks that the dates belong to.
+ */
+internal fun dateStarts(centers: List<Float>, widths: List<Float>, room: Float, gap: Float): List<Float?> {
+    val starts = centers.zip(widths) { center, width -> (center - width / 2).coerceIn(0f, maxOf(0f, room - width)) }
+    val step = (1..centers.size).firstOrNull { step ->
+        (step until centers.size step step).all { starts[it] >= starts[it - step] + widths[it - step] + gap }
+    } ?: 1
+    return starts.mapIndexed { index, start -> start.takeIf { index % step == 0 } }
 }
 
 /** A tap goes to that time, and the thumb follows a finger. There is a light tick for every step. */
@@ -161,6 +189,9 @@ private suspend fun PointerInputScope.detectTimeGestures(time: GlobeTime, haptic
     }
 }
 
-/** From the upper edge to the middle of the line. */
-private val LINE = 18.dp
+/** From the words to the middle of the line, with room for the thumb. */
+private val ABOVE_LINE = 13.dp
+
+/** From the middle of the line to the lower edge without the dates. */
+private val BELOW_LINE = 14.dp
 private val THUMB = 9.dp

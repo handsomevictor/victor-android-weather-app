@@ -11,6 +11,7 @@ import io.github.handsomevictor.weather.data.local.GlobeSettings
 import io.github.handsomevictor.weather.data.local.WeatherDatabase
 import io.github.handsomevictor.weather.data.local.settings
 import io.github.handsomevictor.weather.data.remote.ecmwf.EcmwfGlobe
+import io.github.handsomevictor.weather.data.remote.ecmwf.withAllTimes
 import io.github.handsomevictor.weather.data.remote.globe.PublishedGlobe
 import io.github.handsomevictor.weather.data.repo.GlobePictureFiles
 import io.github.handsomevictor.weather.data.repo.GlobeRepository
@@ -44,11 +45,13 @@ object GlobeModule {
         suspend fun debugAddress() = if (BuildConfig.DEBUG) settings.debugAddress.first()?.toHttpUrlOrNull() else null
         // When one takes too long, the other source is faster. And when nobody answers, the page says so soon.
         val quick = client.newBuilder().connectTimeout(Duration.ofSeconds(6)).readTimeout(Duration.ofSeconds(8)).callTimeout(Duration.ofSeconds(30)).build()
-        // A forecast has 17 steps with a list and two fields each. There are four a day.
-        val ecmwf = EcmwfGlobe(
-            DataModule.limitedHttp(context, quick, "ecmwf", perDay = 500, perMinute = 100), "https://data.ecmwf.int/forecasts/".toHttpUrl(), json,
-            Dispatchers.Default,
-        )
+        // A step has a list and two fields, so the whole time in both layers needs about 400 requests. While it runs, there are two pictures
+        // in a second at most.
+        fun ecmwf(name: String, address: String) =
+            EcmwfGlobe(DataModule.limitedHttp(context, quick, name, perDay = 1_000, perMinute = 200), address.toHttpUrl(), json, Dispatchers.Default)
+        val ecmwf = ecmwf("ecmwf", "https://data.ecmwf.int/forecasts/")
+        // An exact copy, which ECMWF recommends when its own server is busy. It also has what is older than four days there.
+        val copy = ecmwf("ecmwf-copy", "https://storage.googleapis.com/ecmwf-open-data/")
         // One list and 33 pictures.
         val published = PublishedGlobe(
             DataModule.limitedHttp(context, quick, "globe", perDay = 500, perMinute = 60), { debugAddress() ?: BuildConfig.GLOBE_BASE_URL.toHttpUrl() }, json,
@@ -56,12 +59,13 @@ object GlobeModule {
         )
         return GlobeRepository(
             manifests = database.globeManifest(),
-            sources = { if (debugAddress() == null) listOf(ecmwf, published) else listOf(published) },
-            files = GlobePictureFiles(context.cacheDir.resolve("globe"), limit = 50_000_000, clock, Dispatchers.IO),
+            sources = { if (debugAddress() == null) listOf(ecmwf, copy, published) else listOf(published) },
+            files = GlobePictureFiles(context.cacheDir.resolve("globe"), limit = 100_000_000, clock, Dispatchers.IO),
             settings = settings,
             json = json,
             clock = clock,
             computation = Dispatchers.Default,
+            complete = { if (debugAddress() == null) it.withAllTimes() else it },
         )
     }
 }

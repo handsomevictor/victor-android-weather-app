@@ -66,7 +66,7 @@ import java.time.LocalTime
 /**
  * Which time the globe shows, what the colours mean, and where the data comes from.
  *
- * @param now the picture for this moment.
+ * @param now the picture for this moment, or the nearest one that is there.
  * @param lack why there is no picture for the time on the globe.
  * @param onPlay starts the time, and stops it again.
  */
@@ -129,7 +129,8 @@ private fun TimeControls(
     }
     val days = remember(pictures, texts) { dayMarks(pictures, texts) }
     GlobeSlider(
-        time, now.toFloat() / pictures.frames.lastIndex.coerceAtLeast(1), days, stringResource(R.string.globe_time), label,
+        time, (pictures.positionAt(state.now.epochSecond.toDouble()) / pictures.frames.lastIndex.coerceAtLeast(1)).toFloat(), days,
+        stringResource(R.string.globe_time), label,
     )
 }
 
@@ -291,6 +292,7 @@ private fun AboutData(onWords: () -> Unit) {
     for ((title, text) in listOf(
         R.string.globe_about_from to R.string.globe_about_from_text,
         R.string.globe_about_way to R.string.globe_about_way_text,
+        R.string.globe_about_past to R.string.globe_about_past_text,
         R.string.globe_about_detail to R.string.globe_about_detail_text,
         R.string.globe_about_problem to R.string.globe_about_problem_text,
     )) {

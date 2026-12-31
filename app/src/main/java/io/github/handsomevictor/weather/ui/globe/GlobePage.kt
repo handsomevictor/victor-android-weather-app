@@ -40,9 +40,18 @@ internal class GlobePage(val motion: GlobeMotion, val time: GlobeTime, layer: Gl
     var pictures by mutableStateOf<GlobePictures?>(null)
         private set
 
-    /** The picture for this moment. */
+    /** The picture for this moment, or the nearest one when that one cannot come. */
     var now by mutableIntStateOf(0)
         private set
+
+    /** The time of the picture for [now], when it is not the right one. */
+    private var instead by mutableStateOf<Instant?>(null)
+
+    /** What the globe shows. Null for this moment. */
+    val shown: Instant? get() = if (time.isNow) instead else pictures?.frames?.getOrNull(time.step)?.valid
+
+    /** The page has to say that this is not the picture for this moment. */
+    val isInstead: Boolean get() = time.isNow && instead != null
 
     /** What the controls cover. Only drawing reads it, like the [sheet]. */
     var controls by mutableStateOf(LabelRoom.Endless)
@@ -59,11 +68,15 @@ internal class GlobePage(val motion: GlobeMotion, val time: GlobeTime, layer: Gl
     /**
      * Called while the page is composed, before anything reads the time. So the first frame already shows the right one.
      * Returns the pictures of the layer.
+     *
+     * @param index which picture is shown for this moment. Usually the one that [GlobePictures.indexAt] says.
      */
-    fun show(forecast: GlobeForecast?, now: Instant): GlobePictures? {
+    fun show(forecast: GlobeForecast?, now: Instant, index: Int? = null): GlobePictures? {
         val pictures = forecast?.layers?.getValue(layer)
-        this.now = pictures?.indexAt(now, layer) ?: 0
+        val right = pictures?.indexAt(now, layer) ?: 0
+        this.now = index ?: right
         this.pictures = pictures
+        instead = if (this.now == right) null else pictures?.frames?.get(this.now)?.valid
         if (pictures != null) time.show(pictures, this.now)
         return pictures
     }
@@ -81,7 +94,9 @@ internal class GlobePage(val motion: GlobeMotion, val time: GlobeTime, layer: Gl
     /** What the user looks at. */
     fun look(): GlobeLook {
         val chosen: Instant? = if (time.isNow) null else pictures?.frames?.getOrNull(time.step)?.valid
-        return GlobeLook(layer, chosen, time.isPlaying, isClose = motion.rested.zoom >= DetailedPicture.CLOSE)
+        return GlobeLook(
+            layer, chosen, time.isPlaying, isClose = motion.rested.zoom >= DetailedPicture.CLOSE, instead = if (time.isNow) instead else null,
+        )
     }
 
     /**
@@ -141,8 +156,12 @@ internal fun rememberGlobePage(home: GlobeCamera): GlobePage {
 internal fun TellLook(page: GlobePage, onLook: (GlobeLook) -> Unit) {
     LaunchedEffect(page, onLook) {
         snapshotFlow { page.look() to page.time.isDragged }.distinctUntilChanged().collectLatest { (look, isDragged) ->
-            // While a finger moves the slider, nobody knows yet which picture will be needed. It is the one where the finger rests.
-            if (isDragged) delay(REST_MILLIS)
+            // While a finger moves the slider, nobody knows yet which picture will be needed. It is the one where the finger rests. But what is
+            // on the phone already can be seen at once.
+            if (isDragged) {
+                onLook(look.copy(isMoving = true))
+                delay(REST_MILLIS)
+            }
             onLook(look)
         }
     }

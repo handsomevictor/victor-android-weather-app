@@ -19,7 +19,7 @@ flowchart LR
 | Weather and widgets | Open-Meteo | Shows what was saved last |
 | Alerts | Météo-France in France, KDE elsewhere | France has a spare source |
 | Trip climate | Past weather from Open-Meteo | What was downloaded stays |
-| Globe | ECMWF | Spare pictures on GitHub |
+| Globe | ECMWF | The copy at Google, then spare pictures on GitHub |
 | Updates of the app | GitHub | Looks again later |
 
 Made with Kotlin and Jetpack Compose.
@@ -29,7 +29,7 @@ Made with Kotlin and Jetpack Compose.
 - **No server in between**: the phone asks the weather services itself, and does not need Google services.
 - **Official alerts**: each one is notified once, and again only when it gets worse.
 - **Trip climate**: answers "what is Iceland like in March?", and compares two or three places.
-- **Globe**: turn it and zoom in to see temperature and precipitation of the next 48 hours.
+- **Globe**: turn it and zoom in to see temperature and precipitation from the past 6 days to more than 5 days ahead.
 - **Opens without a connection**: pages and widgets first read what the phone has saved.
 
 ## What was hard

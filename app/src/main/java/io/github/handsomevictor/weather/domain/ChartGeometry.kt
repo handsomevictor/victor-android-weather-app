@@ -103,6 +103,8 @@ fun highestBars(hours: List<ChartHour>): Set<Int> {
  *
  * @param slotCount how many hours fit into [width]. [hours] can be fewer, then the end stays empty.
  * @param barText the part of [height] that is kept free between the line and the bars, for numbers above the bars.
+ * @param moreLine the part of [height] that only the line gets. So one can see how much warmer an hour is, and the bars stay as they are.
+ * @param smallestRange in degrees. A smaller difference does not fill the height of the line: a small change must not look like a big one.
  */
 fun chartGeometry(
     hours: List<ChartHour>,
@@ -111,15 +113,16 @@ fun chartGeometry(
     slotCount: Int = CHART_HOURS,
     textSize: Float = 11f,
     barText: Float = 0f,
+    moreLine: Float = 0f,
+    smallestRange: Double = 3.0,
 ): ChartGeometry {
-    val zones = zones(height - barText, moreText = max(0f, textSize - 11f), barText)
+    val zones = zones(height - barText - moreLine, moreText = max(0f, textSize - 11f), barText, moreLine)
     val step = (width - 2 * MARGIN) / (slotCount - 1)
 
     val temperatures = hours.mapNotNull { it.temperature }
     val highest = temperatures.maxOrNull() ?: 0.0
     val lowest = temperatures.minOrNull() ?: 0.0
-    // A small change must not look like a big one.
-    val range = max(highest - lowest, MIN_RANGE)
+    val range = max(highest - lowest, smallestRange)
     val top = (highest + lowest + range) / 2
 
     return ChartGeometry(
@@ -143,7 +146,7 @@ fun chartGeometry(
 /** The line lies between [top] and [bottom]. The bars stand on [baseline] and are at most [bars] high. */
 private class Zones(val top: Float, val bottom: Float, val bars: Float, val baseline: Float)
 
-private fun zones(height: Float, moreText: Float, barText: Float): Zones {
+private fun zones(height: Float, moreText: Float, barText: Float, moreLine: Float): Zones {
     // Larger text takes its space above the line and below the bars.
     val inner = height - 2 * moreText
     val zones = if (inner < SHORT) {
@@ -154,12 +157,11 @@ private fun zones(height: Float, moreText: Float, barText: Float): Zones {
         val more = max(0f, inner - TALL)
         Zones(top = 22f + 8f * t, bottom = 50f + 42f * t + 0.65f * more, bars = 22f + 14f * t + 0.35f * more, baseline = inner - 20f - 14f * t)
     }
-    return Zones(zones.top + moreText, zones.bottom + moreText, zones.bars, zones.baseline + moreText + barText)
+    return Zones(zones.top + moreText, zones.bottom + moreText + moreLine, zones.bars, zones.baseline + moreText + barText + moreLine)
 }
 
 /** This hour and the seven after it. */
 const val CHART_HOURS = 8
-private const val MIN_RANGE = 3.0
 private const val MIN_BAR = 2f
 private const val MARGIN = 16f
 private const val BAR_WIDTH = 12f

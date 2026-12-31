@@ -75,4 +75,37 @@ class GlobeDemandTest {
         val all = forecast.layers.values.flatMap { it.frames }.map { it.file }.toSet()
         assertNull(demand.next(GlobeProgress(opened = setOf("t0", "t1", "t2", "t3", "t4"), saved = all)))
     }
+
+    /** Six days before the forecast and six days of it, as on the phone. The forecast begins at t48. */
+    private val long = demand.copy(
+        forecast = GlobeForecast(
+            run.plusSeconds(48 * 10_800L), run, "ECMWF", mapOf(GlobeLayer.Temperature to pictures("t", 97), GlobeLayer.Precipitation to pictures("p", 96)),
+        ),
+        index = 52,
+    )
+
+    @Test
+    fun `only the two days after the start of the forecast are loaded without a question`() {
+        val done = long.work()
+        assertEquals((48..64).map { "t$it" }.toSet() + (48..64).map { "p$it" }, done.map { it.trimStart('+') }.toSet())
+        assertEquals("t52", done.first())
+        // Another day is loaded when somebody looks at it, and nothing else of that day.
+        assertEquals(listOf("t10"), long.copy(index = 10).work(GlobeProgress(saved = done.map { it.trimStart('+') }.toSet())))
+    }
+
+    @Test
+    fun `only the day before and the day after are in the memory`() {
+        val saved = long.forecast.layers.values.flatMap { it.frames }.map { it.file }.toSet()
+        val opened = long.copy(index = 20).work(GlobeProgress(saved = saved))
+        assertEquals((12..28).map { "t$it" }.toSet(), opened.toSet())
+        assertEquals(17, long.copy(index = 20).near.size)
+        assertEquals((0..8).map { "t$it" }, long.copy(index = 0).near.map { it.file })
+    }
+
+    @Test
+    fun `while the finger moves, only what is on the phone is shown`() {
+        val moving = long.copy(index = 20, isMoving = true)
+        assertEquals(emptyList<String>(), moving.work())
+        assertEquals(listOf("t20", "t22"), moving.work(GlobeProgress(saved = setOf("t20", "t22", "t40"))))
+    }
 }

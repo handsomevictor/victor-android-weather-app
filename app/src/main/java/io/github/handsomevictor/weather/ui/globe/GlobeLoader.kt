@@ -20,9 +20,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import kotlin.math.abs
 
 /** Why the globe shows no weather for a time. */
-internal enum class Lack { Loading, Offline, Failed, NotAsked }
+internal enum class Lack {
+    Loading, Offline, Failed, NotAsked,
+
+    /** There is a picture, but not the one for this moment. */
+    NotNow,
+}
 
 /** The pictures in the memory by the name of their file, and those that could not be loaded. */
 internal data class LoadedPictures(
@@ -41,6 +47,17 @@ internal data class LoadedPictures(
     val mayLoad: Boolean = true,
 ) {
     val progress get() = GlobeProgress(opened.keys, saved.orEmpty(), failed.keys, isBroken)
+
+    /**
+     * The picture for this moment. When that one cannot come, the nearest one that is on the phone: the page says of when it is.
+     *
+     * @param now which of the [frames] is the right one.
+     */
+    fun bestFor(now: Int, frames: List<GlobeFrame>): Int {
+        val lack = lackOf(frames[now])
+        if (lack == null || lack == Lack.Loading) return now
+        return frames.indices.filter { frames[it].file in opened || frames[it].file in saved.orEmpty() }.minByOrNull { abs(it - now) } ?: now
+    }
 
     /** Null when the picture is there. Without a connection nobody has to wait until an attempt has failed. */
     fun lackOf(frame: GlobeFrame): Lack? = when {
@@ -133,8 +150,10 @@ internal class GlobeLoader(
 
     /** The pictures of another layer or an earlier forecast stay until the one for the screen is there. */
     private fun LoadedPictures.withoutUnused(demand: GlobeDemand): LoadedPictures {
-        val wanted = demand.forecast.layers.getValue(demand.layer).frames.map { it.file }
-        return if (wanted.getOrNull(demand.index) in opened) copy(opened = opened.filterKeys { it in wanted }) else this
+        val frames = demand.forecast.layers.getValue(demand.layer).frames
+        val near = demand.near.mapTo(HashSet()) { it.file }
+        val far = if (frames[demand.index].file in opened) opened.keys - near else frames.mapTo(HashSet()) { it.file } - near
+        return copy(opened = opened - far)
     }
 
     private companion object {

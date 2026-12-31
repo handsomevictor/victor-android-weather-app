@@ -182,7 +182,7 @@ internal class ChartPicture(private val card: HoursCard, val visibleWidth: Float
         fun measure(text: String, weight: FontWeight) = measured.getOrPut(text to weight) {
             measurer.measure(text, style.copy(fontWeight = weight), softWrap = false, maxLines = 1, density = density)
         }
-        numbers = card.numbers.map { number -> number?.let { measure(it, FontWeight.Medium) } }
+        numbers = card.numbers.map { number -> number?.let { measure(it, FontWeight.Bold) } }
         barNumbers = card.barNumbers.map { number -> number?.let { measure(it, FontWeight.Medium) } }
         labels = card.labels.map { measure(it.text, if (it.startsDay) FontWeight.SemiBold else FontWeight.Normal) }
 
@@ -203,7 +203,8 @@ internal class ChartPicture(private val card: HoursCard, val visibleWidth: Float
             val moreText = max(0f, textSize - 11)
             geometry = chartGeometry(
                 card.hours, width = 2 * MARGIN + step * (card.hours.size - 1).coerceAtLeast(1), height = CHART_HEIGHT + 3 * moreText,
-                slotCount = card.hours.size.coerceAtLeast(2), textSize = textSize, barText = BAR_TEXT + moreText,
+                slotCount = card.hours.size.coerceAtLeast(2), textSize = textSize, barText = BAR_TEXT + moreText, moreLine = MORE_LINE,
+                smallestRange = SMALLEST_RANGE,
             )
             baselines = geometry.slots.zip(numbers) { slot, number -> number?.let { geometry.numberBaseline(slot, it.width()) } }
             val important = card.labels.indices.filter { it == 0 || card.labels[it].startsDay }.toSet()
@@ -259,8 +260,14 @@ private const val WIDEST_STEP = 52f
 /** Between the numbers above the highest bars and the line. */
 private const val BAR_TEXT = 3f
 
+/** The line is 28 dp high in the design of the widgets, where there is little room. Here it is 118 dp, so that one sees every degree. */
+private const val MORE_LINE = 90f
+
+/** In degrees. With a line this high, three degrees would look like a storm. */
+private const val SMALLEST_RANGE = 5.0
+
 /** With the smallest text. Also the height of the skeleton. */
-internal const val CHART_HEIGHT = 106f + BAR_TEXT
+internal const val CHART_HEIGHT = 106f + BAR_TEXT + MORE_LINE
 
 /** At least so much space between two texts below the chart. */
 private const val LABEL_GAP = 5f

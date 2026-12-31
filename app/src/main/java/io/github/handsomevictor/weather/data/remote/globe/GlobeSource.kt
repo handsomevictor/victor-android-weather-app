@@ -17,6 +17,9 @@ class FoundForecast(val forecast: GlobeForecast, val json: String)
  * when one source has a problem, the next one can be asked for it.
  */
 interface GlobeSource {
+    /** Whether "nothing newer" is true for everybody. Another source could only have less. */
+    val knowsNewest: Boolean get() = false
+
     /**
      * Null when there is nothing newer than [known].
      *

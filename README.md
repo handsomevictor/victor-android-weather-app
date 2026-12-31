@@ -15,7 +15,7 @@
 - 天气页的背景是会动的天空：小雨、大雨、雪、云、雾、太阳、星星和闪电，和外面的天气一样。可以关掉。
 - 官方天气预警的通知。法国使用 Météo-France 的数据，其他地区尽力而为。
 - 出行气候：一个地方在某个月通常是什么天气，来自最近三个完整年份的数据。可以并排比较两个或三个地点。
-- 可以转动和放大的地球仪，显示全球未来 48 小时的气温和降水，并标出你的地点和 12 个有名的城市。
+- 可以转动和放大的地球仪，显示全球过去 6 天到未来约 5 天半的气温和降水，每 3 小时一张，并标出你的地点和 12 个有名的城市。
 - 中文和英文。深色和浅色。四种字体大小。公制和英制单位。
 - 在 APP 里检查和安装新版本。
 
@@ -27,7 +27,7 @@
 
 | 天气，浅色 | 天气，深色 | 出行气候，两个地点 | 地球仪，气温 | 地球仪，放大看降水 | 桌面 widget |
 | --- | --- | --- | --- | --- | --- |
-| ![天气页面，浅色主题，背景是下着小雨的天空：伦敦，6°，毛毛雨](docs/images/weather-light-zh.webp) | ![天气页面，深色主题，背景是下着小雨的夜空：东京，5°，毛毛雨](docs/images/weather-dark-zh.webp) | ![出行气候：伦敦和东京全年的气温和降水](docs/images/climate-zh.webp) | ![地球仪：气温和主要城市](docs/images/globe-zh.webp) | ![放大的地球仪：欧洲的降水，标出保存的伦敦和罗马](docs/images/globe-close-zh.webp) | ![桌面上的三个 widget，背景是现在的天空：伦敦，6°，毛毛雨](docs/images/widgets-zh.webp) |
+| ![天气页面，浅色主题，背景是下着小雨的夜空：罗马，14°，小雨](docs/images/weather-light-zh.webp) | ![天气页面，深色主题，背景是有星星的夜空：伦敦，7°，大部晴朗](docs/images/weather-dark-zh.webp) | ![出行气候：伦敦和东京全年的气温和降水](docs/images/climate-zh.webp) | ![地球仪：气温和主要城市](docs/images/globe-zh.webp) | ![放大的地球仪：欧洲的降水，标出保存的伦敦和罗马](docs/images/globe-close-zh.webp) | ![桌面上的三个 widget，背景是现在的天空：伦敦，6°，毛毛雨](docs/images/widgets-zh.webp) |
 
 2026 年 12 月在 Android 17 的 emulator 里截图，都是当时的真实天气。状态栏是 Android 的演示模式。
 
@@ -84,7 +84,7 @@ Features:
 - A moving sky behind the weather, like the one outside: light and heavy rain, snow, clouds, fog, sun, stars and lightning. It can be switched off.
 - Notifications for official weather alerts. France uses data from Météo-France, other regions are best effort.
 - Trip climate: what the weather in a place is usually like in a given month, from the last three full years. Two or three places can stand side by side.
-- A globe that you can turn and zoom, with the temperature and the precipitation of the next 48 hours all over the world, with your own places and 12 famous cities.
+- A globe that you can turn and zoom, with the temperature and the precipitation all over the world, from the past 6 days to about 5 and a half days ahead, every 3 hours, with your own places and 12 famous cities.
 - English and Chinese. Dark and light. Four font sizes. Metric and imperial units.
 - New versions can be found and installed in the app.
 
@@ -96,7 +96,7 @@ It does not depend on Google Play Services, so it also works on GrapheneOS.
 
 | Weather, light | Weather, dark | Trip climate, two places | Globe, temperature | Globe, precipitation, zoomed in | Home screen widgets |
 | --- | --- | --- | --- | --- | --- |
-| ![Weather page in the light theme, on a sky with light rain: London, 6°, drizzle](docs/images/weather-light-en.webp) | ![Weather page in the dark theme, on a night sky with light rain: Tokyo, 5°, drizzle](docs/images/weather-dark-en.webp) | ![Trip climate: temperature and rain of a whole year in London and Tokyo](docs/images/climate-en.webp) | ![Globe: temperature and the large cities](docs/images/globe-en.webp) | ![The globe zoomed in: precipitation in Europe, with the saved places London and Rome](docs/images/globe-close-en.webp) | ![The three widgets on the home screen, on the sky of the weather now: London, 6°, drizzle](docs/images/widgets-en.webp) |
+| ![Weather page in the light theme, on a night sky with light rain: Rome, 14°, light rain](docs/images/weather-light-en.webp) | ![Weather page in the dark theme, on a night sky with stars: London, 7°, mostly clear](docs/images/weather-dark-en.webp) | ![Trip climate: temperature and rain of a whole year in London and Tokyo](docs/images/climate-en.webp) | ![Globe: temperature and the large cities](docs/images/globe-en.webp) | ![The globe zoomed in: precipitation in Europe, with the saved places London and Rome](docs/images/globe-close-en.webp) | ![The three widgets on the home screen, on the sky of the weather now: London, 6°, drizzle](docs/images/widgets-en.webp) |
 
 Taken in December 2026 in an emulator with Android 17, with the real weather at that time.
 The status bar is in the demo mode of Android.

@@ -80,7 +80,7 @@ tools/globe/   生成地球贴图的 Python 脚本
 | 气象站观测 | `observations` | 10 分钟 | 只保留每个地点最近的一条。气象站的列表缓存 7 天。 |
 | 预警 | `alerts` | 按源的过期时间 | 见 `06-notifications.md`。 |
 | 推送日志 | `alert_log`、`alert_detections` | 保留 90 天 | 用于测量推送延迟，和"历史预警"页。结束的预警（`alerts`）也保留 90 天，所以列表里的都能打开。 |
-| 地球贴图 | 文件缓存 + `globe_manifest` | 到可能有下一次预报时，见 `08-globe.md` | PNG 存在 cache 目录，总量上限 50 MB，按最近使用清理。 |
+| 地球贴图 | 文件缓存 + `globe_manifest` | 到可能有下一次预报时，见 `08-globe.md` | PNG 存在 cache 目录，总量上限 100 MB，按最近使用清理。有新的预报时，删掉时间条上不再用到的图片。 |
 | 地点搜索结果 | `geocode_cache` | 30 天 | |
 | 地点 | `places` | 永久 | 当前位置是一个特殊的 place。 |
 

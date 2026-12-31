@@ -64,6 +64,24 @@ class ChartGeometryTest {
     }
 
     @Test
+    fun `the smallest range can be larger`() {
+        val chart = chartGeometry(hours(listOf(10.0, 11.0), listOf(0, 0)), 324f, 186f, smallestRange = 5.0)
+        assertEquals(62 / 5f, chart.slots[0].temperatureY!! - chart.slots[1].temperatureY!!, 0.01f)
+    }
+
+    @Test
+    fun `the additional room is only for the line`() {
+        val hours = hours(listOf(2.0, 10.0), listOf(100, 0))
+        val (usual, high) = chartGeometry(hours, 324f, 106f) to chartGeometry(hours, 324f, 196f, moreLine = 90f)
+        fun ChartGeometry.line() = slots[0].temperatureY!! - slots[1].temperatureY!!
+        assertEquals(28f, usual.line(), 0.01f)
+        assertEquals(118f, high.line(), 0.01f)
+        assertEquals(usual.baseline - usual.slots[0].barTop!!, high.baseline - high.slots[0].barTop!!, 0.01f)
+        assertEquals(usual.slots[1].temperatureY!!, high.slots[1].temperatureY!!, 0.01f)
+        assertEquals(usual.height - usual.baseline, high.height - high.baseline, 0.01f)
+    }
+
+    @Test
     fun `negative temperatures`() {
         val chart = chartGeometry(hours(listOf(-12.0, -4.0, 2.0), listOf(0, 0, 0)), 324f, 186f)
         assertClose(listOf(92.0, 56.57, 30.0), chart.slots.map { it.temperatureY })
@@ -175,7 +193,9 @@ class ChartGeometryTest {
         checkAll(weather, Arb.numericFloat(11f, 22f)) { values, textSize ->
             // As in the card of the next hours.
             val more = textSize - 11
-            val chart = chartGeometry(hours(values.map { it.first }, values.map { it.second }), 400f, 109 + 3 * more, textSize = textSize, barText = 3 + more)
+            val chart = chartGeometry(
+                hours(values.map { it.first }, values.map { it.second }), 400f, 199 + 3 * more, textSize = textSize, barText = 3 + more, moreLine = 90f,
+            )
             val lowestPoint = chart.slots.maxOf { it.temperatureY!! } + ChartGeometry.DOT_RADIUS
             // Digits are at most three quarters as high as the font size.
             for (slot in chart.slots) assertTrue(chart.barTextBaseline(slot)!! - 0.75f * textSize > lowestPoint, "number on the line at $textSize")

@@ -57,7 +57,7 @@ class EcmwfGlobeTest : RepositoryTestBase() {
         val folder = path.removePrefix("/forecasts/").removeSuffix("/ifs/0p25/oper/" + path.substringAfterLast('/'))
         return when {
             folder !in published -> null
-            path.endsWith("-48h-oper-fc.index") && range == "bytes=0-0" ->
+            path.endsWith("-144h-oper-fc.index") && range == "bytes=0-0" ->
                 MockResponse(206, headersOf("Last-Modified", "Tue, 29 Dec 2026 12:27:00 GMT"), "{")
             path.endsWith("/20261229060000-3h-oper-fc.index") -> MockResponse(body = index)
             path.endsWith("/20261229060000-3h-oper-fc.grib2") -> when (range) {
@@ -99,7 +99,7 @@ class EcmwfGlobeTest : RepositoryTestBase() {
         assertEquals(run, found.forecast.run)
         assertEquals(Instant.parse("2026-12-29T12:27:00Z"), found.forecast.generatedAt)
         // One byte says that it is there.
-        assertEquals(listOf("20261229060000-48h-oper-fc.index bytes=0-0"), asked)
+        assertEquals(listOf("20261229060000-144h-oper-fc.index bytes=0-0"), asked)
 
         val temperature = found.forecast.layers.getValue(GlobeLayer.Temperature).frames
         val precipitation = found.forecast.layers.getValue(GlobeLayer.Precipitation).frames
@@ -125,7 +125,7 @@ class EcmwfGlobeTest : RepositoryTestBase() {
     fun `a late forecast is no problem, and a known one is not asked for`() = ecmwf {
         // The one of 12 o'clock is not there yet.
         assertEquals(run, newest(known = "2026-12-29T00:00:00Z", now = "2026-12-29T18:40:00Z")!!.forecast.run)
-        assertEquals(listOf("20261229120000-48h-oper-fc.index bytes=0-0", "20261229060000-48h-oper-fc.index bytes=0-0"), asked)
+        assertEquals(listOf("20261229120000-144h-oper-fc.index bytes=0-0", "20261229060000-144h-oper-fc.index bytes=0-0"), asked)
         asked.clear()
         assertNull(newest(known = "2026-12-29T06:00:00Z", now = "2026-12-29T18:40:00Z"))
         assertEquals(1, asked.size)

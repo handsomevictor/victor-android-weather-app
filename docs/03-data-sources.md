@@ -146,6 +146,7 @@ interface AlertSource {
 
 - 来源：ECMWF open data（IFS，0.25°，放大后 0.1°，CC-BY-4.0）。
 - APP 直接向 `data.ecmwf.int` 请求需要的部分，在手机上做成图片。请求里没有位置。
+- 第二个来源：Google Cloud 上完全相同的副本（ECMWF 自己的开放数据项目的一部分，不需要账号）。ECMWF 有问题时用它，超过约 4 天的旧数据也从它取。
 - 备用：本仓库的 GitHub Actions 用同样的数据生成同样的 PNG，发布到 GitHub Pages。
 - 详见 `08-globe.md`。
 

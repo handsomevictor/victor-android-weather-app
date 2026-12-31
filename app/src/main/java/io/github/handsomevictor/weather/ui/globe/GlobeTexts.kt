@@ -61,6 +61,7 @@ internal class GlobeTexts(private val resources: Resources, val phone: ZoneId = 
         lack == Lack.NotAsked -> resources.getString(R.string.globe_picture_not_asked)
         // Before the age: whether there is a newer one, only the source knows.
         state.problem != null -> resources.getString(state.problem.beforeSavedForecast)
+        lack == Lack.NotNow -> resources.getString(R.string.globe_picture_not_now)
         state.forecast.isOld(state.now) ->
             resources.getString(R.string.globe_old, dayAndClock.format(state.forecast.generatedAt.atZone(phone)))
         else -> null

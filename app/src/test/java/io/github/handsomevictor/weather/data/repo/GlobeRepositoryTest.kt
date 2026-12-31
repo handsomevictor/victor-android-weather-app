@@ -7,10 +7,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.handsomevictor.weather.data.local.GlobeSettings
 import io.github.handsomevictor.weather.data.remote.HttpStatusException
 import io.github.handsomevictor.weather.data.remote.NoNetworkException
+import io.github.handsomevictor.weather.data.remote.ecmwf.withAllTimes
 import io.github.handsomevictor.weather.data.remote.globe.FoundForecast
 import io.github.handsomevictor.weather.data.remote.globe.GlobeSource
 import io.github.handsomevictor.weather.data.remote.globe.PublishedGlobe
 import io.github.handsomevictor.weather.data.remote.globe.parseGlobeManifest
+import io.github.handsomevictor.weather.data.remote.globe.writeGlobeManifest
 import io.github.handsomevictor.weather.domain.globe.GlobeForecast
 import io.github.handsomevictor.weather.domain.globe.GlobeFrame
 import io.github.handsomevictor.weather.domain.globe.GlobeLayer
@@ -20,6 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import mockwebserver3.MockResponse
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -44,16 +47,23 @@ class GlobeRepositoryTest : RepositoryTestBase() {
     private fun newGlobe(): GlobeRepository {
         val folder = ApplicationProvider.getApplicationContext<Context>().cacheDir.resolve("globe")
         val files = GlobePictureFiles(folder, limit = 1_000, clock, Dispatchers.IO)
-        return GlobeRepository(database.globeManifest(), { listOfNotNull(better, published) }, files, settings, testJson, clock, Dispatchers.Default)
+        return GlobeRepository(
+            database.globeManifest(), { listOfNotNull(better, copy, published) }, files, settings, testJson, clock, Dispatchers.Default,
+        ) { if (hasAllTimes) it.withAllTimes() else it }
     }
     private val published by lazy { PublishedGlobe(http, { server.url("/globe/") }, testJson, Dispatchers.Default) }
 
     /** Null in most tests: then there is only GitHub. */
     private var better: Better? = null
 
+    /** The one that has exact copies of the files. */
+    private var copy: Better? = null
+    private var hasAllTimes = false
+
     /** What ECMWF knows. */
     private inner class Better(var json: String?, var problem: Exception? = null) : GlobeSource {
         var asked = 0
+        override val knowsNewest get() = true
         override suspend fun newest(known: Instant?, now: Instant): FoundForecast? {
             answer()
             val forecast = parseGlobeManifest(testJson, json ?: throw HttpStatusException(404))
@@ -62,8 +72,11 @@ class GlobeRepositoryTest : RepositoryTestBase() {
 
         override suspend fun picture(frame: GlobeFrame): ByteArray {
             answer()
-            return if (frame.file in detailed || json!!.contains(frame.file)) "direct ${frame.file}".toByteArray() else throw HttpStatusException(404)
+            return if (frame.file in detailed || frame.file in more || json!!.contains(frame.file)) "direct ${frame.file}".toByteArray() else throw HttpStatusException(404)
         }
+
+        /** The names of pictures that are not in the list. */
+        val more = mutableSetOf<String>()
 
         /** The names of the pictures with more detail that are there. */
         val detailed = mutableSetOf<String>()
@@ -333,5 +346,79 @@ class GlobeRepositoryTest : RepositoryTestBase() {
         val before = server.requestCount
         assertEquals(RefreshResult.Failed(FailureReason.NoConnection), refresh())
         assertEquals(before, server.requestCount)
+    }
+
+    private suspend fun picture(file: String) = globe.load(GlobeFrame(clock.instant(), file)).readText()
+
+    @Test
+    fun `when ECMWF has a problem, its copy is asked before GitHub, and what it says counts`() = test {
+        val source = Better(nextRun, HttpStatusException(503)).also { better = it }
+        val second = Better(nextRun).also { copy = it }
+        clock.time = Instant.parse("2026-12-23T13:00:00Z")
+        assertEquals(RefreshResult.Updated, refresh())
+        assertEquals(Instant.parse("2026-12-23T06:00:00Z"), globe.forecast.first()!!.run)
+        assertEquals("direct t2m_2026122306_015.png", picture("t2m_2026122306_015.png"))
+        assertEquals(1, source.asked)
+        assertEquals(0, server.requestCount)
+
+        // The copy has all forecasts, so nobody has a newer one. GitHub alone would not be believed.
+        clock.time = Instant.parse("2026-12-23T19:40:00Z")
+        assertEquals(RefreshResult.StillFresh, refresh())
+        assertEquals(0, server.requestCount)
+
+        // When both have a problem, GitHub is the last one.
+        second.problem = IOException("no answer")
+        put(nextRun, "t2m_2026122306_018.png")
+        assertEquals("picture of t2m_2026122306_018.png", picture("t2m_2026122306_018.png"))
+    }
+
+    /** ECMWF keeps its files for four days. */
+    @Test
+    fun `a picture that is too old for ECMWF comes from its copy, and ECMWF is still the first one to ask`() = test {
+        val source = Better(firstRun).also { better = it }
+        val second = Better(firstRun).also { copy = it }
+        second.more += "t2m_2026121800_000.png"
+        assertEquals("direct t2m_2026121800_000.png", picture("t2m_2026121800_000.png"))
+        assertEquals(1 to 1, source.asked to second.asked)
+        assertEquals("direct t2m_2026122300_003.png", picture("t2m_2026122300_003.png"))
+        assertEquals(2 to 1, source.asked to second.asked)
+        // It is on the phone now.
+        assertEquals("direct t2m_2026121800_000.png", picture("t2m_2026121800_000.png"))
+        assertEquals(2 to 1, source.asked to second.asked)
+    }
+
+    @Test
+    fun `a new forecast keeps the pictures of the past, and deletes what nobody can look at any more`() = test {
+        hasAllTimes = true
+        better = Better(firstRun)
+        refresh()
+        val frames = globe.forecast.first()!!.layers.getValue(GlobeLayer.Temperature).frames
+        assertEquals(97, frames.size)
+        for (file in listOf("t2m_2026122300_000.png", "t2m_2026122300_003.png", "t2m_2026122300_006.png")) picture(file)
+        better!!.detailed += listOf("best_t2m_2026122300_003.png", "best_t2m_2026122300_009.png")
+        for (index in listOf(49, 51)) assertNotNull(globe.loadDetailed(frames[index], mayLoad = true))
+
+        val next = parseGlobeManifest(testJson, nextRun).run {
+            copy(layers = layers.mapValues { (_, it) -> it.copy(frames = it.frames.mapIndexed { i, frame -> frame.copy(valid = run + Duration.ofHours(3L * i)) }) })
+        }
+        better!!.json = writeGlobeManifest(testJson, next)
+        clock.time += Duration.ofHours(6)
+        assertEquals(RefreshResult.Updated, refresh())
+        assertEquals(
+            setOf("t2m_2026122300_000.png", "t2m_2026122300_003.png", "best_t2m_2026122300_003.png", "t2m_2026122306_012.png"), globe.saved(),
+        )
+    }
+
+    @Test
+    fun `one source with a problem is no reason not to look for an older forecast at the next one`() = test {
+        val source = Better(nextRun).also { better = it }
+        copy = Better(nextRun)
+        clock.time = Instant.parse("2026-12-23T13:00:00Z")
+        refresh()
+        val missing = now(globe.forecast.first()!!)
+        source.problem = HttpStatusException(503)
+        copy!!.problem = HttpStatusException(500)
+        assertEquals(true, globe.goBack(missing, ::now))
+        assertEquals(Instant.parse("2026-12-23T00:00:00Z"), globe.forecast.first()!!.run)
     }
 }

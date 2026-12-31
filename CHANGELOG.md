@@ -5,6 +5,26 @@ Versions follow [Semantic Versioning](https://semver.org/). Everything before 1.
 Every change is there twice: once in Chinese and once in English, in the same order. The app shows the part in its own language, so
 the headings must stay as they are. `scripts/release_info.py` checks this before a release.
 
+## 0.1.5 (2026-12-31)
+
+### 中文
+
+- 地球仪的时间条更长：过去 6 天到未来约 5 天半，每 3 小时一张。
+- 时间条写明过去、现在和预报。
+- ECMWF 连不上时，先用 Google 上完全相同的副本。
+- 没有现在的图片时，显示手机里最近的一张，并写明时间。
+- 主页的温度折线有以前的 4 倍高，温差看得更清楚。
+- 图标改成深蓝色。
+
+### English
+
+- The globe goes from the past 6 days to about 5 and a half days ahead.
+- Its slider says what is past, now and forecast.
+- When ECMWF is down, an exact copy at Google is used first.
+- Without a picture for now, you see the nearest one and its time.
+- The temperature line on the home page is four times as high.
+- The icon is dark blue now.
+
 ## 0.1.4 (2026-12-31)
 
 ### 中文

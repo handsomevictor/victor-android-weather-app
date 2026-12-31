@@ -11,6 +11,7 @@ import io.github.handsomevictor.weather.fixture
 import io.github.handsomevictor.weather.testJson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -144,5 +145,23 @@ class GlobePageTest {
             assertEquals(6, page.time.step)
             assertEquals(place, page.motion.camera)
         }
+    }
+
+    /** The card then writes the time of the picture. It must not say that it is the weather of now. */
+    @Test
+    fun `another picture than that of now is shown with its own time`() {
+        val page = page()
+        assertNull(page.shown)
+        assertFalse(page.isInstead)
+        page.show(forecast, now, index = 2)
+        assertTrue(page.isInstead)
+        assertEquals(2, page.time.step)
+        assertEquals(Instant.parse("2026-12-23T06:00:00Z"), page.shown)
+        assertEquals(GlobeLook(GlobeLayer.Temperature, time = null, instead = Instant.parse("2026-12-23T06:00:00Z")), page.look())
+        // The right one has come.
+        page.show(forecast, now, index = 4)
+        assertFalse(page.isInstead)
+        assertNull(page.shown)
+        assertEquals(4, page.time.step)
     }
 }

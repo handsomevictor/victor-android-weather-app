@@ -34,6 +34,11 @@ class GlobePictureFiles(private val folder: File, private val limit: Long, priva
 
     suspend fun delete(name: String) = withContext(io) { File(folder, name).delete() }
 
+    /** Nobody asks for the others any more. */
+    suspend fun keepOnly(names: Set<String>) = withContext(io) {
+        folder.listFiles().orEmpty().filter { it.name !in names }.forEach { it.delete() }
+    }
+
     suspend fun deleteAll() = withContext(io) { folder.deleteRecursively() }
 
     private fun makeRoom(keep: File) {

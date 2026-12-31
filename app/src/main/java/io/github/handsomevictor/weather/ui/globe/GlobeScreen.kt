@@ -87,7 +87,10 @@ internal fun GlobeScreen(
     val configuration = LocalConfiguration.current
     val texts = remember(resources, configuration, state.now) { GlobeTexts(resources) }
     val page = rememberGlobePage(state.home(texts.phone))
-    val frames = remember(state.forecast, page.layer, state.now) { page.show(state.forecast, state.now) }
+    val now by remember(state.forecast, page.layer, state.now) {
+        derivedStateOf { state.forecast?.layers?.getValue(page.layer)?.let { pictures.value.bestFor(it.indexAt(state.now, page.layer), it.frames) } }
+    }
+    val frames = remember(state.forecast, page.layer, state.now, now) { page.show(state.forecast, state.now, now) }
     val reader = remember(texts, page.layer, frames, units) {
         GlobeReader(texts, resources, page.layer, frames, pictures, units)
     }
@@ -153,8 +156,7 @@ private fun Globe(
 ) {
     val colors = globeColors()
     val scenes = rememberGlobeScenes(page.layer, page.pictures, colors, page.time, pictures)
-    val chosenTime = if (page.time.isNow) null else page.pictures?.frames?.getOrNull(page.time.step)?.valid
-    val markers = rememberGlobeMarkers(state.places, page.layer, chosenTime, units, cities)
+    val markers = rememberGlobeMarkers(state.places, page.layer, page.shown, units, cities)
     GlobeCanvas(
         page.motion, page.time, scenes, lines, pictures, units, markers, { page.labelRoom }, chosen, reader,
         onChoose = { if (it == null) actions.close() else actions.choose(it) },
@@ -180,7 +182,7 @@ private fun Card(
                     page.time.settle()
                 } else {
                     // A picture that cannot be loaded is no reason to wait.
-                    page.time.play(isSmooth = !reduceMotion) { pictures.value.lackOf(it) != Lack.Loading }
+                    page.time.play(isSmooth = !reduceMotion, page.now) { pictures.value.lackOf(it) != Lack.Loading }
                 }
             },
             onRetry = actions::retry,
@@ -196,12 +198,18 @@ private fun lackOnScreen(page: GlobePage, pictures: LoadedPictures): Lack? {
     // While the time runs, it stops in front of a picture that is not there yet.
     val next = if (page.time.isPlaying) frames.getOrNull(page.time.step + 1)?.let(pictures::lackOf) else null
     val isLoading = lack == Lack.Loading || next == Lack.Loading
-    var takesLong by remember(isLoading) { mutableStateOf(false) }
+    // Then it stops many times. Once it has said so, the text stays until all is there, otherwise the card would jump each time.
+    val hasMore = page.time.isPlaying && frames.drop(page.time.step).any { pictures.lackOf(it) == Lack.Loading }
+    var takesLong by remember(isLoading || hasMore) { mutableStateOf(false) }
     LaunchedEffect(isLoading) {
         delay(PATIENCE_MILLIS)
-        takesLong = true
+        if (isLoading) takesLong = true
     }
-    return if (lack != null && lack != Lack.Loading) lack else Lack.Loading.takeIf { isLoading && takesLong }
+    return when {
+        lack != null && lack != Lack.Loading -> lack
+        (isLoading || hasMore) && takesLong -> Lack.Loading
+        else -> Lack.NotNow.takeIf { page.isInstead }
+    }
 }
 
 @Composable

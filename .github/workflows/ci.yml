@@ -29,9 +29,22 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: gradle
-      # The Android SDK is a part of the runner.
+          # Only what decides which libraries there are. With app/build.gradle.kts, every new version number would throw the cache away, and
+          # then Maven Central gets hundreds of requests at once and refuses some of them (429).
+          cache-dependency-path: |
+            gradle/libs.versions.toml
+            gradle/wrapper/gradle-wrapper.properties
+      # The Android SDK is a part of the runner. Only when a library could not be downloaded, it waits and tries again. A test that fails
+      # is not repeated.
       - name: Lint and all JVM tests
-        run: ./gradlew --console=plain --continue :app:lintDebug :app:testDebugUnitTest
+        shell: bash
+        run: |
+          for wait in 60 180 0; do
+            if ./gradlew --console=plain --continue :app:lintDebug :app:testDebugUnitTest 2>&1 | tee build.log; then exit 0; fi
+            if [ "$wait" = 0 ] || ! grep -qE "Could not (download|GET|HEAD) " build.log; then exit 1; fi
+            echo "A library could not be downloaded. The next try is in $wait seconds."
+            sleep "$wait"
+          done
       - name: Keep the reports of a failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

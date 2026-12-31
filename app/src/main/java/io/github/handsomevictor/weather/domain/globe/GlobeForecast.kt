@@ -58,10 +58,14 @@ data class GlobeForecast(
     val attribution: String,
     val layers: Map<GlobeLayer, GlobePictures>,
 ) {
+    /** The two days after the start are loaded without a question. The rest only when somebody looks at it. */
+    fun isSoon(frame: GlobeFrame): Boolean = frame.valid >= run && frame.valid <= run + SOON
+
     /** A new run comes every six hours. After a day something is wrong at the source. */
     fun isOld(now: Instant): Boolean = Duration.between(generatedAt, now) > OLD_AFTER
 
     private companion object {
         val OLD_AFTER: Duration = Duration.ofHours(24)
+        val SOON: Duration = Duration.ofHours(48)
     }
 }

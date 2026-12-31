@@ -71,9 +71,18 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** What the user looks at. [time] is null for now. @param isClose the globe is zoomed in, so that more detail can be seen. */
-internal data class GlobeLook(val layer: GlobeLayer, val time: Instant?, val isPlaying: Boolean = false, val isClose: Boolean = false) {
-    fun indexIn(forecast: GlobeForecast, now: Instant) = forecast.layers.getValue(layer).indexAt(time ?: now, layer)
+/**
+ * What the user looks at. [time] is null for now.
+ *
+ * @param isClose the globe is zoomed in, so that more detail can be seen.
+ * @param isMoving the finger is still on the slider.
+ * @param instead the time of the picture that is there while the one for now cannot come.
+ */
+internal data class GlobeLook(
+    val layer: GlobeLayer, val time: Instant?, val isPlaying: Boolean = false, val isClose: Boolean = false, val isMoving: Boolean = false,
+    val instead: Instant? = null,
+) {
+    fun indexIn(forecast: GlobeForecast, now: Instant) = forecast.layers.getValue(layer).indexAt(time ?: instead ?: now, layer)
 }
 
 @HiltViewModel
@@ -147,7 +156,7 @@ internal class GlobeViewModel @Inject constructor(
     private suspend fun loadDetails(detailed: MutableStateFlow<DetailedPicture?>) {
         if (context.getSystemService(ActivityManager::class.java).isLowRamDevice) return
         combine(demands(), look, context.connection()) { demand, look, connection ->
-            demand?.takeIf { look.isClose && !look.isPlaying }?.run {
+            demand?.takeIf { look.isClose && !look.isPlaying && !look.isMoving }?.run {
                 forecast.layers.getValue(layer).frames[index] to (mayLoad && connection != Connection.None)
             }
         }.distinctUntilChanged().collectLatest { wanted ->
@@ -246,12 +255,12 @@ internal class GlobeViewModel @Inject constructor(
     }
 
     private fun frameOnScreen(forecast: GlobeForecast): GlobeFrame =
-        look.value.let { forecast.layers.getValue(it.layer).frames[it.indexIn(forecast, clock.instant())] }
+        look.value.copy(instead = null).let { forecast.layers.getValue(it.layer).frames[it.indexIn(forecast, clock.instant())] }
 
     private fun demands(): Flow<GlobeDemand?> =
         combine(globe.forecast, look, context.connection(), clock.minutes(), mayLoad) { forecast, look, connection, now, mayLoad ->
             val isMetered = connection != Connection.Unmetered
-            forecast?.let { GlobeDemand(it, look.layer, look.indexIn(it, now), look.isPlaying, isMetered, mayLoad) }
+            forecast?.let { GlobeDemand(it, look.layer, look.indexIn(it, now), look.isPlaying, isMetered, look.isMoving, mayLoad) }
         }.distinctUntilChanged()
 
     private fun decodeLines(name: String) = GlobePicture.decode(

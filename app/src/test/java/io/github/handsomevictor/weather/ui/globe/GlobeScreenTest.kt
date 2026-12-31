@@ -268,10 +268,11 @@ class GlobeScreenTest {
         show()
         looks.clear()
         slider().performTouchInput { down(center); repeat(5) { moveBy(Offset(20f, 0f)) } }
-        assertEquals(emptyList<GlobeLook>(), looks)
+        // The page tells where the finger is, because what is on the phone can be shown.
+        assertTrue(looks.isNotEmpty() && looks.all { it.isMoving })
         slider().performTouchInput { up() }
         compose.waitForIdle()
-        assertEquals(1, looks.map { it.time }.distinct().size)
+        assertEquals(1, looks.filterNot { it.isMoving }.map { it.time }.distinct().size)
     }
 
     @Test
@@ -281,12 +282,12 @@ class GlobeScreenTest {
         compose.mainClock.autoAdvance = false
         slider().performTouchInput { down(center); repeat(5) { moveBy(Offset(20f, 0f)) } }
         compose.mainClock.advanceTimeBy(200)
-        assertEquals(emptyList<GlobeLook>(), looks)
+        assertTrue(looks.isNotEmpty() && looks.all { it.isMoving })
         compose.mainClock.advanceTimeBy(200)
-        assertEquals(1, looks.size)
+        assertEquals(1, looks.count { !it.isMoving })
         slider().performTouchInput { up() }
         compose.mainClock.advanceTimeBy(1_000)
-        assertEquals(1, looks.map { it.time }.distinct().size)
+        assertEquals(1, looks.filterNot { it.isMoving }.map { it.time }.distinct().size)
     }
 
     /** A globe without colours looks like a world without rain. */

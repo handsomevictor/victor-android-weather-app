@@ -209,4 +209,35 @@ class GlobeLoaderTest {
         assertEquals("of another time", listOf(1000, 0, 0), shares(3.0, "t7", 1f))
         assertEquals(0, shares(6.0, "t1", 1f).last())
     }
+
+    /** Six days before the forecast and six days of it are 97 pictures of 1 MB. */
+    @Test
+    fun `however far the slider goes, there are few pictures in the memory`() {
+        val long = forecast(frames = 97)
+        onPhone = List(97) { "t$it" }.toSet() - "t60"
+        loading {
+            for (index in listOf(48, 90, 3, 30)) {
+                demand.value = GlobeDemand(long, GlobeLayer.Temperature, index, isMetered = true)
+                assertEquals((maxOf(0, index - 8)..minOf(96, index + 8)).map { "t$it" }.toSet() - "t60", opened)
+            }
+            // Also when the finger is on a picture that is not on the phone.
+            demand.value = GlobeDemand(long, GlobeLayer.Temperature, 60, isMetered = true, isMoving = true)
+            assertEquals((52..68).map { "t$it" }.toSet() - "t60", opened)
+            assertEquals(emptyList<String>(), requests.filter { it == "t60" })
+        }
+    }
+
+    @Test
+    fun `when the picture for now cannot come, the nearest one on the phone takes its place`() {
+        val frames = forecast(frames = 9).layers.getValue(GlobeLayer.Temperature).frames
+        fun best(pictures: LoadedPictures) = pictures.bestFor(4, frames)
+        val saved = setOf("t1", "t6", "t8")
+        assertEquals("it can still come", 4, best(LoadedPictures(saved = saved)))
+        assertEquals("nobody knows yet what is on the phone", 4, best(LoadedPictures(isOffline = true)))
+        assertEquals(6, best(LoadedPictures(saved = saved, isOffline = true)))
+        assertEquals(6, best(LoadedPictures(saved = saved, failed = mapOf("t4" to FailureReason.SourceError))))
+        assertEquals(6, best(LoadedPictures(saved = saved, mayLoad = false)))
+        assertEquals("it is there", 4, best(LoadedPictures(saved = saved + "t4", isOffline = true)))
+        assertEquals("there is none at all", 4, best(LoadedPictures(saved = emptySet(), isOffline = true)))
+    }
 }
