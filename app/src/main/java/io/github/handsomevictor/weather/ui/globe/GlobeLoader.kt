@@ -9,18 +9,21 @@ import io.github.handsomevictor.weather.domain.globe.GlobeDemand
 import io.github.handsomevictor.weather.domain.globe.GlobeFrame
 import io.github.handsomevictor.weather.domain.globe.GlobeProgress
 import io.github.handsomevictor.weather.domain.globe.GlobeTask
+import java.io.File
+import java.io.IOException
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.io.IOException
-import kotlin.math.abs
 
 /** Why the globe shows no weather for a time. */
 internal enum class Lack {
@@ -73,13 +76,13 @@ internal data class LoadedPictures(
  * Loads one picture after the other, always the one that is needed most. When the user chooses another time, it does not finish the
  * picture that it is working on.
  *
- * @param saved the names of the files that are on the phone.
+ * @param saved the names of the files that are on the phone, now and after every change.
  * @param load gets a file from the phone or from the source.
  * @param discard a file that is not a picture.
  * @param onOutdated the source does not have a picture any more that is in our list.
  */
 internal class GlobeLoader(
-    private val saved: suspend () -> Set<String>,
+    private val saved: Flow<Set<String>>,
     private val load: suspend (GlobeFrame) -> File,
     private val discard: suspend (GlobeFrame) -> Unit,
     private val computation: CoroutineDispatcher,
@@ -90,12 +93,11 @@ internal class GlobeLoader(
     val pictures: StateFlow<LoadedPictures> = mutablePictures
 
     /** Works until it is cancelled. Then the pictures leave the memory. */
-    suspend fun run(demands: Flow<GlobeDemand?>) {
+    suspend fun run(demands: Flow<GlobeDemand?>): Unit = coroutineScope {
         try {
-            val names = saved()
-            mutablePictures.update { it.copy(saved = names) }
+            launch { saved.collect { names -> mutablePictures.update { it.copy(saved = names) } } }
             var latest: GlobeDemand? = null
-            combine(demands, pictures) { demand, pictures ->
+            combine(demands, pictures.filter { it.saved != null }) { demand, pictures ->
                 latest = demand
                 demand?.next(pictures.progress) to pictures.attempt
             }.distinctUntilChanged().collectLatest { (task, _) ->

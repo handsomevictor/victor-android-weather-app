@@ -49,14 +49,14 @@ class GlobeLoaderTest {
     private val discarded = mutableListOf<String>()
     private val noPicture = mutableSetOf<String>()
     private var outdated = 0
-    private var onPhone = emptySet<String>()
+    private val onPhone = MutableStateFlow(emptySet<String>())
 
     /** What the source does. */
     private var answer: suspend (String) -> Unit = {}
     private val demand = MutableStateFlow<GlobeDemand?>(null)
 
     private val loader = GlobeLoader(
-        saved = { onPhone },
+        saved = onPhone,
         load = { requests += it.file; answer(it.file); File(it.file) },
         discard = { discarded += it.file },
         computation = Dispatchers.Unconfined,
@@ -86,13 +86,21 @@ class GlobeLoaderTest {
 
     @Test
     fun `mobile data is only used for what the user looks at`() = loading {
-        onPhone = setOf("t4")
+        onPhone.value = setOf("t4")
         demand.value = GlobeDemand(forecast(), GlobeLayer.Temperature, index = 2, isMetered = true)
-        assertEquals(listOf("t2"), requests)
+        // The last one is on the phone and needs no data.
+        assertEquals(listOf("t2", "t4"), requests)
         demand.value = demand.value!!.copy(index = 0)
-        assertEquals(listOf("t2", "t0"), requests)
+        assertEquals(listOf("t2", "t4", "t0"), requests)
         demand.value = demand.value!!.copy(isPlaying = true)
-        assertEquals(listOf("t2", "t0", "t1"), requests)
+        assertEquals(listOf("t2", "t4", "t0", "t1"), requests)
+    }
+
+    @Test
+    fun `a picture that the download of all days has brought is on the phone`() = loading {
+        demand.value = GlobeDemand(forecast(), GlobeLayer.Temperature, index = 2, isMetered = true)
+        onPhone.value = setOf("t2", "p1")
+        assertEquals(setOf("t2", "p1"), loader.pictures.value.saved)
     }
 
     @Test
@@ -214,7 +222,7 @@ class GlobeLoaderTest {
     @Test
     fun `however far the slider goes, there are few pictures in the memory`() {
         val long = forecast(frames = 97)
-        onPhone = List(97) { "t$it" }.toSet() - "t60"
+        onPhone.value = List(97) { "t$it" }.toSet() - "t60"
         loading {
             for (index in listOf(48, 90, 3, 30)) {
                 demand.value = GlobeDemand(long, GlobeLayer.Temperature, index, isMetered = true)

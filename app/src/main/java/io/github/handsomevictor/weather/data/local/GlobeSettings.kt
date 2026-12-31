@@ -28,6 +28,13 @@ class GlobeSettings(private val store: DataStore<Preferences>) {
         store.edit { it[UPDATES_ITSELF] = on }
     }
 
+    /** Whether the page of the globe loads all pictures when it appears, also on mobile data. */
+    val loadsAll: Flow<Boolean> = store.data.map { it[LOADS_ALL] ?: false }.distinctUntilChanged()
+
+    suspend fun setLoadsAll(on: Boolean) {
+        store.edit { it[LOADS_ALL] = on }
+    }
+
     /** When nobody had an answer for the last question about a new forecast, and why. Null when somebody had one. */
     suspend fun lastProblem(): Pair<Instant, FailureReason>? {
         val (time, reason) = store.data.first()[LAST_PROBLEM]?.split(' ')?.takeIf { it.size == 2 } ?: return null
@@ -48,6 +55,7 @@ class GlobeSettings(private val store: DataStore<Preferences>) {
     private companion object {
         val SHOWS_BORDERS = booleanPreferencesKey("globeShowsBorders")
         val UPDATES_ITSELF = booleanPreferencesKey("globeUpdatesItself")
+        val LOADS_ALL = booleanPreferencesKey("globeLoadsAll")
         val LAST_PROBLEM = stringPreferencesKey("globeLastProblem")
         val DEBUG_ADDRESS = stringPreferencesKey("globeDebugAddress")
     }

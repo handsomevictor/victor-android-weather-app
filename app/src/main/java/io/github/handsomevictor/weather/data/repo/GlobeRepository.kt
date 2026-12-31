@@ -1,5 +1,6 @@
 package io.github.handsomevictor.weather.data.repo
 
+import io.github.handsomevictor.weather.core.OnlyOnce
 import io.github.handsomevictor.weather.data.local.GlobeManifestDao
 import io.github.handsomevictor.weather.data.local.GlobeManifestRow
 import io.github.handsomevictor.weather.data.local.GlobeSettings
@@ -10,6 +11,13 @@ import io.github.handsomevictor.weather.data.remote.globe.GlobeSource
 import io.github.handsomevictor.weather.data.remote.globe.parseGlobeManifest
 import io.github.handsomevictor.weather.domain.globe.GlobeForecast
 import io.github.handsomevictor.weather.domain.globe.GlobeFrame
+import java.io.File
+import java.io.IOException
+import java.time.Clock
+import java.time.DateTimeException
+import java.time.Duration
+import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -20,13 +28,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
-import java.io.File
-import java.io.IOException
-import java.time.Clock
-import java.time.DateTimeException
-import java.time.Duration
-import java.time.Instant
-import java.util.concurrent.ConcurrentHashMap
 
 /** The pictures of the whole Earth: which ones there are, and the files. Old ones stay until there are new ones. */
 class GlobeRepository(
@@ -132,11 +133,14 @@ class GlobeRepository(
         return !EcmwfGlobe.canHaveNewer(forecast.run, now) || isNewer(Instant.ofEpochSecond(row.fetchedAt), now, PATIENCE)
     }
 
-    /** The names of the pictures that are on the phone. */
-    suspend fun saved(): Set<String> = files.names()
+    /** The names of the pictures that are on the phone, now and after every change. */
+    val saved: Flow<Set<String>> = files.all
 
-    /** From the phone, or from a source. Throws an IOException when there is no answer. */
-    suspend fun load(frame: GlobeFrame): File = files.find(frame.file) ?: files.save(frame.file, ask { it.picture(frame) }!!)
+    private val onlyOnce = OnlyOnce()
+
+    /** From the phone, or from a source. Throws an IOException when there is no answer. Never loads the same picture twice at the same time. */
+    suspend fun load(frame: GlobeFrame): File =
+        onlyOnce.run(frame.file) { files.find(frame.file) ?: files.save(frame.file, ask { it.picture(frame) }!!) }
 
     /**
      * The same picture with more detail, for a globe that is zoomed in. Null when there is none now: the one that is on the screen is still

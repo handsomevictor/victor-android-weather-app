@@ -1,7 +1,11 @@
 package io.github.handsomevictor.weather.data.repo
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -75,6 +79,28 @@ class GlobePictureFilesTest {
         assertEquals(setOf("a"), files.names())
         files.deleteAll()
         assertEquals(emptySet<String>(), files.names())
+    }
+
+    @Test
+    fun `everybody hears which pictures are there, after every change`() = test {
+        folder.mkdirs()
+        folder.resolve("old").apply { writeText("from the last time") }.setLastModified(1_000)
+        val seen = mutableListOf<Set<String>>()
+        coroutineScope {
+            val hearing = launch(Dispatchers.Unconfined) { files.all.collect { seen += it } }
+            suspend fun hear(vararg names: String) = withTimeout(5_000) { while (seen.lastOrNull() != names.toSet()) delay(1) }
+            hear("old")
+            save("a", 40)
+            hear("old", "a")
+            // The oldest one makes room.
+            save("b", 55)
+            hear("a", "b")
+            files.delete("a")
+            hear("b")
+            files.deleteAll()
+            hear()
+            hearing.cancel()
+        }
     }
 
     @Test

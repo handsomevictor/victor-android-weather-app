@@ -11,6 +11,7 @@ import io.github.handsomevictor.weather.core.Connection
 import io.github.handsomevictor.weather.core.GridPoint
 import io.github.handsomevictor.weather.core.connection
 import io.github.handsomevictor.weather.core.inAppLanguage
+import io.github.handsomevictor.weather.core.isAppOpen
 import io.github.handsomevictor.weather.core.minutes
 import io.github.handsomevictor.weather.core.reconnections
 import io.github.handsomevictor.weather.core.textLanguage
@@ -102,7 +103,7 @@ internal class GlobeViewModel @Inject constructor(
     private val look = MutableStateFlow(GlobeLook(GlobeLayer.Temperature, time = null))
     private val problem = MutableStateFlow<FailureReason?>(null)
     private val loader = GlobeLoader(
-        saved = globe::saved, load = globe::load, discard = { globe.discard(it) }, computation = Dispatchers.Default,
+        saved = globe.saved, load = globe::load, discard = { globe.discard(it) }, computation = Dispatchers.Default,
         onOutdated = ::lookForNewer,
     )
     private var outdated: Instant? = null
@@ -184,6 +185,68 @@ internal class GlobeViewModel @Inject constructor(
         settings.showsBorders.map { if (it) decodeLines("borders") else null },
         ::GlobeLines,
     ).flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Lazily, null)
+
+    /**
+     * What the user wants about all pictures.
+     *
+     * @param isAsked by the button. Until all are there, or until the user stops it.
+     * @param stopped the forecast that the user does not want all pictures of, although the settings say so.
+     * @param attempt grows when something has to be asked again.
+     */
+    private data class Order(val isAsked: Boolean = false, val stopped: Instant? = null, val attempt: Int = 0)
+
+    private data class Wish(val forecast: GlobeForecast, val attempt: Int, val isConnected: Boolean)
+
+    private val order = MutableStateFlow(Order())
+    private val wish: Flow<Wish?> = combine(
+        globe.forecast, order, combine(settings.loadsAll, mayLoad) { all, may -> all && may }, context.connection(), context.isAppOpen(),
+    ) { forecast, order, isAutomatic, connection, isOpen ->
+        val isWanted = order.isAsked || isAutomatic && order.stopped != forecast?.run
+        forecast?.takeIf { isWanted && isOpen }?.let { Wish(it, order.attempt, connection != Connection.None) }
+    }.distinctUntilChanged()
+    private val isDownloading = MutableStateFlow(false)
+    private val downloadProblem = MutableStateFlow<FailureReason?>(null)
+
+    /** Goes on when the user visits another page of the app, but not when the app is left. */
+    init {
+        viewModelScope.launch(Dispatchers.Default) {
+            wish.collectLatest { wish ->
+                if (wish == null || !wish.isConnected) return@collectLatest
+                downloadProblem.value = null
+                val missing = wish.forecast.missing(globe.saved.first(), look.value.layer, clock.instant())
+                try {
+                    isDownloading.value = missing.isNotEmpty()
+                    val problem = downloadAll(missing) { globe.load(it) }
+                    downloadProblem.value = problem
+                    // Then it goes on when the network is back.
+                    if (problem == FailureReason.NoConnection) return@collectLatest
+                } finally {
+                    isDownloading.value = false
+                }
+                order.update { it.copy(isAsked = false) }
+            }
+        }
+    }
+
+    /** Null without a forecast. */
+    val download: StateFlow<GlobeDownload?> = combine(
+        globe.forecast, globe.saved, wish, combine(isDownloading, downloadProblem, ::Pair), context.connection(),
+    ) { forecast, saved, wish, (isRunning, problem), connection ->
+        forecast?.let { globeDownload(it, saved, isRunning, isWanted = wish != null, isOffline = connection == Connection.None, problem) }
+    }.distinctUntilChanged().flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_MILLIS), null)
+
+    override fun downloadAll() {
+        order.update { Order(isAsked = true, attempt = it.attempt + 1) }
+        // Now its pictures may be loaded, also when the page does nothing on its own.
+        viewModelScope.launch { asked.value = globe.forecast.first()?.run }
+    }
+
+    override fun stopDownload() {
+        viewModelScope.launch {
+            val run = globe.forecast.first()?.run
+            order.update { it.copy(isAsked = false, stopped = run) }
+        }
+    }
 
     override fun onLook(new: GlobeLook) {
         look.value = new

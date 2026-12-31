@@ -1,5 +1,6 @@
 package io.github.handsomevictor.weather.data.remote.ecmwf
 
+import io.github.handsomevictor.weather.core.OnlyOnce
 import io.github.handsomevictor.weather.data.remote.HttpStatusException
 import io.github.handsomevictor.weather.data.remote.LimitedHttp
 import io.github.handsomevictor.weather.data.remote.globe.FoundForecast
@@ -9,21 +10,21 @@ import io.github.handsomevictor.weather.domain.globe.GlobeForecast
 import io.github.handsomevictor.weather.domain.globe.GlobeFrame
 import io.github.handsomevictor.weather.domain.globe.GlobeLayer
 import io.github.handsomevictor.weather.domain.globe.GlobePictures
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
-import okhttp3.Headers.Companion.headersOf
-import okhttp3.HttpUrl
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import okhttp3.Headers.Companion.headersOf
+import okhttp3.HttpUrl
 
 /**
  * Makes the pictures of the globe on the phone, from the open data of ECMWF. Of each file of 100 MB, it only loads the 0.3 MB that it needs,
@@ -47,11 +48,12 @@ class EcmwfGlobe(
 
     private class Parts(val layer: GlobeLayer, val run: Instant, val hours: Int, val grid: EcmwfGrid)
 
-    private val oneAtATime = Mutex()
-    private val entries = latest<String, List<Entry>>(LAST_STEP / BETWEEN_STEPS + 1)
+    /** Every step of the twelve days has one for both layers. */
+    private val entries = Remembered<List<Entry>>(150)
 
-    /** The amount at the end of three hours is also the one at the start of the next three. */
-    private val amounts = latest<String, ByteArray>(3)
+    /** The amount at the end of three hours is also the one at the start of the next three. Some pictures are made at the same time. */
+    private val amounts = Remembered<ByteArray>(6)
+    private val detailedAmounts = Remembered<ByteArray>(2)
 
     override suspend fun newest(known: Instant?, now: Instant): FoundForecast? {
         for (run in runs(now).takeWhile { known == null || it > known }) {
@@ -78,9 +80,12 @@ class EcmwfGlobe(
                 withContext(computation) { png(GlobePixels.temperature(readGrib(message, run, grid), grid), grid) }
             }
             GlobeLayer.Precipitation -> {
-                // Nothing has fallen yet at the start.
-                val before = if (step.hours == 0) null else amount(step)
-                val after = amount(Step(run, step.hours + BETWEEN_STEPS, grid))
+                val (before, after) = coroutineScope {
+                    // Nothing has fallen yet at the start.
+                    val before = if (step.hours == 0) null else async { amount(step) }
+                    val after = amount(Step(run, step.hours + BETWEEN_STEPS, grid))
+                    before?.await() to after
+                }
                 withContext(computation) {
                     png(GlobePixels.precipitation(before?.let { readGrib(it, run, grid) }, readGrib(after, run, grid), grid), grid)
                 }
@@ -99,7 +104,7 @@ class EcmwfGlobe(
     private fun png(pixels: ByteArray, grid: EcmwfGrid) = greyPng(pixels, grid.width, grid.height)
 
     private suspend fun amount(step: Step): ByteArray =
-        oneAtATime.withLock { amounts[step.name] } ?: message(step, "tp").also { oneAtATime.withLock { amounts[step.name] = it } }
+        (if (step.grid == EcmwfGrid.Detailed) detailedAmounts else amounts).get(step.name) { message(step, "tp") }
 
     private suspend fun message(step: Step, param: String): ByteArray {
         val entry = requireNotNull(entriesOf(step).find { it.param == param }) { "No $param" }
@@ -113,14 +118,10 @@ class EcmwfGlobe(
         }
     }
 
-    private suspend fun entriesOf(step: Step): List<Entry> {
-        return oneAtATime.withLock { entries[step.name] } ?: run {
-            val text = http.get(address(step, "index"), isKept = false, retries = RETRIES).text
-            val found = withContext(computation) {
-                text.lineSequence().filter { it.isNotBlank() }.map { json.decodeFromString<Entry>(it) }.filter { it.param in PARAMS }.toList()
-            }
-            oneAtATime.withLock { entries[step.name] = found }
-            found
+    private suspend fun entriesOf(step: Step): List<Entry> = entries.get(step.name) {
+        val text = http.get(address(step, "index"), isKept = false, retries = RETRIES).text
+        withContext(computation) {
+            text.lineSequence().filter { it.isNotBlank() }.map { json.decodeFromString<Entry>(it) }.filter { it.param in PARAMS }.toList()
         }
     }
 
@@ -194,10 +195,17 @@ class EcmwfGlobe(
             "ECMWF does not accept any liability whatsoever for any error or omission in the data, their availability, " +
             "or for any loss or damage arising from their use. " +
             "The data has been modified: averaged to pixels, rounded to 256 steps, and precipitation turned into amounts per 3 hours."
+    }
+}
 
-        /** Forgets what was used least recently. */
-        private fun <K, V> latest(most: Int) = object : LinkedHashMap<K, V>(16, 0.75f, true) {
-            override fun removeEldestEntry(eldest: Map.Entry<K, V>) = size > most
-        }
+/** The last answers. Who asks for the same thing at the same time gets the same answer. */
+private class Remembered<T : Any>(private val most: Int) {
+    private val onlyOnce = OnlyOnce()
+    private val answers = object : LinkedHashMap<String, T>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: Map.Entry<String, T>) = size > most
+    }
+
+    suspend fun get(name: String, load: suspend () -> T): T = onlyOnce.run(name) {
+        synchronized(answers) { answers[name] } ?: load().also { synchronized(answers) { answers[name] = it } }
     }
 }

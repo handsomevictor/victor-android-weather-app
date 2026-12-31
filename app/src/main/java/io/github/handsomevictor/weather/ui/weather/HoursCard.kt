@@ -1,10 +1,12 @@
 package io.github.handsomevictor.weather.ui.weather
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector2D
+import androidx.compose.animation.core.TwoWayConverter
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -14,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,19 +49,24 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.handsomevictor.weather.R
 import io.github.handsomevictor.weather.domain.CHART_HOURS
+import io.github.handsomevictor.weather.domain.CHART_MARGIN
 import io.github.handsomevictor.weather.domain.ChartGeometry
+import io.github.handsomevictor.weather.domain.TemperatureScale
 import io.github.handsomevictor.weather.domain.chartGeometry
+import io.github.handsomevictor.weather.domain.temperatureScale
 import io.github.handsomevictor.weather.ui.components.WholeWords
 import io.github.handsomevictor.weather.ui.components.horizontalScrollAlone
 import io.github.handsomevictor.weather.ui.theme.AppColors
 import io.github.handsomevictor.weather.ui.theme.AppTheme
 import io.github.handsomevictor.weather.ui.theme.Dimens
 import io.github.handsomevictor.weather.ui.theme.LocalReduceMotion
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
-/** The rain sentence and the chart. The chart scrolls to 48 hours, the first 8 are visible. */
+/** The rain sentence and two charts, the temperatures and the rain. They scroll together to 48 hours, the first 8 are visible. */
 @Composable
 fun HoursCard(card: HoursCard, drawChart: Boolean, onChartShown: () -> Unit, modifier: Modifier = Modifier) {
     WeatherCard(stringResource(R.string.hours_title), modifier) {
@@ -74,41 +82,32 @@ fun HoursCard(card: HoursCard, drawChart: Boolean, onChartShown: () -> Unit, mod
                 WholeWords(rain.text, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
             }
         }
-        ChartLegend(card.barName)
+        ChartName(stringResource(R.string.chart_temperature), Modifier.padding(horizontal = Dimens.cardPadding)) { colors ->
+            drawLine(colors.temperature, Offset(0f, center.y), Offset(size.width, center.y), ChartGeometry.LINE_WIDTH.dp.toPx(), StrokeCap.Round)
+            drawCircle(colors.temperature, ChartGeometry.DOT_RADIUS.dp.toPx())
+        }
         HoursChart(card, drawChart, onChartShown)
     }
 }
 
-/** What the line and the bars are. A screen reader does not need it: it hears both in the description of the chart. */
+/**
+ * What the line or the bars below it are. A screen reader does not need it: it hears both in the description of the chart.
+ *
+ * @param sample a small piece of what is meant.
+ */
 @Composable
-private fun ChartLegend(barName: String) {
+private fun ChartName(name: String, modifier: Modifier = Modifier, sample: DrawScope.(AppColors) -> Unit) {
     val colors = AppTheme.colors
-    FlowRow(
-        Modifier.padding(horizontal = Dimens.cardPadding).semantics { hideFromAccessibility() },
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        LegendEntry(stringResource(R.string.chart_temperature)) {
-            Canvas(Modifier.size(16.dp, 8.dp)) {
-                drawLine(colors.temperature, Offset(0f, center.y), Offset(size.width, center.y), ChartGeometry.LINE_WIDTH.dp.toPx(), StrokeCap.Round)
-                drawCircle(colors.temperature, ChartGeometry.DOT_RADIUS.dp.toPx())
-            }
-        }
-        LegendEntry(barName) {
-            Canvas(Modifier.size(8.dp, 10.dp)) { drawRoundRect(colors.rain, cornerRadius = CornerRadius(2.dp.toPx())) }
-        }
-    }
-}
-
-@Composable
-private fun LegendEntry(name: String, sample: @Composable () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        sample()
-        Text(name, color = AppTheme.colors.textSecondary, style = MaterialTheme.typography.labelSmall)
+    Row(modifier.semantics { hideFromAccessibility() }, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+        // Equally wide, so that the names stand exactly one below the other.
+        Canvas(Modifier.size(16.dp, 10.dp)) { sample(colors) }
+        Text(name, color = colors.textSecondary, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)
     }
 }
 
 /**
- * The whole chart is painted once, and scrolling only moves the picture.
+ * Scrolling only moves the picture. When other hours come onto the screen, the line follows slowly to their scale: so one always sees how
+ * much warmer it gets, and the line is never far away from the bars.
  *
  * @param draw the line is drawn from left to right and the bars grow. Otherwise they are simply there.
  */
@@ -137,31 +136,49 @@ private fun HoursChart(card: HoursCard, draw: Boolean, onShown: () -> Unit) {
     // New data fades in over the old one, so that the line does not jump.
     var animated by remember { mutableStateOf(target) }
     var old by remember { mutableStateOf<ChartPicture?>(null) }
+    var oldScale by remember { mutableStateOf(target.scaleFrom(0)) }
     val fade = remember { Animatable(1f) }
     val fading = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
+    val step = with(density) { target.step.dp.toPx() }
+    val firstHour by remember(step) { derivedStateOf { (scroll.value / step).roundToInt() } }
+    val scale = remember { Animatable(target.scaleFrom(firstHour), ScaleConverter) }
     LaunchedEffect(target) {
         if (target === animated) return@LaunchedEffect
         if (!reduceMotion) {
             fade.snapTo(0f)
+            oldScale = scale.value
             old = animated
         }
+        scale.snapTo(target.scaleFrom(firstHour))
         animated = target
         if (!reduceMotion) fade.animateTo(1f, fading)
         old = null
     }
     val picture = if (reduceMotion) target else animated
+    LaunchedEffect(picture, reduceMotion) {
+        snapshotFlow { picture.scaleFrom(firstHour) }.collectLatest { if (reduceMotion) scale.snapTo(it) else scale.animateTo(it, FOLLOWING) }
+    }
 
-    Canvas(
-        Modifier
-            .horizontalScrollAlone(scroll)
-            .padding(horizontal = SIDE.dp)
-            .size(picture.geometry.width.dp, picture.geometry.height.dp)
-            .semantics { card.description?.let { contentDescription = it } },
-    ) {
-        old?.let { drawChart(it, colors, alpha = 1 - fade.value, part = 1f) }
-        drawChart(picture, colors, alpha = if (old == null) 1f else fade.value, part = drawn.value)
+    Box {
+        Canvas(
+            Modifier
+                .horizontalScrollAlone(scroll)
+                .padding(horizontal = SIDE.dp)
+                .size(picture.geometry.width.dp, picture.geometry.height.dp)
+                .semantics { card.description?.let { contentDescription = it } },
+        ) {
+            old?.let { drawChart(it, oldScale, colors, alpha = 1 - fade.value, part = 1f) }
+            drawChart(picture, scale.value, colors, alpha = if (old == null) 1f else fade.value, part = drawn.value)
+        }
+        // It stays while the hours move.
+        ChartName(card.barName, Modifier.padding(start = Dimens.cardPadding, top = picture.geometry.nameTop.dp)) { colors ->
+            val bar = Size(8.dp.toPx(), size.height)
+            drawRoundRect(colors.rain, Offset(center.x - bar.width / 2, 0f), bar, CornerRadius(2.dp.toPx()))
+        }
     }
 }
+
+private val ScaleConverter = TwoWayConverter<TemperatureScale, AnimationVector2D>({ AnimationVector2D(it.top, it.bottom) }, { TemperatureScale(it.v1, it.v2) })
 
 /** Everything that has to be measured for the chart. */
 internal class ChartPicture(private val card: HoursCard, val visibleWidth: Float, density: Density, measurer: TextMeasurer, style: TextStyle) {
@@ -170,12 +187,22 @@ internal class ChartPicture(private val card: HoursCard, val visibleWidth: Float
     val labels: List<TextLayoutResult>
     val geometry: ChartGeometry
 
+    /** From one hour to the next, in dp. */
+    val step: Float
+    private val hoursOnScreen: Int
+
     /** The left ends of the labels in dp. Null for an hour that makes room for the date next to it. */
     val labelStarts: List<Float?>
 
-    /** The numbers stand on these, in dp. */
-    val baselines: List<Float?>
+    /** How wide the numbers are, in dp. */
+    val numberWidths: List<Float>
     val startsDay: List<Boolean> get() = card.labels.map { it.startsDay }
+
+    /** For the hours on the screen, when this one is the first of them. */
+    fun scaleFrom(hour: Int): TemperatureScale {
+        val first = hour.coerceIn(0, (card.hours.size - hoursOnScreen).coerceAtLeast(0))
+        return temperatureScale(card.hours.subList(first, (first + hoursOnScreen).coerceAtMost(card.hours.size)))
+    }
 
     init {
         val measured = HashMap<Pair<String, FontWeight>, TextLayoutResult>()
@@ -197,16 +224,14 @@ internal class ChartPicture(private val card: HoursCard, val visibleWidth: Float
             val besideNow = if (card.labels.getOrNull(1)?.startsDay == true) (widths[0] + widths[1]) / 2 else 0f
             val narrowest = max(widest, besideNow) + LABEL_GAP
             // The ninth hour is cut in half at the edge of the card. That shows that there is more. With large letters it is an earlier one.
-            val room = visibleWidth - SIDE - MARGIN
+            val room = visibleWidth - SIDE - CHART_MARGIN
             val hoursInRoom = min(max(CHART_HOURS, (room / WIDEST_STEP).toInt()), (room / narrowest).toInt())
-            val step = if (hoursInRoom > 0) room / hoursInRoom else narrowest
-            val moreText = max(0f, textSize - 11)
-            geometry = chartGeometry(
-                card.hours, width = 2 * MARGIN + step * (card.hours.size - 1).coerceAtLeast(1), height = CHART_HEIGHT + 3 * moreText,
-                slotCount = card.hours.size.coerceAtLeast(2), textSize = textSize, barText = BAR_TEXT + moreText, moreLine = MORE_LINE,
-                smallestRange = SMALLEST_RANGE,
-            )
-            baselines = geometry.slots.zip(numbers) { slot, number -> number?.let { geometry.numberBaseline(slot, it.width()) } }
+            step = if (hoursInRoom > 0) room / hoursInRoom else narrowest
+            // The one that is cut in half counts, too.
+            hoursOnScreen = hoursInRoom.coerceAtLeast(0) + 1
+            val nameHeight = measure(card.barName, FontWeight.Normal).size.height.toDp().value
+            geometry = chartGeometry(card.hours, step, textSize, nameHeight)
+            numberWidths = numbers.map { it?.width() ?: 0f }
             val important = card.labels.indices.filter { it == 0 || card.labels[it].startsDay }.toSet()
             // Half a dp less, because the step is exactly as wide as the widest text needs.
             labelStarts = geometry.labelStarts(widths, important, widestHour, gap = LABEL_GAP - 0.5f, overhang = SIDE - 2)
@@ -214,8 +239,8 @@ internal class ChartPicture(private val card: HoursCard, val visibleWidth: Float
     }
 }
 
-private fun DrawScope.drawChart(chart: ChartPicture, colors: AppColors, alpha: Float, part: Float) {
-    val geometry = chart.geometry
+private fun DrawScope.drawChart(chart: ChartPicture, temperatures: TemperatureScale, colors: AppColors, alpha: Float, part: Float) {
+    val geometry = chart.geometry.on(temperatures)
     scale(density, pivot = Offset.Zero) {
         for (slot in geometry.slots) {
             val height = (geometry.baseline - (slot.barTop ?: continue)) * part
@@ -238,7 +263,7 @@ private fun DrawScope.drawChart(chart: ChartPicture, colors: AppColors, alpha: F
         drawText(text, color, Offset(start, baseline.dp.toPx() - text.firstBaseline), alpha)
     geometry.slots.forEachIndexed { index, slot ->
         fun centred(text: TextLayoutResult) = slot.x.dp.toPx() - text.size.width / 2f
-        chart.numbers[index]?.let { number -> chart.baselines[index]?.let { draw(number, centred(number), it, colors.textPrimary, alpha) } }
+        chart.numbers[index]?.let { number -> geometry.numberBaseline(index, chart.numberWidths[index])?.let { draw(number, centred(number), it, colors.textPrimary, alpha) } }
         // It comes up together with its bar.
         chart.barNumbers[index]?.let { number ->
             geometry.barTextBaseline(slot)?.let { draw(number, centred(number), geometry.baseline - (geometry.baseline - it) * part, colors.rain, alpha * part) }
@@ -253,24 +278,16 @@ private fun DrawScope.drawChart(chart: ChartPicture, colors: AppColors, alpha: F
 /** Around the chart in dp. The first hour is then 26 dp from the edge of the card, as in the design. */
 private const val SIDE = 10f
 
-/** Inside of the chart, see [chartGeometry]. */
-private const val MARGIN = 16f
 private const val WIDEST_STEP = 52f
 
-/** Between the numbers above the highest bars and the line. */
-private const val BAR_TEXT = 3f
-
-/** The line is 28 dp high in the design of the widgets, where there is little room. Here it is 118 dp, so that one sees every degree. */
-private const val MORE_LINE = 90f
-
-/** In degrees. With a line this high, three degrees would look like a storm. */
-private const val SMALLEST_RANGE = 5.0
-
 /** With the smallest text. Also the height of the skeleton. */
-internal const val CHART_HEIGHT = 106f + BAR_TEXT + MORE_LINE
+internal const val CHART_HEIGHT = 196f
 
 /** At least so much space between two texts below the chart. */
 private const val LABEL_GAP = 5f
 
 /** About 400 ms. */
 private val DRAWING = spring<Float>(dampingRatio = 1f, stiffness = 275f)
+
+/** Slow enough to follow with the eyes. */
+private val FOLLOWING = spring<TemperatureScale>(dampingRatio = 1f, stiffness = 120f)

@@ -29,6 +29,20 @@ internal fun GlobeForecast.withAllTimes(): GlobeForecast = copy(
     },
 )
 
+/**
+ * How much has to be loaded for these pictures of this forecast, in bytes. Measured on 2026-12-31, with the lists that say where the fields are:
+ * 73 MB for everything, and 41 MB for what is new in every forecast. The amounts of rain need more, the longer the forecast goes.
+ */
+internal fun GlobeForecast.sizeOf(files: Set<String>): Long = layers.entries.sumOf { (layer, pictures) ->
+    pictures.frames.filter { it.file in files }.sumOf { frame ->
+        when {
+            layer == GlobeLayer.Temperature -> 340_000L
+            frame.valid < run -> 330_000L
+            else -> 500_000L
+        }
+    }
+}
+
 /** The same name as in tools/globe/build.py: what is on the picture, the start of the forecast and the hours after it. */
 internal fun globeFileName(layer: GlobeLayer, run: Instant, hours: Int) =
     "${layer.prefix}_${NAME.format(run.atZone(ZoneOffset.UTC))}_${hours.toString().padStart(3, '0')}.png"

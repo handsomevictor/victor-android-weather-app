@@ -45,6 +45,10 @@ internal interface GlobeActions {
     /** The user has seen that something is missing and wants it now. */
     fun retry()
 
+    /** All pictures of the past and of the forecast. */
+    fun downloadAll()
+    fun stopDownload()
+
     fun choose(target: GlobeTarget)
     fun askForWeather()
     fun add()
@@ -58,13 +62,14 @@ internal fun GlobeScreen(model: GlobeViewModel = hiltViewModel()) {
     val pictures = model.pictures.collectAsStateWithLifecycle()
     val lines = model.lines.collectAsStateWithLifecycle()
     val cities by model.cities.collectAsStateWithLifecycle()
+    val download by model.download.collectAsStateWithLifecycle()
     val locale = LocalConfiguration.current.locales[0]
     LaunchedEffect(locale) { model.onLanguage(locale) }
     LifecycleResumeEffect(model) {
         model.refresh()
         onPauseOrDispose {}
     }
-    state?.let { GlobeScreen(it, pictures, lines, point, LocalUnits.current, model, cities) }
+    state?.let { GlobeScreen(it, pictures, lines, point, LocalUnits.current, model, cities, download) }
 }
 
 /**
@@ -81,6 +86,7 @@ internal fun GlobeScreen(
     units: Units,
     actions: GlobeActions,
     cities: List<GlobeCity> = emptyList(),
+    download: GlobeDownload? = null,
 ) {
     val resources = LocalResources.current
     // In another language, the resources are still the same object.
@@ -110,7 +116,7 @@ internal fun GlobeScreen(
                 globe = { Globe(page, state, pictures, lines, reader, point?.point, units, actions, cities) },
                 layers = { LayerChoice(page.layer, { page.layer = it }) },
                 card = {
-                    val card = @Composable { Card(page, state, pictures, texts, units, actions, isCovered = point != null) }
+                    val card = @Composable { Card(page, state, download, pictures, texts, units, actions, isCovered = point != null) }
                     if (isWide) {
                         Box(contentAlignment = Alignment.BottomCenter) {
                             card()
@@ -166,7 +172,7 @@ private fun Globe(
 /** It gives its place to the sheet. Both look the same, so one must not shine through behind the other. */
 @Composable
 private fun Card(
-    page: GlobePage, state: GlobeState, pictures: State<LoadedPictures>, texts: GlobeTexts, units: Units, actions: GlobeActions,
+    page: GlobePage, state: GlobeState, download: GlobeDownload?, pictures: State<LoadedPictures>, texts: GlobeTexts, units: Units, actions: GlobeActions,
     isCovered: Boolean,
 ) {
     val alpha = animateFloatAsState(if (isCovered) 0f else 1f, MaterialTheme.motionScheme.fastEffectsSpec())
@@ -176,7 +182,7 @@ private fun Card(
     val lack = lackOnScreen(page, pictures.value)
     Box(Modifier.graphicsLayer { this.alpha = alpha.value }.then(if (isCovered) Modifier.clearAndSetSemantics {} else Modifier)) {
         GlobeCard(
-            state, page.layer, page.time, page.now, lack, texts, units, globeColors(),
+            state, download, page.layer, page.time, page.now, lack, texts, units, globeColors(),
             onPlay = {
                 if (page.time.isPlaying) {
                     page.time.settle()
@@ -186,6 +192,8 @@ private fun Card(
                 }
             },
             onRetry = actions::retry,
+            onDownload = actions::downloadAll,
+            onStop = actions::stopDownload,
         )
     }
 }

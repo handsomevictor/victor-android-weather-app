@@ -6,6 +6,8 @@ import io.kotest.property.arbitrary.int
 import io.kotest.property.arbitrary.list
 import io.kotest.property.arbitrary.pair
 import io.kotest.property.checkAll
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
@@ -34,16 +36,16 @@ class RequestLimiterTest {
     private val start = 1_800_000_000_000L
     private val minute = 60_000L
 
-    private fun TestScope.limiter(store: LimiterStore = MemoryLimiterStore(), perMinute: Int = 30, perDay: Int = 2_000) =
-        RequestLimiter(store, perMinute, perDay, now = { start + currentTime }, uptime = { currentTime })
+    private fun TestScope.limiter(store: LimiterStore = MemoryLimiterStore(), perMinute: Int = 30, perDay: Int = 2_000, atOnce: Int = 1) =
+        RequestLimiter(store, perMinute, perDay, now = { start + currentTime }, uptime = { currentTime }, atOnce = atOnce)
 
     @Tag("core")
     @Test
-    fun `any order of requests stays within one at a time and the limit of every minute`() = runBlocking<Unit> {
+    fun `any order of requests stays within the number at a time and the limit of every minute`() = runBlocking<Unit> {
         val calls = Arb.list(Arb.pair(Arb.int(0..5_000), Arb.int(0..3_000)), 1..60)
-        checkAll(Arb.int(1..12), calls, Arb.list(Arb.int(0..3_000), 1..5)) { perMinute, requests, saving ->
+        checkAll(Arb.int(1..12), calls, Arb.list(Arb.int(0..3_000), 1..5), Arb.int(1..5)) { perMinute, requests, saving, atOnce ->
             runTest {
-                val limiter = limiter(MemoryLimiterStore(saving = saving), perMinute = perMinute)
+                val limiter = limiter(MemoryLimiterStore(saving = saving), perMinute = perMinute, atOnce = atOnce)
                 val starts = mutableListOf<Long>()
                 var active = 0
                 var arrival = 0L
@@ -55,7 +57,7 @@ class RequestLimiterTest {
                         limiter.run {
                             starts += currentTime
                             active++
-                            assertEquals(1, active)
+                            assertTrue(active <= atOnce)
                             delay(length.toLong())
                             active--
                         }
@@ -78,6 +80,31 @@ class RequestLimiterTest {
         assertEquals(start + 15 * minute, refused.until)
         delay(1)
         assertEquals("sent", restarted.run { "sent" })
+    }
+
+    @Test
+    fun `with several at a time, all are counted, and a 429 stops the next ones`() = runTest {
+        val store = MemoryLimiterStore(saving = listOf(5, 50))
+        val limiter = limiter(store, perDay = 7, atOnce = 3)
+        val began = mutableListOf<Long>()
+        val results = List(6) { number ->
+            async {
+                runCatching {
+                    limiter.run {
+                        began += currentTime
+                        delay(1_000)
+                        if (number == 0) throw TooManyRequestsException()
+                    }
+                }
+            }
+        }.awaitAll()
+        assertTrue(began.size in 3..5 && began.take(3).last() < 1_000, "$began")
+        assertTrue(results.first().exceptionOrNull() is TooManyRequestsException)
+        assertTrue(results.last().exceptionOrNull() is RequestRefusedException)
+        // The pause did not take away what the others have counted.
+        delay(15 * minute)
+        repeat(7 - began.size) { limiter.run { } }
+        assertThrows<RequestRefusedException> { limiter.run { error("must not be sent") } }
     }
 
     @Test

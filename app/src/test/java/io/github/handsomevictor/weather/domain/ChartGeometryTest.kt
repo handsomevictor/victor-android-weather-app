@@ -26,111 +26,86 @@ class ChartGeometryTest {
     /** The hours of the design. */
     private val design = hours(listOf(6.0, 6.0, 7.0, 7.0, 6.0, 5.0, 4.0, 4.0), listOf(10, 70, 90, 80, 40, 20, 10, 10))
 
-    private fun assertClose(expected: List<Double>, actual: List<Float?>) =
-        expected.zip(actual).forEach { (e, a) -> assertEquals(e, a!!.toDouble(), 0.06, "$expected, but was $actual") }
+    private fun ChartGeometry.line() = slots.map { it.temperatureY!! }
 
-    private fun check(chart: ChartGeometry, x: List<Double>, line: List<Double>, bars: List<Double>, label: Float) {
-        assertClose(x, chart.slots.map { it.x })
-        assertClose(line, chart.slots.map { it.temperatureY })
-        assertClose(bars, chart.slots.map { it.barTop })
-        assertEquals(label, chart.labelBaseline)
-    }
-
-    /** The coordinates are copied from design/widgets-dark.html. */
     @Tag("core")
     @Test
-    fun `matches the design in 4x3, 4x2 and the small sizes`() {
-        check(
-            chartGeometry(design, 324f, 186f), label = 180f,
-            x = listOf(16.0, 57.7, 99.4, 141.1, 182.9, 224.6, 266.3, 308.0),
-            line = listOf(50.7, 50.7, 30.0, 30.0, 50.7, 71.3, 92.0, 92.0),
-            bars = listOf(148.4, 126.8, 119.6, 123.2, 137.6, 144.8, 148.4, 148.4),
-        )
-        check(
-            chartGeometry(design, 328f, 106f), label = 102f,
-            x = listOf(16.0, 58.3, 100.6, 142.9, 185.1, 227.4, 269.7, 312.0),
-            line = listOf(31.3, 31.3, 22.0, 22.0, 31.3, 40.7, 50.0, 50.0),
-            bars = listOf(83.8, 70.6, 66.2, 68.4, 77.2, 81.6, 83.8, 83.8),
-        )
+    fun `the line fills its room, and the highest bar would fill the one of the bars`() {
+        val chart = chartGeometry(hours(listOf(4.0, 12.0, 8.0), listOf(100, 50, 0)), step = 44f)
+        assertEquals(listOf(chart.lineBottom, chart.lineTop, (chart.lineTop + chart.lineBottom) / 2), chart.line())
+        assertEquals(78f, chart.lineBottom - chart.lineTop)
+        assertEquals(listOf(40f, 20f, 2f), chart.slots.map { chart.baseline - it.barTop!! })
+        assertEquals(listOf(16f, 60f, 104f), chart.slots.map { it.x })
+        assertEquals(120f, chart.width)
+    }
+
+    /** The owner wants them close together. */
+    @Test
+    fun `less than 40 dp are between the line and the highest possible bar`() {
+        val chart = chartGeometry(design, step = 44f)
+        assertTrue(chart.baseline - 40 - chart.lineBottom in 20f..40f, "${chart.baseline - 40 - chart.lineBottom}")
     }
 
     @Test
-    fun `a range of less than three degrees is drawn as three degrees`() {
-        val chart = chartGeometry(hours(listOf(10.0, 11.0), listOf(0, 0)), 324f, 186f)
-        // One of three degrees, in the middle of the 62 dp between 30 and 92.
-        assertEquals(62 / 3f, chart.slots[0].temperatureY!! - chart.slots[1].temperatureY!!, 0.01f)
-        assertEquals(61f, (chart.slots[0].temperatureY!! + chart.slots[1].temperatureY!!) / 2, 0.01f)
-        assertEquals(61f, chartGeometry(hours(List(8) { 10.0 }, List(8) { 0 }), 324f, 186f).slots[3].temperatureY!!, 0.01f)
+    fun `a range of less than four degrees is drawn as four degrees, in the middle`() {
+        assertEquals(TemperatureScale(12.5f, 8.5f), temperatureScale(hours(listOf(10.0, 11.0), listOf(0, 0))))
+        assertEquals(TemperatureScale(12f, 8f), temperatureScale(hours(List(8) { 10.0 }, List(8) { 0 })))
+        assertEquals(TemperatureScale(2f, -12f), temperatureScale(hours(listOf(-12.0, null, 2.0), listOf(0, 0, 0))))
+        assertEquals(TemperatureScale(2f, -2f), temperatureScale(emptyList()))
     }
 
     @Test
-    fun `the smallest range can be larger`() {
-        val chart = chartGeometry(hours(listOf(10.0, 11.0), listOf(0, 0)), 324f, 186f, smallestRange = 5.0)
-        assertEquals(62 / 5f, chart.slots[0].temperatureY!! - chart.slots[1].temperatureY!!, 0.01f)
+    fun `the first hours decide about the scale, and another one never brings the line onto the bars`() {
+        val hours = hours(List(9) { 10.0 + it } + List(12) { 40.0 } + List(12) { -40.0 }, List(33) { 100 })
+        val chart = chartGeometry(hours, step = 44f)
+        assertEquals(chart.lineBottom, chart.line().first())
+        assertEquals(chart.lineTop, chart.line()[8])
+        assertTrue(chart.line().all { it in chart.lineTop..chart.lineBottom })
+        val later = chart.on(temperatureScale(hours.takeLast(20)))
+        assertEquals(chart.lineTop, later.line()[20])
+        assertEquals(chart.lineBottom, later.line().last())
+        assertEquals(chart.slots.map { it.barTop }, later.slots.map { it.barTop }, "only the line moves")
     }
 
     @Test
-    fun `the additional room is only for the line`() {
-        val hours = hours(listOf(2.0, 10.0), listOf(100, 0))
-        val (usual, high) = chartGeometry(hours, 324f, 106f) to chartGeometry(hours, 324f, 196f, moreLine = 90f)
-        fun ChartGeometry.line() = slots[0].temperatureY!! - slots[1].temperatureY!!
-        assertEquals(28f, usual.line(), 0.01f)
-        assertEquals(118f, high.line(), 0.01f)
-        assertEquals(usual.baseline - usual.slots[0].barTop!!, high.baseline - high.slots[0].barTop!!, 0.01f)
-        assertEquals(usual.slots[1].temperatureY!!, high.slots[1].temperatureY!!, 0.01f)
-        assertEquals(usual.height - usual.baseline, high.height - high.baseline, 0.01f)
-    }
-
-    @Test
-    fun `negative temperatures`() {
-        val chart = chartGeometry(hours(listOf(-12.0, -4.0, 2.0), listOf(0, 0, 0)), 324f, 186f)
-        assertClose(listOf(92.0, 56.57, 30.0), chart.slots.map { it.temperatureY })
-    }
-
-    @Test
-    fun `no probability at all still shows short bars`() {
-        val chart = chartGeometry(hours(List(8) { 5.0 }, List(8) { 0 }), 324f, 186f)
-        assertTrue(chart.slots.all { it.barTop == chart.baseline - 2f })
-    }
-
-    @Test
-    fun `fewer than eight hours keep their place, and unknown values are left out`() {
-        val chart = chartGeometry(hours(listOf(6.0, null, 7.0), listOf(null, 50, 60)), 324f, 186f)
-        assertEquals(3, chart.slots.size)
-        assertEquals(99.4f, chart.slots[2].x, 0.06f)
+    fun `no probability at all still shows short bars, and unknown values are left out`() {
+        assertTrue(chartGeometry(hours(List(8) { 5.0 }, List(8) { 0 }), 44f).run { slots.all { it.barTop == baseline - 2f } })
+        val chart = chartGeometry(hours(listOf(6.0, null, 7.0), listOf(null, 50, 60)), 44f)
         assertNull(chart.slots[1].temperatureY)
         assertNull(chart.slots[0].barTop)
-        assertEquals(emptyList<ChartSlot>(), chartGeometry(emptyList(), 324f, 186f).slots)
+        assertEquals(emptyList<ChartSlot>(), chartGeometry(emptyList(), 44f).slots)
     }
 
     @Test
-    fun `everything stays inside, whatever the size and the weather`() = runBlocking<Unit> {
-        val weather = Arb.list(Arb.pair(Arb.numericDouble(-60.0, 60.0).orNull(0.1), Arb.int(0..100).orNull(0.1)), 0..8)
-        checkAll(weather, Arb.numericFloat(120f, 900f), Arb.numericFloat(60f, 500f), Arb.numericFloat(11f, 14.5f)) { values, width, height, textSize ->
-            val chart = chartGeometry(hours(values.map { it.first }, values.map { it.second }), width, height, textSize = textSize)
-            val lines = chart.slots.mapNotNull { it.temperatureY }
-            val bars = chart.slots.mapNotNull { it.barTop }
-            assertTrue(chart.slots.all { it.x in 15.99f..width - 15.99f })
-            // The numbers have room above the line, the labels below the bars, and bars never touch the line.
-            val numberWidth = min(2.6f * textSize, (width - 32) / 7 - 3)
-            val numbers = chart.slots.mapNotNull { slot -> chart.numberBaseline(slot, numberWidth)?.let { slot to it } }
-            assertTrue(numbers.all { (_, y) -> y - textSize >= 0 }, "number above the edge in $height")
-            // The line passes below both lower corners of every number.
-            for ((slot, y) in numbers) for (side in listOf(-1, 1)) {
-                val next = chart.slots.getOrNull(chart.slots.indexOf(slot) + side)?.temperatureY ?: continue
-                val step = abs(chart.slots[1].x - chart.slots[0].x)
-                val line = slot.temperatureY!! + (next - slot.temperatureY) * numberWidth / 2 / step
-                assertTrue(y < line - 1, "line through a number in $width x $height")
+    fun `everything has its room, whatever the size and the weather`() = runBlocking<Unit> {
+        val weather = Arb.list(Arb.pair(Arb.numericDouble(-60.0, 60.0).orNull(0.1), Arb.int(0..100).orNull(0.1)), 1..48)
+        checkAll(weather, Arb.numericFloat(38f, 90f), Arb.numericFloat(11f, 24f), Arb.int(0..47)) { values, step, textSize, first ->
+            val hours = hours(values.map { it.first }, values.map { it.second })
+            val nameHeight = textSize * 1.45f
+            val chart = chartGeometry(hours, step, textSize, nameHeight).on(temperatureScale(hours.drop(first).take(9)))
+            // Digits are at most three quarters as high as the font size.
+            val digits = 0.75f * textSize
+            val numberWidth = min(2.6f * textSize, step - 5)
+            for ((index, slot) in chart.slots.withIndex()) {
+                assertTrue(slot.x in 15.99f..chart.width - 15.99f)
+                slot.barTop?.let {
+                    assertTrue(chart.barTextBaseline(slot)!! - digits >= chart.nameTop + nameHeight, "number on the name at $textSize")
+                    assertTrue(it < chart.baseline)
+                }
+                val y = slot.temperatureY ?: continue
+                assertTrue(y + ChartGeometry.DOT_RADIUS < chart.nameTop, "the line on the name")
+                val number = chart.numberBaseline(index, numberWidth)!!
+                assertTrue(number - digits >= 0, "number above the edge")
+                // The line passes below both lower corners of every number.
+                for (side in listOf(-1, 1)) {
+                    val next = chart.slots.getOrNull(index + side)?.temperatureY ?: continue
+                    assertTrue(number < y + (next - y) * numberWidth / 2 / step - 1, "line through a number")
+                }
             }
-            assertTrue(chart.labelBaseline - textSize >= chart.baseline, "label on a bar in $height, text $textSize")
-            if (height >= 90) assertTrue((lines.maxOrNull() ?: 0f) + 2.5f <= (bars.minOrNull() ?: height), "bar on the line in $height")
-            // Warmer is higher.
+            assertTrue(chart.labelBaseline - digits > chart.baseline && chart.labelBaseline < chart.height, "label on a bar at $textSize")
+            // Warmer is never lower.
             val warm = chart.slots.filter { it.temperatureY != null }
-            for ((a, b) in warm.zipWithNext()) {
-                assertTrue((a.hour.temperature!! - b.hour.temperature!!) * (b.temperatureY!! - a.temperatureY!!) >= -1e-3)
-                // A step of one degree is never more than a third of the space.
-                assertTrue(abs(a.temperatureY - b.temperatureY) <= abs(a.hour.temperature - b.hour.temperature) / 3 * height)
-            }
+            for ((a, b) in warm.zipWithNext()) assertTrue((a.hour.temperature!! - b.hour.temperature!!) * (b.temperatureY!! - a.temperatureY!!) >= -1e-3)
         }
     }
 
@@ -138,8 +113,7 @@ class ChartGeometryTest {
     fun `texts below the hours never touch, and the important ones are always there`() = runBlocking<Unit> {
         val sizes = Arb.pair(Arb.numericFloat(5f, 60f), Arb.numericFloat(5f, 90f))
         checkAll(Arb.int(1..48), Arb.numericFloat(8f, 60f), sizes, Arb.int(0..47)) { count, step, (hour, date), midnight ->
-            val width = 32 + step * (count - 1).coerceAtLeast(1)
-            val chart = chartGeometry(hours(List(count) { 5.0 }, List(count) { 0 }), width, 109f, slotCount = count.coerceAtLeast(2))
+            val chart = chartGeometry(hours(List(count) { 5.0 }, List(count) { 0 }), step)
             val widths = List(count) { if (it == midnight) date else hour }
             val starts = chart.labelStarts(widths, important = setOf(midnight), widest = hour, gap = 4f, overhang = 60f)
             assertEquals(count, starts.size)
@@ -152,7 +126,7 @@ class ChartGeometryTest {
 
     @Test
     fun `there are as many times as fit, equally far apart`() {
-        val chart = chartGeometry(design, 324f, 186f)
+        val chart = chartGeometry(design, step = 292 / 7f)
         fun shown(width: Float, important: Set<Int> = setOf(0)) =
             chart.labelStarts(List(8) { width }, important, widest = width, gap = 3f).withIndex().filter { it.value != null }.map { it.index }
         assertEquals((0..7).toList(), shown(36f))
@@ -167,39 +141,14 @@ class ChartGeometryTest {
 
     @Test
     fun `a wide date takes the place of the hours beside it`() {
-        val chart = chartGeometry(design, 324f, 186f)
+        val chart = chartGeometry(design, step = 292 / 7f)
         val widths = List(8) { if (it == 4) 60f else 30f }
         val starts = chart.labelStarts(widths, important = setOf(0, 4), widest = 30f, gap = 3f)
         assertEquals(listOf(0, 1, 2, 4, 6, 7), starts.withIndex().filter { it.value != null }.map { it.index })
     }
 
     @Test
-    fun `only the highest bars have a number`() {
-        fun highest(vararg probabilities: Int?) = highestBars(hours(List(probabilities.size) { 5.0 }, probabilities.toList()))
-        assertEquals(setOf(2), highestBars(design))
-        assertEquals(emptySet<Int>(), highest(0, 5, 19, 10))
-        assertEquals(emptySet<Int>(), highest(null, null))
-        assertEquals(setOf(0), highest(20))
-        // One for each shower, but not two close together, and none on the way down.
-        assertEquals(setOf(1, 8), highest(40, 90, 80, 30, 20, 50, 20, 30, 60, 50))
-        assertEquals(setOf(0), highest(90, 80, 70, 60, 50, 40, 30, 20))
-        // A long rain has a number on every screen.
-        assertEquals(setOf(0, 6, 12), highest(*Array(14) { 90 }))
-    }
-
-    @Test
-    fun `there is room for a number between the line and the highest bar`() = runBlocking<Unit> {
-        val weather = Arb.list(Arb.pair(Arb.numericDouble(-60.0, 60.0), Arb.int(0..100)), 1..8)
-        checkAll(weather, Arb.numericFloat(11f, 22f)) { values, textSize ->
-            // As in the card of the next hours.
-            val more = textSize - 11
-            val chart = chartGeometry(
-                hours(values.map { it.first }, values.map { it.second }), 400f, 199 + 3 * more, textSize = textSize, barText = 3 + more, moreLine = 90f,
-            )
-            val lowestPoint = chart.slots.maxOf { it.temperatureY!! } + ChartGeometry.DOT_RADIUS
-            // Digits are at most three quarters as high as the font size.
-            for (slot in chart.slots) assertTrue(chart.barTextBaseline(slot)!! - 0.75f * textSize > lowestPoint, "number on the line at $textSize")
-            assertTrue(chart.labelBaseline - 0.75f * textSize > chart.baseline)
-        }
+    fun `a bar has a number from ten percent on`() {
+        assertEquals(listOf(false, false, false, true, true), hours(List(5) { 5.0 }, listOf(null, 0, 9, 10, 100)).map { it.hasNumber })
     }
 }

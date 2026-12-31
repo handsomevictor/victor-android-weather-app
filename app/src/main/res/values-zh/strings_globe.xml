@@ -23,7 +23,7 @@
     <string name="globe_about_from">从哪里来</string>
     <string name="globe_about_from_text">ECMWF（欧洲中期天气预报中心）每天计算 4 次全球的预报，约 7 小时后公布。</string>
     <string name="globe_about_way">怎么到你的手机</string>
-    <string name="globe_about_way_text">APP 直接从 ECMWF 下载，由手机变成颜色。不经过我们的服务器，也不发送你的位置。用 Wi-Fi 时先下载两天的图片，约 12 MB。其他的日子看到哪张才下载哪张，每张约 0.4 到 1 MB。用移动数据时，总是只下载正在看的。下载过的留在手机里，不重复下载。</string>
+    <string name="globe_about_way_text">APP 直接从 ECMWF 下载，由手机变成颜色。不经过我们的服务器，也不发送你的位置。用 Wi-Fi 时先下载两天的图片，约 12 MB。其他的日子看到哪张才下载哪张，每张约 0.4 到 1 MB。点“下载全部 12 天”会一次下载，约 73 MB，之后每次新的预报约 41 MB。用移动数据时只下载正在看的，除非你要求下载全部。下载过的留在手机里，不重复下载。</string>
     <string name="globe_about_past">过去和预报</string>
     <string name="globe_about_past_text">可以看过去 6 天，和这次预报开始以后的 6 天，每 3 小时一张。过去的是 ECMWF 当时的计算，和实际很接近，但不是气象站的测量。</string>
     <string name="globe_about_detail">放大以后</string>
@@ -77,6 +77,16 @@
     <string name="globe_update_newest">这已经是最新的预报。</string>
     <string name="globe_update_none">自动更新已关闭，还没有图片。</string>
     <string name="globe_picture_not_asked">这个时间的图片还没有下载。</string>
+
+    <string name="globe_download">下载全部 12 天</string>
+    <string name="globe_download_size">约 %1$d MB</string>
+    <string name="globe_download_running">正在下载 %1$d / %2$d</string>
+    <string name="globe_download_waiting">没有网络，连上后继续下载。</string>
+    <string name="globe_download_stop">停止</string>
+    <string name="globe_download_incomplete">还有 %1$d 张没有下载成功。</string>
+    <string name="globe_download_done">12 天都已下载</string>
+    <string name="globe_loads_all">自动下载全部 12 天</string>
+    <string name="globe_loads_all_text">每次打开地球仪时下载，移动数据也一样。第一次约 73 MB，之后每次新的预报约 41 MB。</string>
 
     <string name="globe_borders">显示国界</string>
     <string name="globe_borders_text">国家之间的线。有争议的国界是虚线。</string>

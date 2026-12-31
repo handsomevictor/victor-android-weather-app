@@ -69,10 +69,12 @@ import java.time.LocalTime
  * @param now the picture for this moment, or the nearest one that is there.
  * @param lack why there is no picture for the time on the globe.
  * @param onPlay starts the time, and stops it again.
+ * @param onDownload loads the pictures of all days, so that nobody has to wait for them later.
  */
 @Composable
 internal fun GlobeCard(
     state: GlobeState,
+    download: GlobeDownload?,
     layer: GlobeLayer,
     time: GlobeTime,
     now: Int,
@@ -82,6 +84,8 @@ internal fun GlobeCard(
     colors: GlobeColors,
     onPlay: () -> Unit,
     onRetry: () -> Unit,
+    onDownload: () -> Unit,
+    onStop: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scroll = Modifier.verticalScroll(rememberScrollState(), flingBehavior = rememberSmoothFling())
@@ -97,6 +101,7 @@ internal fun GlobeCard(
         }
         if (!state.hasOnlyProblem) {
             GlobeLegend(layer, colors, units, Modifier.padding(top = 4.dp))
+            if (state.forecast != null) download?.let { DownloadRow(it, onDownload, onStop) }
             when (val forecast = state.forecast) {
                 null -> SourceSkeleton(texts.source)
                 else -> Source(

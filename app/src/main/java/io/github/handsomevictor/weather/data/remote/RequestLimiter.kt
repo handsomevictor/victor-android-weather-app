@@ -1,12 +1,14 @@
 package io.github.handsomevictor.weather.data.remote
 
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import java.io.IOException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 
 /** The part of the limits that has to survive a restart of the app. Times are epoch milliseconds. */
 data class LimiterState(
@@ -31,6 +33,8 @@ class RequestRefusedException(val until: Long) : IOException("Not sent, to prote
 /**
  * Every request to one source goes through its limiter: one at a time, a limited number in any
  * minute and on any day, and a pause after HTTP 429. Our limits are far below those of the sources.
+ *
+ * @param atOnce more than one only for a source that is made for large downloads.
  */
 class RequestLimiter(
     private val store: LimiterStore,
@@ -41,13 +45,26 @@ class RequestLimiter(
     private val now: () -> Long,
     /** Milliseconds that never go back. */
     private val uptime: () -> Long,
+    atOnce: Int = 1,
 ) {
-    private val oneAtATime = Mutex()
+    private val running = Semaphore(atOnce)
+    private val counting = Mutex()
 
     /** In [uptime]. Null until the ones from before the start of the app are loaded. */
     private var recentStarts: ArrayDeque<Long>? = null
 
-    suspend fun <T> run(request: suspend () -> T): T = oneAtATime.withLock {
+    suspend fun <T> run(request: suspend () -> T): T = running.withPermit {
+        counting.withLock { count() }
+        try {
+            request()
+        } catch (e: TooManyRequestsException) {
+            counting.withLock { store.save(store.load().copy(pausedUntil = now() + pause.inWholeMilliseconds)) }
+            throw e
+        }
+    }
+
+    /** Returns when the next request may start. */
+    private suspend fun count() {
         val today = now() / 1.days.inWholeMilliseconds
         val saved = store.load()
         // A pause that is longer than possible comes from a clock that was set back.
@@ -70,12 +87,6 @@ class RequestLimiter(
         store.save(counted)
         // After saving, which can take a while: this is when the request really starts.
         recent.addLast(uptime())
-        try {
-            request()
-        } catch (e: TooManyRequestsException) {
-            store.save(counted.copy(pausedUntil = now() + pause.inWholeMilliseconds))
-            throw e
-        }
     }
 
     private suspend fun waitForFreeMinute(recent: ArrayDeque<Long>) {

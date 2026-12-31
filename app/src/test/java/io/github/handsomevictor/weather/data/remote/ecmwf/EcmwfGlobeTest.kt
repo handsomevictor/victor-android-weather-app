@@ -9,6 +9,9 @@ import io.github.handsomevictor.weather.domain.globe.GlobeLayer
 import io.github.handsomevictor.weather.fixture
 import io.github.handsomevictor.weather.testJson
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import mockwebserver3.MockResponse
 import mockwebserver3.RecordedRequest
 import okhttp3.Headers.Companion.headersOf
@@ -169,6 +172,16 @@ class EcmwfGlobeTest : RepositoryTestBase() {
             ),
             asked,
         )
+    }
+
+    @Test
+    fun `several pictures at the same time ask for nothing twice`() = ecmwf {
+        coroutineScope {
+            listOf("t2m_2026122906_003.png", "precip_2026122906_000.png", "t2m_2026122906_003.png", "precip_2026122906_000.png")
+                .map { async(Dispatchers.Default) { globe.picture(GlobeFrame(run, it)) } }.awaitAll()
+        }
+        assertEquals(1, asked.count { it.endsWith(".index") })
+        assertEquals(1, asked.count { it.endsWith(range(12673243, precipitation)) })
     }
 
     @Test

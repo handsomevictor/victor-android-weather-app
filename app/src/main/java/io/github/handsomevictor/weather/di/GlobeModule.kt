@@ -45,10 +45,10 @@ object GlobeModule {
         suspend fun debugAddress() = if (BuildConfig.DEBUG) settings.debugAddress.first()?.toHttpUrlOrNull() else null
         // When one takes too long, the other source is faster. And when nobody answers, the page says so soon.
         val quick = client.newBuilder().connectTimeout(Duration.ofSeconds(6)).readTimeout(Duration.ofSeconds(8)).callTimeout(Duration.ofSeconds(30)).build()
-        // A step has a list and two fields, so the whole time in both layers needs about 400 requests. While it runs, there are two pictures
-        // in a second at most.
+        // A step has a list and two fields, so all pictures need about 320 requests, and after that about 150 for every new forecast. ECMWF
+        // allows 500 connections for everybody together.
         fun ecmwf(name: String, address: String) =
-            EcmwfGlobe(DataModule.limitedHttp(context, quick, name, perDay = 1_000, perMinute = 200), address.toHttpUrl(), json, Dispatchers.Default)
+            EcmwfGlobe(DataModule.limitedHttp(context, quick, name, perDay = 2_000, perMinute = 400, atOnce = 5), address.toHttpUrl(), json, Dispatchers.Default)
         val ecmwf = ecmwf("ecmwf", "https://data.ecmwf.int/forecasts/")
         // An exact copy, which ECMWF recommends when its own server is busy. It also has what is older than four days there.
         val copy = ecmwf("ecmwf-copy", "https://storage.googleapis.com/ecmwf-open-data/")

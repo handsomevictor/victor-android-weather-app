@@ -19,6 +19,9 @@ import io.github.handsomevictor.weather.domain.globe.GlobeLayer
 import io.github.handsomevictor.weather.fixture
 import io.github.handsomevictor.weather.testJson
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import mockwebserver3.MockResponse
 import org.junit.Assert.assertEquals
@@ -32,6 +35,7 @@ import java.io.IOException
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 class GlobeRepositoryTest : RepositoryTestBase() {
@@ -102,11 +106,21 @@ class GlobeRepositoryTest : RepositoryTestBase() {
     fun startWithTheFirstRun() = put(firstRun, "t2m_2026122300_012.png")
 
     @Test
+    fun `the page and the download of all pictures never load the same one twice`() = test {
+        refresh()
+        val frame = globe.forecast.first()!!.layers.getValue(GlobeLayer.Temperature).frames.first()
+        answers["/globe/${frame.file}"] = MockResponse.Builder().body("picture").headersDelay(300, TimeUnit.MILLISECONDS).build()
+        val before = server.requestCount
+        coroutineScope { List(3) { async { globe.load(frame) } }.awaitAll() }
+        assertEquals(1, server.requestCount - before)
+    }
+
+    @Test
     fun `the list and the picture for the screen are loaded, and then nothing until there can be a new forecast`() = test {
         assertNull(globe.forecast.first())
         assertEquals(RefreshResult.Updated, refresh())
         assertEquals(Instant.parse("2026-12-23T00:00:00Z"), globe.forecast.first()!!.run)
-        assertEquals(setOf("t2m_2026122300_012.png"), globe.saved())
+        assertEquals(setOf("t2m_2026122300_012.png"), globe.saved.first())
         assertEquals(2, server.requestCount)
 
         // The next one is the one of 6 o'clock. It comes at 12:27.
@@ -150,7 +164,7 @@ class GlobeRepositoryTest : RepositoryTestBase() {
         server.close()
         assertEquals(RefreshResult.Failed(FailureReason.Unreachable), refresh())
         assertEquals(Instant.parse("2026-12-23T00:00:00Z"), globe.forecast.first()!!.run)
-        assertTrue(globe.saved().isNotEmpty())
+        assertTrue(globe.saved.first().isNotEmpty())
     }
 
     @Test
@@ -204,7 +218,7 @@ class GlobeRepositoryTest : RepositoryTestBase() {
         refresh()
         globe.deleteAll()
         assertNull(globe.forecast.first())
-        assertEquals(emptySet<String>(), globe.saved())
+        assertEquals(emptySet<String>(), globe.saved.first())
     }
 
     @Test
@@ -405,7 +419,7 @@ class GlobeRepositoryTest : RepositoryTestBase() {
         clock.time += Duration.ofHours(6)
         assertEquals(RefreshResult.Updated, refresh())
         assertEquals(
-            setOf("t2m_2026122300_000.png", "t2m_2026122300_003.png", "best_t2m_2026122300_003.png", "t2m_2026122306_012.png"), globe.saved(),
+            setOf("t2m_2026122300_000.png", "t2m_2026122300_003.png", "best_t2m_2026122300_003.png", "t2m_2026122306_012.png"), globe.saved.first(),
         )
     }
 

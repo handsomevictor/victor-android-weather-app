@@ -24,6 +24,7 @@ import io.github.handsomevictor.weather.data.repo.GlobeRepository
 import io.github.handsomevictor.weather.data.repo.PlaceRepository
 import io.github.handsomevictor.weather.data.repo.RepositoryTestBase
 import io.github.handsomevictor.weather.domain.globe.GeoPoint
+import io.github.handsomevictor.weather.domain.globe.GlobeForecast
 import io.github.handsomevictor.weather.domain.globe.GlobeFrame
 import io.github.handsomevictor.weather.domain.globe.GlobeLayer
 import io.github.handsomevictor.weather.fixture
@@ -282,10 +283,12 @@ class GlobeViewModelTest : RepositoryTestBase() {
     /** ECMWF with one grey picture for all times, and which files it was asked for. */
     private inner class Pictures : GlobeSource {
         val asked: MutableList<String> = Collections.synchronizedList(mutableListOf())
+        @Volatile var isSlow = false
         override suspend fun newest(known: Instant?, now: Instant) =
             fixture("globe/manifest.json").let { FoundForecast(parseGlobeManifest(testJson, it), it) }.takeIf { known == null }
         override suspend fun picture(frame: GlobeFrame): ByteArray {
             asked += frame.file
+            if (isSlow) delay(100)
             return if (frame.file.startsWith("detailed_")) greyPng(ByteArray(3600 * 1800) { 99 }, 3600, 1800) else greyPng(ByteArray(1440 * 720) { 120 }, 1440, 720)
         }
         override fun detailed(frame: GlobeFrame) = listOf(frame.copy(file = "detailed_${frame.file}"))
@@ -348,6 +351,96 @@ class GlobeViewModelTest : RepositoryTestBase() {
         delay(700)
         assertEquals(emptyList<String>(), source.detailed())
         pictures.cancel()
+    }
+
+    private suspend fun allFiles() = globeFiles(model.state.until { it?.forecast != null }!!.forecast!!)
+    private fun globeFiles(forecast: GlobeForecast) = forecast.layers.values.flatMap { layer -> layer.frames.map { it.file } }.toSet()
+
+    @Test
+    fun `one tap loads all days, and nothing twice`() = test {
+        val source = Pictures().also { better = it }
+        val collecting = scope.launch { model.download.collect {} }
+        model.refresh()
+        val all = allFiles()
+        assertEquals(GlobeDownload.Phase.Possible, model.download.until { it != null }!!.phase)
+        model.downloadAll()
+        val done = model.download.until { it?.phase == GlobeDownload.Phase.Done }!!
+        assertEquals(all.size to 0, done.total to done.missing)
+        assertEquals(all.sorted(), synchronized(source.asked) { source.asked.sorted() })
+        // Everything is there, so another tap has nothing to do.
+        model.downloadAll()
+        delay(300)
+        assertEquals(all.size, source.asked.size)
+        collecting.cancel()
+    }
+
+    @Test
+    fun `the download can be stopped, and goes on later`() = test {
+        val source = Pictures().also { better = it }
+        source.isSlow = true
+        val collecting = scope.launch { model.download.collect {} }
+        model.refresh()
+        val all = allFiles()
+        model.downloadAll()
+        model.download.until { it?.phase == GlobeDownload.Phase.Running && it.missing < it.total - 5 }
+        model.stopDownload()
+        model.download.until { it?.phase == GlobeDownload.Phase.Possible }
+        val asked = source.asked.size
+        delay(400)
+        assertEquals(asked, source.asked.size)
+        source.isSlow = false
+        model.downloadAll()
+        model.download.until { it?.phase == GlobeDownload.Phase.Done }
+        // Only the four that were stopped are asked for again.
+        assertTrue("${source.asked.size} of ${all.size}", source.asked.size <= all.size + 4)
+        collecting.cancel()
+    }
+
+    @Test
+    fun `with the switch in the settings, the page loads all days on its own, until the user stops it`() = test {
+        val source = Pictures().also { better = it }
+        source.isSlow = true
+        globeSettings.setLoadsAll(true)
+        val collecting = scope.launch { model.download.collect {} }
+        model.refresh()
+        model.download.until { it?.phase == GlobeDownload.Phase.Running }
+        model.stopDownload()
+        model.download.until { it?.phase == GlobeDownload.Phase.Possible }
+        source.isSlow = false
+        delay(300)
+        assertEquals(GlobeDownload.Phase.Possible, model.download.value!!.phase)
+        model.downloadAll()
+        model.download.until { it?.phase == GlobeDownload.Phase.Done }
+        collecting.cancel()
+    }
+
+    @Test
+    fun `without automatic updates, the switch waits until the user has asked for this forecast`() = test {
+        val source = Pictures().also { better = it }
+        globeSettings.setLoadsAll(true)
+        globeSettings.setUpdatesItself(false)
+        val collecting = scope.launch { model.download.collect {} }
+        model.refresh()
+        delay(500)
+        assertEquals(0, source.asked.size)
+        model.retry()
+        model.download.until { it?.phase == GlobeDownload.Phase.Done }
+        collecting.cancel()
+    }
+
+    @Test
+    fun `when the pictures do not come, the page says how many are missing`() = test {
+        better = object : GlobeSource {
+            private val good = Pictures()
+            override suspend fun newest(known: Instant?, now: Instant) = good.newest(known, now)
+            override suspend fun picture(frame: GlobeFrame) = if (frame.file.startsWith("precip")) throw HttpStatusException(503) else good.picture(frame)
+        }
+        val collecting = scope.launch { model.download.collect {} }
+        model.refresh()
+        val rain = allFiles().count { it.startsWith("precip") }
+        model.downloadAll()
+        assertEquals(rain, model.download.until { it?.phase == GlobeDownload.Phase.Incomplete }!!.missing)
+        collecting.cancel()
     }
 
     @Test

@@ -5,6 +5,24 @@ Versions follow [Semantic Versioning](https://semver.org/). Everything before 1.
 Every change is there twice: once in Chinese and once in English, in the same order. The app shows the part in its own language, so
 the headings must stay as they are. `scripts/release_info.py` checks this before a release.
 
+## 0.1.6 (2026-12-31)
+
+### 中文
+
+- 主页的温度和降水概率分成上下两个图，靠在一起。
+- 折线的高低按屏幕上的几个小时算，温差更清楚。
+- 地球仪可以一次下载全部 12 天，以后拖动时不用等。
+- 按钮上写着大小，过去的图片不会重复下载。
+- 设置里可以改成每次自动下载，默认关闭。
+
+### English
+
+- The home page has one chart for the temperature and one for the chance of rain.
+- The line fits the hours on the screen, so differences are easier to see.
+- One tap downloads all 12 days of the globe, so dragging never waits.
+- The button shows the size, and past pictures are never loaded twice.
+- A switch in the settings does it every time; it is off at first.
+
 ## 0.1.5 (2026-12-31)
 
 ### 中文

@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isOff
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -24,6 +25,16 @@ class GlobeSettingsCardTest : SettingsTestBase() {
     private fun borderSwitch(): SemanticsNodeInteraction = compose.onNode(isBorderSwitch).performScrollTo()
 
     private fun showsBorders() = runBlocking { GlobeSettings(context.settings).showsBorders.first() }
+
+    @Test
+    fun `all days are only loaded on their own when the user wants it`() {
+        val switch = isToggleable() and hasText(context.getString(R.string.globe_loads_all))
+        open().use {
+            compose.onNode(switch).performScrollTo().assertIsOff().performClick()
+            compose.waitUntil(5_000) { compose.onAllNodes(switch and isOn()).fetchSemanticsNodes().size == 1 }
+            assertEquals(true, runBlocking { GlobeSettings(context.settings).loadsAll.first() })
+        }
+    }
 
     @Test
     fun `borders are on until the user switches them off, and stay off after a new start`() {

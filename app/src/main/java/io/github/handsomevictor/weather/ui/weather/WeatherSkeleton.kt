@@ -77,10 +77,10 @@ fun CardsSkeleton() {
             } else {
                 Line(MaterialTheme.typography.bodyMedium, 190.dp)
             }
-            // What the line and the bars are.
-            Line(MaterialTheme.typography.labelSmall, 130.dp)
+            // What the line is.
+            Line(MaterialTheme.typography.labelSmall, 60.dp)
             Row(Modifier.fillMaxWidth().height(CHART_HEIGHT.dp), Arrangement.SpaceBetween, Alignment.Bottom) {
-                for (height in listOf(46, 52, 64, 72, 66, 58, 50, 44)) SkeletonBlock(12.dp, height.dp, Modifier.padding(bottom = 20.dp))
+                for (height in listOf(20, 26, 38, 46, 40, 32, 24, 18)) SkeletonBlock(12.dp, height.dp, Modifier.padding(bottom = 20.dp))
             }
         }
     }

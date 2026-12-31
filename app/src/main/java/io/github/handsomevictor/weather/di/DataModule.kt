@@ -106,10 +106,10 @@ object DataModule {
     private fun OkHttpClient.quick(): OkHttpClient = newBuilder()
         .connectTimeout(Duration.ZERO).readTimeout(Duration.ZERO).writeTimeout(Duration.ZERO).callTimeout(Duration.ofSeconds(15)).build()
 
-    internal fun limitedHttp(context: Context, client: OkHttpClient, source: String, perDay: Int, perMinute: Int = 30): LimitedHttp {
+    internal fun limitedHttp(context: Context, client: OkHttpClient, source: String, perDay: Int, perMinute: Int = 30, atOnce: Int = 1): LimitedHttp {
         val now = System::currentTimeMillis
         val uptime = SystemClock::elapsedRealtime
-        val limiter = RequestLimiter(DataStoreLimiterStore(context.limits, source), perMinute, perDay, now = now, uptime = uptime)
+        val limiter = RequestLimiter(DataStoreLimiterStore(context.limits, source), perMinute, perDay, now = now, uptime = uptime, atOnce = atOnce)
         return LimitedHttp(client, limiter, now, uptime, hasNetwork = context::hasNetwork)
     }
 

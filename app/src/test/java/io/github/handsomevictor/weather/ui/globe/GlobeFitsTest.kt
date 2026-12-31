@@ -117,12 +117,15 @@ class GlobeFitsTest {
     private var fontScale by mutableStateOf(1f)
     private var state by mutableStateOf(loaded)
     private var point by mutableStateOf<GlobePointState?>(null)
+    private var download by mutableStateOf<GlobeDownload?>(GlobeDownload(GlobeDownload.Phase.Possible, total = 193, missing = 193, megabytes = 74))
 
     /** Another number is a new page that remembers nothing. */
     private var visit by mutableIntStateOf(0)
     private val actions = object : GlobeActions {
         override fun onLook(new: GlobeLook) = Unit
         override fun retry() = Unit
+        override fun downloadAll() = Unit
+        override fun stopDownload() = Unit
         override fun choose(target: GlobeTarget) = Unit
         override fun askForWeather() = Unit
         override fun add() = Unit
@@ -145,7 +148,7 @@ class GlobeFitsTest {
             CompositionLocalProvider(LocalDensity provides Density(1f, fontScale)) {
                 AppTheme(dark = false) {
                     Box(Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).requiredSize(width.dp, height.dp)) {
-                        key(visit) { GlobeScreen(state, shown, lines, point, Units(), actions, cities) }
+                        key(visit) { GlobeScreen(state, shown, lines, point, Units(), actions, cities, download) }
                     }
                 }
             }
@@ -239,6 +242,14 @@ class GlobeFitsTest {
             reopen(null)
             assertTrue("$where, $name: no label", check("$where, $name").isNotEmpty())
         }
+        state = loaded
+        val possible = download
+        for (phase in GlobeDownload.Phase.entries) {
+            download = GlobeDownload(phase, total = 193, missing = 93, megabytes = 37)
+            reopen(null)
+            check("$where, download $phase")
+        }
+        download = possible
         for ((index, chosen) in sheets.withIndex()) {
             for (name in listOf("the weather", "only a problem")) {
                 state = cards.getValue(name)

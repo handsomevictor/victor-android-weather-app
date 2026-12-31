@@ -29,7 +29,7 @@ Made with Kotlin and Jetpack Compose.
 - **No server in between**: the phone asks the weather services itself, and does not need Google services.
 - **Official alerts**: each one is notified once, and again only when it gets worse.
 - **Trip climate**: answers "what is Iceland like in March?", and compares two or three places.
-- **Globe**: turn it and zoom in to see temperature and precipitation from the past 6 days to more than 5 days ahead.
+- **Globe**: turn it and zoom in to see temperature and precipitation from the past 6 days to more than 5 days ahead. One tap downloads everything, so dragging never waits.
 - **Opens without a connection**: pages and widgets first read what the phone has saved.
 
 ## What was hard

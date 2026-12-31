@@ -24,7 +24,7 @@ import io.github.handsomevictor.weather.domain.canSnow
 import io.github.handsomevictor.weather.domain.changeSinceYesterday
 import io.github.handsomevictor.weather.domain.chartHours
 import io.github.handsomevictor.weather.domain.daysFromToday
-import io.github.handsomevictor.weather.domain.highestBars
+import io.github.handsomevictor.weather.domain.hasNumber
 import io.github.handsomevictor.weather.domain.hourAt
 import io.github.handsomevictor.weather.domain.ifCurrent
 import io.github.handsomevictor.weather.domain.isSnowAt
@@ -187,9 +187,7 @@ private class PageTexts(weather: PlaceWeather, private val now: Instant, private
             rain = rainLine(),
             hours = hours,
             numbers = hours.map { it.temperature?.format() },
-            barNumbers = highestBars(hours).let { highest ->
-                hours.mapIndexed { index, hour -> hour.probability?.takeIf { index in highest }?.let { resources.getString(R.string.metric_percent, it) } }
-            },
+            barNumbers = hours.map { hour -> hour.probability?.takeIf { hour.hasNumber }?.let { resources.getString(R.string.metric_percent, it) } },
             labels = hours.mapIndexed { index, hour ->
                 val time = hour.time.atZone(zone)
                 when {

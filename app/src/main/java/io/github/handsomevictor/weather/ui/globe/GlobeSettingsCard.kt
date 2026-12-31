@@ -26,6 +26,12 @@ internal class GlobeSettingsViewModel @Inject constructor(private val settings: 
 
     val updatesItself: StateFlow<Boolean?> = settings.updatesItself.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    val loadsAll: StateFlow<Boolean?> = settings.loadsAll.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun setLoadsAll(on: Boolean) {
+        viewModelScope.launch { settings.setLoadsAll(on) }
+    }
+
     fun setUpdatesItself(on: Boolean) {
         viewModelScope.launch { settings.setUpdatesItself(on) }
     }
@@ -40,15 +46,22 @@ internal class GlobeSettingsViewModel @Inject constructor(private val settings: 
 internal fun GlobeSettingsCard(model: GlobeSettingsViewModel = hiltViewModel()) {
     val showsBorders by model.showsBorders.collectAsStateWithLifecycle()
     val updatesItself by model.updatesItself.collectAsStateWithLifecycle()
-    GlobeSettingsCard(updatesItself, model::setUpdatesItself, showsBorders, model::setShowsBorders)
+    val loadsAll by model.loadsAll.collectAsStateWithLifecycle()
+    GlobeSettingsCard(updatesItself, model::setUpdatesItself, loadsAll, model::setLoadsAll, showsBorders, model::setShowsBorders)
 }
 
 @Composable
-internal fun GlobeSettingsCard(updatesItself: Boolean?, onUpdatesItself: (Boolean) -> Unit, showsBorders: Boolean?, onShowsBorders: (Boolean) -> Unit) {
+internal fun GlobeSettingsCard(
+    updatesItself: Boolean?, onUpdatesItself: (Boolean) -> Unit, loadsAll: Boolean?, onLoadsAll: (Boolean) -> Unit,
+    showsBorders: Boolean?, onShowsBorders: (Boolean) -> Unit,
+) {
     SettingsCard(stringResource(R.string.tab_globe)) {
         // A new switch when the choice is read. Otherwise it would move although nobody has touched it.
         key(updatesItself == null) {
             SwitchRow(stringResource(R.string.globe_updates), stringResource(R.string.globe_updates_text), updatesItself != false, onUpdatesItself)
+        }
+        key(loadsAll == null) {
+            SwitchRow(stringResource(R.string.globe_loads_all), stringResource(R.string.globe_loads_all_text), loadsAll == true, onLoadsAll)
         }
         key(showsBorders == null) {
             SwitchRow(stringResource(R.string.globe_borders), stringResource(R.string.globe_borders_text), showsBorders == true, onShowsBorders)

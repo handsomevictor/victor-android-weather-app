@@ -23,16 +23,52 @@ data class ChartSlot(
     val barTop: Float?,
 )
 
-/** The whole chart in dp, from the top left. The widgets have their own, see [HoursGeometry]. */
+/** The temperatures at the top and at the bottom of the room for the line. */
+data class TemperatureScale(val top: Float, val bottom: Float)
+
+/**
+ * The scale on which these hours fill the room. The numbers on the line are always there, so nobody has to read the scale.
+ *
+ * @param smallestRange in degrees. A smaller difference stays in the middle: a small change must not look like a big one.
+ */
+fun temperatureScale(hours: List<ChartHour>, smallestRange: Float = 4f): TemperatureScale {
+    val temperatures = hours.mapNotNull { it.temperature?.toFloat() }
+    val highest = temperatures.maxOrNull() ?: 0f
+    val lowest = temperatures.minOrNull() ?: 0f
+    val more = max(0f, smallestRange - (highest - lowest)) / 2
+    return TemperatureScale(highest + more, lowest - more)
+}
+
+/**
+ * Two charts in dp, from the top left: the line of the temperatures, and close below it the bars of the rain. Both have the same hours, which
+ * stand below the bars. The widgets have their own, see [HoursGeometry].
+ */
 data class ChartGeometry(
     val width: Float,
     val height: Float,
     val slots: List<ChartSlot>,
+    /** The room for the dots of the line. */
+    val lineTop: Float,
+    val lineBottom: Float,
+    /** Where the name of the bars has its room, between the line and the bars. */
+    val nameTop: Float,
     val baseline: Float,
     val textSize: Float,
     val barWidth: Float,
 ) {
-    val labelBaseline: Float get() = height - if (height >= TALL) 6f else 4f
+    val labelBaseline: Float get() = height - BELOW_LABELS
+
+    /** The same chart with the line on another scale. What does not fit on it lies on the edge of its room, never on the bars. */
+    fun on(scale: TemperatureScale): ChartGeometry = copy(
+        slots = slots.map { slot ->
+            slot.copy(
+                temperatureY = slot.hour.temperature?.let {
+                    val part = (scale.top - it.toFloat()) / (scale.top - scale.bottom)
+                    lineTop + part.coerceIn(0f, 1f) * (lineBottom - lineTop)
+                },
+            )
+        },
+    )
 
     /**
      * The number stands above its dot. When the line comes from high above, it would cross the number, so
@@ -40,9 +76,9 @@ data class ChartGeometry(
      *
      * @param width of the number.
      */
-    fun numberBaseline(slot: ChartSlot, width: Float): Float? {
+    fun numberBaseline(index: Int, width: Float): Float? {
+        val slot = slots[index]
         val y = slot.temperatureY ?: return null
-        val index = slots.indexOf(slot)
         val steepest = listOf(index - 1, index + 1).maxOf { neighbour ->
             slots.getOrNull(neighbour)?.let { other -> other.temperatureY?.let { (y - it) / abs(other.x - slot.x) } } ?: 0f
         }
@@ -78,97 +114,66 @@ data class ChartGeometry(
         const val LINE_WIDTH = 2f
         const val DOT_RADIUS = 2.5f
         const val BAR_RADIUS = 2f
-        private const val NUMBER_ABOVE_DOT = 9f
-        private const val TEXT_ABOVE_BAR = 3f
+        internal const val NUMBER_ABOVE_DOT = 9f
+        internal const val TEXT_ABOVE_BAR = 3f
+        private const val BELOW_LABELS = 6f
     }
 }
 
-/**
- * The bars that get their number: the highest ones. A number on every bar would be too much, and without any nobody knows how much
- * a bar is. Two of them are at least [HOURS_BETWEEN_NUMBERS] apart, so there are one or two in the hours that are on the screen.
- */
-fun highestBars(hours: List<ChartHour>): Set<Int> {
-    fun probability(index: Int) = hours.getOrNull(index)?.probability ?: 0
-    val chosen = mutableSetOf<Int>()
-    for (index in hours.indices.sortedByDescending(::probability)) {
-        val isPeak = probability(index) >= maxOf(probability(index - 1), probability(index + 1))
-        if (probability(index) >= NOTABLE_BAR && isPeak && chosen.all { abs(it - index) >= HOURS_BETWEEN_NUMBERS }) chosen += index
-    }
-    return chosen
-}
+/** Whether the bar gets its number. Nearly nothing is not worth one: the bar shows that. */
+val ChartHour.hasNumber: Boolean get() = (probability ?: 0) >= NOTABLE
 
 /**
- * Turns hours into positions. The numbers come from design/widgets-dark.html, which has the chart in
- * a height of 106 and of 186. Heights in between are interpolated. More height goes to both parts.
+ * Turns hours into positions. The line is on the scale of the first hours, see [ChartGeometry.on] for others.
  *
- * @param slotCount how many hours fit into [width]. [hours] can be fewer, then the end stays empty.
- * @param barText the part of [height] that is kept free between the line and the bars, for numbers above the bars.
- * @param moreLine the part of [height] that only the line gets. So one can see how much warmer an hour is, and the bars stay as they are.
- * @param smallestRange in degrees. A smaller difference does not fill the height of the line: a small change must not look like a big one.
+ * @param step from one hour to the next.
+ * @param textSize of all texts. Larger ones get more room.
+ * @param nameHeight of the name of the bars, which stands between the two charts.
  */
-fun chartGeometry(
-    hours: List<ChartHour>,
-    width: Float,
-    height: Float,
-    slotCount: Int = CHART_HOURS,
-    textSize: Float = 11f,
-    barText: Float = 0f,
-    moreLine: Float = 0f,
-    smallestRange: Double = 3.0,
-): ChartGeometry {
-    val zones = zones(height - barText - moreLine, moreText = max(0f, textSize - 11f), barText, moreLine)
-    val step = (width - 2 * MARGIN) / (slotCount - 1)
-
-    val temperatures = hours.mapNotNull { it.temperature }
-    val highest = temperatures.maxOrNull() ?: 0.0
-    val lowest = temperatures.minOrNull() ?: 0.0
-    val range = max(highest - lowest, smallestRange)
-    val top = (highest + lowest + range) / 2
-
+fun chartGeometry(hours: List<ChartHour>, step: Float, textSize: Float = 11f, nameHeight: Float = 16f): ChartGeometry {
+    val lineTop = ChartGeometry.NUMBER_ABOVE_DOT + textSize + 2
+    val lineBottom = lineTop + LINE_HEIGHT
+    val nameTop = lineBottom + BELOW_LINE
+    // Digits are lower than the size of the font.
+    val barsTop = nameTop + nameHeight + textSize + ChartGeometry.TEXT_ABOVE_BAR - 1
+    val baseline = barsTop + BAR_HEIGHT
     return ChartGeometry(
-        width = width,
-        height = height,
+        width = 2 * CHART_MARGIN + step * (hours.size - 1).coerceAtLeast(1),
+        height = baseline + textSize + ABOVE_LABELS,
+        lineTop = lineTop,
+        lineBottom = lineBottom,
+        nameTop = nameTop,
+        baseline = baseline,
         textSize = textSize,
         // Narrower when there is little room, so that there is always space between two bars.
         barWidth = min(BAR_WIDTH, step * MAX_BAR_PART),
-        baseline = zones.baseline,
-        slots = hours.take(slotCount).mapIndexed { index, hour ->
+        slots = hours.mapIndexed { index, hour ->
             ChartSlot(
                 hour = hour,
-                x = MARGIN + index * step,
-                temperatureY = hour.temperature?.let { zones.top + ((top - it) / range).toFloat() * (zones.bottom - zones.top) },
-                barTop = hour.probability?.let { zones.baseline - max(MIN_BAR, zones.bars * it.coerceIn(0, 100) / 100) },
+                x = CHART_MARGIN + index * step,
+                temperatureY = null,
+                barTop = hour.probability?.let { baseline - max(MIN_BAR, BAR_HEIGHT * it.coerceIn(0, 100) / 100) },
             )
         },
-    )
-}
-
-/** The line lies between [top] and [bottom]. The bars stand on [baseline] and are at most [bars] high. */
-private class Zones(val top: Float, val bottom: Float, val bars: Float, val baseline: Float)
-
-private fun zones(height: Float, moreText: Float, barText: Float, moreLine: Float): Zones {
-    // Larger text takes its space above the line and below the bars.
-    val inner = height - 2 * moreText
-    val zones = if (inner < SHORT) {
-        val shrink = max(0f, (inner - 42f) / (SHORT - 42f))
-        Zones(top = 22f, bottom = 22f + 28f * shrink, bars = 22f * shrink, baseline = max(22f, inner - 20f))
-    } else {
-        val t = ((inner - SHORT) / (TALL - SHORT)).coerceAtMost(1f)
-        val more = max(0f, inner - TALL)
-        Zones(top = 22f + 8f * t, bottom = 50f + 42f * t + 0.65f * more, bars = 22f + 14f * t + 0.35f * more, baseline = inner - 20f - 14f * t)
-    }
-    return Zones(zones.top + moreText, zones.bottom + moreText + moreLine, zones.bars, zones.baseline + moreText + barText + moreLine)
+    ).on(temperatureScale(hours.take(CHART_HOURS + 1)))
 }
 
 /** This hour and the seven after it. */
 const val CHART_HOURS = 8
 private const val MIN_BAR = 2f
-private const val MARGIN = 16f
-private const val BAR_WIDTH = 12f
-private const val MAX_BAR_PART = 0.64f
-private const val HOURS_BETWEEN_NUMBERS = 6
+private const val BAR_HEIGHT = 40f
+private const val LINE_HEIGHT = 78f
 
-/** In percent. A lower bar is not worth a number. */
-private const val NOTABLE_BAR = 20
-private const val SHORT = 106f
-private const val TALL = 186f
+/** From the lowest dot to the name of the bars. */
+private const val BELOW_LINE = 5f
+
+/** From the bars to the bottom of the chart, without the text. */
+private const val ABOVE_LABELS = 11f
+
+/** Left and right of the first and the last hour. */
+const val CHART_MARGIN = 16f
+private const val BAR_WIDTH = 14f
+private const val MAX_BAR_PART = 0.64f
+
+/** In percent. */
+private const val NOTABLE = 10

@@ -22,9 +22,11 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
@@ -65,7 +67,6 @@ import io.github.handsomevictor.weather.ui.assertPageFits
 import io.github.handsomevictor.weather.ui.assertTextsAreReadable
 import io.github.handsomevictor.weather.ui.theme.AppTheme
 import io.github.handsomevictor.weather.ui.weather.weatherPage
-import kotlin.math.roundToInt
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -84,6 +85,7 @@ import java.nio.ByteBuffer
 import java.time.Duration
 import java.time.Instant
 import java.util.TimeZone
+import kotlin.math.roundToInt
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -138,6 +140,8 @@ class GlobeScreenTest {
         }
 
         override fun retry() = record("retry")
+        override fun downloadAll() = record("download")
+        override fun stopDownload() = record("stop")
         override fun choose(target: GlobeTarget) = with(target) {
             record("choose ${point.latitude.roundToInt()} ${point.longitude.roundToInt()} ${saved?.name ?: city?.city?.english}")
         }
@@ -157,6 +161,7 @@ class GlobeScreenTest {
     private var units by mutableStateOf(Units())
     private var goBack: () -> Unit = {}
     private var cities = emptyList<GlobeCity>()
+    private var download by mutableStateOf<GlobeDownload?>(null)
 
     /** Another number is a new page that remembers nothing. */
     private var visit by mutableIntStateOf(0)
@@ -167,7 +172,7 @@ class GlobeScreenTest {
         val lines = mutableStateOf<GlobeLines?>(null)
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-                AppTheme(dark = isDark) { key(visit) { GlobeScreen(this.state, shown, lines, point, units, actions, cities) } }
+                AppTheme(dark = isDark) { key(visit) { GlobeScreen(this.state, shown, lines, point, units, actions, cities, download) } }
             }
             goBack = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher::onBackPressed
         }
@@ -219,6 +224,33 @@ class GlobeScreenTest {
             visit++
             compose.waitForIdle()
         }
+    }
+
+    @Test
+    fun `all days are one tap, and the size is written there before`() {
+        show()
+        assertNoText("Download all 12 days")
+        fun phase(phase: GlobeDownload.Phase) {
+            download = GlobeDownload(phase, total = 193, missing = 100, megabytes = 38)
+            compose.waitForIdle()
+        }
+        phase(GlobeDownload.Phase.Possible)
+        fun button(text: String) = compose.onNode(hasClickAction() and hasText(text))
+        button("about 38 MB").assertTextEquals("Download all 12 days", "about 38 MB").performClick()
+        phase(GlobeDownload.Phase.Running)
+        button("Stop").assertTextEquals("Downloading 93 of 193", "Stop").performClick()
+        phase(GlobeDownload.Phase.Waiting)
+        button("Stop").assertTextEquals("No connection. It goes on when there is one.", "Stop").performClick()
+        phase(GlobeDownload.Phase.Incomplete)
+        button("Try again").assertTextEquals("Pictures that did not come: 100", "Try again").performClick()
+        assertEquals(listOf("download", "stop", "stop", "download"), calls)
+        phase(GlobeDownload.Phase.Done)
+        compose.onNodeWithText("All 12 days are on your phone").assertHasNoClickAction()
+        // Without a forecast there is nothing to load.
+        phase(GlobeDownload.Phase.Possible)
+        state = loading
+        compose.waitForIdle()
+        assertNoText("Download all 12 days")
     }
 
     @Test
