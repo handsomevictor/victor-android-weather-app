@@ -124,7 +124,7 @@ class GlobePageTest {
             assertTrue(before !== page)
             page.show(forecast, now)
             assertEquals(GlobeCamera(10.0, 20.0, heading = 30.0, zoom = 4.0), page.motion.camera)
-            assertEquals(GlobeLook(GlobeLayer.Precipitation, Instant.parse("2026-12-24T03:00:00Z")), page.look())
+            assertEquals(GlobeLook(GlobeLayer.Precipitation, Instant.parse("2026-12-24T03:00:00Z"), isClose = true), page.look())
             assertEquals(9, page.time.step)
         }
     }

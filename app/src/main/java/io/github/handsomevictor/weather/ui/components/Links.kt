@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -50,12 +51,12 @@ fun OpenMeteoLink(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     Row(
         modifier.fillMaxWidth().heightIn(min = Dimens.touchTarget).clip(MaterialTheme.shapes.small)
-            .clickable(role = Role.Button) { context.openLink("https://open-meteo.com/") },
+            .clickable(role = Role.Button) { context.openLink("https://open-meteo.com/") }.padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            stringResource(R.string.source_open_meteo), Modifier.weight(1f, fill = false), AppTheme.colors.textSecondary,
+            stringResource(R.string.weather_source), Modifier.weight(1f, fill = false), AppTheme.colors.textSecondary,
             textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium,
         )
         OpenIcon()

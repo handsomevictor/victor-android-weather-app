@@ -33,9 +33,9 @@ class ClimateStringsTest {
     @Test
     fun `the note says what docs 07 asks for`() {
         val note = text("values-zh", "climate_note_source").replace("%1\$s", "2023–2025") + text("values-zh", "climate_note_meaning")
-        assertEquals("基于 2023–2025 年的再分析数据。这是气候统计，不是预报。山区、海岸和峡湾地区的局部偏差可能较大。", note)
+        assertEquals("基于 2023–2025 年的再分析数据。这是气候统计，不是预报。山区、海岸和峡湾的偏差可能较大。", note)
         assertTrue("not a forecast" in text("values", "climate_note_meaning"))
-        assertEquals("看这个地方其他月份的气候", text("values-zh", "climate_link"))
+        assertEquals("这里的全年气候", text("values-zh", "climate_link"))
         assertEquals("去年今天", text("values-zh", "climate_last_year"))
     }
 }

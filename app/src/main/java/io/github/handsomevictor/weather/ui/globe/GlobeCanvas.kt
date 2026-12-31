@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import io.github.handsomevictor.weather.R
 import io.github.handsomevictor.weather.core.Units
+import io.github.handsomevictor.weather.core.formatTemperature
 import io.github.handsomevictor.weather.domain.globe.GeoPoint
 import io.github.handsomevictor.weather.domain.globe.GlobeLayer
 import io.github.handsomevictor.weather.domain.globe.GlobePictures
@@ -39,7 +40,7 @@ import io.github.handsomevictor.weather.ui.theme.AppTheme
  *
  * @param room where the labels of the [markers] can be.
  * @param chosen the place that the sheet is about.
- * @param onChoose gets the saved place when the finger was on its marker. The point is null next to the globe.
+ * @param onChoose gets null when the finger was next to the globe.
  */
 @Composable
 internal fun GlobeCanvas(
@@ -48,24 +49,26 @@ internal fun GlobeCanvas(
     scenes: List<GlobeScene>,
     lines: State<GlobeLines?>,
     pictures: State<LoadedPictures>,
+    units: Units,
     markers: GlobeMarkers,
     room: () -> LabelRoom,
     chosen: GeoPoint?,
     reader: GlobeReader,
-    onChoose: (GeoPoint?, GlobePlace?) -> Unit,
+    onChoose: (GlobeTarget?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = globeColors()
     val accent = AppTheme.colors.rain
     val currentMarkers by rememberUpdatedState(markers)
     val currentOnChoose by rememberUpdatedState(onChoose)
-    val touch = remember(motion) { GlobeTouch(motion, { currentMarkers }) { point, place -> currentOnChoose(point, place) } }
+    val touch = remember(motion) { GlobeTouch(motion, { currentMarkers }, room) { currentOnChoose(it) } }
     LaunchedEffect(chosen) { touch.forget() }
     val currentChosen by rememberUpdatedState(chosen)
     val ring = { touch.touched ?: currentChosen }
     val labels = rememberLabelFades(motion, markers, room, ring)
     val shownLabels = { motion.view?.let { currentMarkers.shown(it, labels, room(), ring()) }.orEmpty() }
     touch.labels = shownLabels
+    val detail = rememberDetail(pictures, motion)
     val resources = LocalResources.current
 
     Spacer(
@@ -76,7 +79,7 @@ internal fun GlobeCanvas(
                 contentDescription = resources.getString(R.string.globe_name)
                 stateDescription = reader.describe(motion.rested.center, time.step)
                 role = Role.Image
-                onClick(resources.getString(R.string.globe_weather_in_center)) { currentOnChoose(motion.camera.center, null); true }
+                onClick(resources.getString(R.string.globe_weather_in_center)) { currentOnChoose(GlobeTarget(motion.camera.center)); true }
                 customActions = motion.actions(resources)
                 this[DrawnGlobeKey] = { motion.window?.let { DrawnGlobe(it, shownLabels()) } }
             }
@@ -86,10 +89,15 @@ internal fun GlobeCanvas(
                 val coast = lines.value ?: return@drawBehind
                 val opened = pictures.value.opened
                 val now = time.seconds
+                val detailed = detail()
                 for (scene in scenes) {
-                    with(scene.painter) { draw(view, coast, scene.values(now, opened), scene.colorful.value, scene.opacity.value, density) }
+                    with(scene.painter) { draw(view, coast, scene.values(now, opened, detailed), scene.colorful.value, scene.opacity.value, density) }
                 }
-                with(markers) { draw(view, labels, room(), ring()) }
+                // The same number as the colour below it, also while the time runs.
+                val values = scenes.last().run { if (layer == GlobeLayer.Temperature) values(now, opened, detailed) else null }
+                fun numberAt(point: GeoPoint) =
+                    values?.let { scenes.last().pictures?.scale?.valueAt(it.shareAt(point)) }?.let { formatTemperature(it, units.temperature) }
+                with(markers) { draw(view, labels, room(), ring(), ::numberAt) }
                 ring()?.let { drawChosenPoint(view, it, colors, accent) }
             },
     )
@@ -124,7 +132,7 @@ internal class GlobeReader(
     /** Null when the picture is not there. */
     private fun valueAt(point: GeoPoint, step: Int): Double? {
         val frame = pictures?.frames?.getOrNull(step) ?: return null
-        val picture = loaded.value.opened[frame.file] ?: return null
+        val picture = loaded.value.run { detailed?.takeIf { it.file == frame.file }?.picture ?: opened[frame.file] } ?: return null
         return pictures.scale.valueAt(picture.shareAt(point))
     }
 
@@ -149,8 +157,11 @@ internal class GlobeReader(
 private class GlobeTouch(
     private val motion: GlobeMotion,
     private val markers: () -> GlobeMarkers,
-    private val onChoose: (GeoPoint?, GlobePlace?) -> Unit,
+    private val room: () -> LabelRoom,
+    private val onChoose: (GlobeTarget?) -> Unit,
 ) : GlobeTaps {
+    private var target: GlobeTarget? = null
+
     /** Where the finger was, until the page knows it. It is marked at once, although there can be a second tap. */
     var touched by mutableStateOf<GeoPoint?>(null)
         private set
@@ -163,13 +174,12 @@ private class GlobeTouch(
     var labels: () -> List<ShownLabel> = { emptyList() }
 
     override fun onTouched(at: Offset) {
-        touched = pointAt(at)
+        target = motion.view?.let { markers().targetAt(at, it, room(), labels()) } ?: motion.placeAt(at)?.let { GlobeTarget(it) }
+        touched = target?.point
     }
 
     override fun onTouchedByMistake() = forget()
 
-    override fun onChosen(at: Offset) = onChoose(pointAt(at), savedAt(at))
-
-    private fun pointAt(at: Offset) = savedAt(at)?.point ?: motion.placeAt(at)
-    private fun savedAt(at: Offset) = motion.view?.let { markers().placeAt(at, it, labels()) }
+    /** What was there when the finger came. In the meantime the ring has pushed the labels away. */
+    override fun onChosen(at: Offset) = onChoose(target)
 }

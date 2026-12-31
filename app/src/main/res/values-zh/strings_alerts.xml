@@ -66,7 +66,7 @@
 
     <string name="alert_page_title">预警</string>
     <string name="alert_over">这条预警已经在 %1$s 结束。</string>
-    <string name="alert_gone">这条预警已经结束。它的文字只保留几天。</string>
+    <string name="alert_gone">这条预警已经结束，内容只保留 90 天。</string>
     <string name="alert_when">时间</string>
     <string name="alert_when_text">%1$s 的当地时间</string>
     <string name="alert_official_text">官方原文</string>
@@ -75,23 +75,26 @@
     <string name="alert_area_text">区域</string>
     <string name="alert_source">来源</string>
     <string name="alert_published">发布于 %1$s</string>
-    <string name="alert_best_effort_text">尽力而为：这条预警来自 KDE 的公开服务器。它可能会晚到，也可能收不到。</string>
+    <string name="alert_best_effort_text">尽力而为：来自 KDE 的公开服务器，可能晚到，也可能收不到。</string>
     <string name="alert_open_source">打开官方页面</string>
     <string name="alert_test_text">这是你自己发送的测试，没有危险。</string>
 
     <string name="alerts_title">预警</string>
-    <string name="alerts_row_text">你的地点有危险天气时，发送通知</string>
+    <string name="alerts_row_text">有危险天气时发送通知</string>
+    <string name="alerts_history">历史预警</string>
+    <string name="alerts_history_text">最近 %1$d 条</string>
+    <string name="alerts_history_empty">还没有预警</string>
     <string name="alerts_official">官方预警</string>
     <string name="alerts_switch">预警通知</string>
-    <string name="alerts_switch_text">你的地点有新的官方预警，或者预警升级时通知你。APP 不发其他通知。</string>
+    <string name="alerts_switch_text">有新的官方预警，或者预警升级时通知。没有其他通知。</string>
     <string name="alerts_permission_title">允许通知？</string>
-    <string name="alerts_permission_text">你的地点有新的官方预警，或者预警升级时，APP 会发通知。它不会为其他事情发通知。接下来 Android 会询问你。</string>
+    <string name="alerts_permission_text">有新的官方预警，或者预警升级时，APP 会发通知。接下来 Android 会询问你。</string>
     <string name="alerts_permission_continue">继续</string>
     <string name="alerts_permission_later">以后再说</string>
     <string name="alerts_permission_missing">通知没有被允许</string>
     <string name="alerts_permission_missing_text">在允许之前，预警只显示在 APP 里。</string>
     <string name="alerts_channel_off">%1$s的通知已关闭</string>
-    <string name="alerts_channel_off_text">在手机的系统设置里关闭的。它们只显示在 APP 里。</string>
+    <string name="alerts_channel_off_text">已在手机的系统设置里关闭，只显示在 APP 里。</string>
     <string name="alerts_channel_open">打开</string>
     <string name="alerts_places">地点</string>
     <string name="alerts_places_empty">请先添加一个地点。</string>
@@ -108,20 +111,20 @@
     <plurals name="alerts_minutes">
         <item quantity="other">%1$d 分钟</item>
     </plurals>
-    <string name="alerts_interval_text">有橙色或红色预警时，每 15 分钟检查一次。在 Météo-France 发布公报之后不久，也会检查。</string>
+    <string name="alerts_interval_text">有橙色或红色预警时，每 15 分钟检查一次。Météo-France 发布公报之后也会检查。</string>
     <string name="alerts_reliable">让预警及时到达</string>
     <string name="alerts_battery">不限制后台检查</string>
-    <string name="alerts_battery_text">否则手机休眠时，Android 会推迟检查，有时会推迟几个小时。一次检查只是一个很短的请求。</string>
+    <string name="alerts_battery_text">否则手机休眠时，检查可能推迟几个小时。每次检查只是一个很短的请求。</string>
     <string name="alerts_allow">允许</string>
     <string name="alerts_allowed">已允许</string>
     <string name="alerts_diagnostics">推送诊断</string>
-    <string name="alerts_diagnostics_text">APP 什么时候检查过，预警晚了多久</string>
+    <string name="alerts_diagnostics_text">APP 什么时候检查过，有没有成功</string>
 
     <string name="diagnostics_title">推送诊断</string>
     <string name="diagnostics_off">预警已关闭。APP 不在后台检查。</string>
     <string name="diagnostics_attention">注意</string>
     <string name="diagnostics_late">最近 3 小时没有成功的检查</string>
-    <string name="diagnostics_late_text">手机没有网络，或者手机为了省电停止了 APP。预警可能会晚到。</string>
+    <string name="diagnostics_late_text">没有网络，或者手机为了省电停止了 APP。预警可能晚到。</string>
     <string name="diagnostics_battery">电池设置</string>
     <string name="diagnostics_now">状态</string>
     <string name="diagnostics_last_success">最近一次成功的检查</string>
@@ -140,12 +143,10 @@
     <string name="provider_api">Météo-France API（你的 key）</string>
     <string name="provider_kde">KDE 的公开预警服务器</string>
     <string name="diagnostics_test">测试</string>
-    <string name="diagnostics_test_text">为你的第一个地点发一条预警，过程和真的预警一样。它会在 10 分钟后自动结束。</string>
+    <string name="diagnostics_test_text">为第一个地点发一条测试预警，10 分钟后自动结束。</string>
     <string name="diagnostics_test_button">发送测试预警</string>
     <string name="diagnostics_test_blocked">通知没有被允许，所以测试不能显示通知。</string>
     <string name="diagnostics_test_no_place">请先添加一个地点，测试需要它。</string>
-    <string name="diagnostics_detections">最近的预警</string>
-    <string name="diagnostics_detections_empty">还没有预警</string>
     <string name="diagnostics_detection_title">%1$s · %2$s</string>
     <string name="diagnostics_area_more">%1$s，还有 %2$d 个区域</string>
     <string name="diagnostics_detection_times">%1$s 发布，%2$s 检测到，%3$s 通知</string>
@@ -184,7 +185,7 @@
     <string name="key_title">Météo-France key</string>
     <string name="key_row_text">可选。增加法国气象站的实测数据。</string>
     <string name="key_optional">可选</string>
-    <string name="key_optional_text">没有 key，APP 也完整可用，包括法国的官方预警。有了 key，法国当前的温度和风来自最近的气象站，预警也多一个来源。</string>
+    <string name="key_optional_text">没有 key，APP 也完整可用。有了 key，法国当前的温度和风来自最近的气象站，预警也多一个来源。</string>
     <string name="key_yours">你的 key</string>
     <string name="key_saved">已保存一个 key</string>
     <string name="key_saved_until">已保存一个 key，有效期到 %1$s</string>
@@ -211,7 +212,7 @@
     <string name="key_test">测试</string>
     <string name="key_delete">删除</string>
     <string name="key_delete_title">删除这个 key？</string>
-    <string name="key_delete_text">删除后 APP 照常工作。门户只显示一次 key，以后你可能需要重新生成。</string>
+    <string name="key_delete_text">删除后 APP 照常工作。门户只显示一次 key，以后可能需要重新生成。</string>
     <string name="key_keep">保留</string>
     <string name="key_how">怎么得到 key</string>
     <string name="key_step_1">1. 在 Météo-France 的门户上注册一个免费账号。</string>

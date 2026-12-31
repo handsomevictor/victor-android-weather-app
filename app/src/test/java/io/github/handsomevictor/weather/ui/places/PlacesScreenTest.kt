@@ -229,7 +229,7 @@ class PlacesScreenTest {
         row("Oregon, United States").performClick()
         assertEquals(listOf("Portland"), events)
         assertEquals("already added", row("Tokyo").fetchSemanticsNode().config[SemanticsProperties.StateDescription])
-        row("No internet connection").assertExists()
+        row("No connection. Only large cities can be found.").assertExists()
     }
 
     private var dark by mutableStateOf(true)

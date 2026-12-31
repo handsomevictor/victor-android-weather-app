@@ -42,6 +42,9 @@ data class LicenceRoute(val licence: Licence) : NavKey
 data object AlertSettingsRoute : NavKey
 
 @Serializable
+data object AlertHistoryRoute : NavKey
+
+@Serializable
 data object AlertDiagnosticsRoute : NavKey
 
 /** @param id see AlertKey.id */

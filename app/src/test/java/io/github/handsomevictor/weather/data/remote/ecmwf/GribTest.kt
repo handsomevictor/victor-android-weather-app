@@ -20,8 +20,8 @@ class GribTest {
     @Test
     fun `the values are at their places`() {
         val kelvin = readGrib(temperature, run)
-        assertEquals(EcmwfGrid.POINTS, kelvin.size)
-        fun at(latitude: Double, longitude: Double) = kelvin[((90 - latitude) * 4).toInt() * EcmwfGrid.COLUMNS + ((longitude + 180) * 4).toInt()]
+        assertEquals(EcmwfGrid.Whole.points, kelvin.size)
+        fun at(latitude: Double, longitude: Double) = kelvin[((90 - latitude) * 4).toInt() * EcmwfGrid.Whole.columns + ((longitude + 180) * 4).toInt()]
         assertEquals(220f, at(90.0, -180.0), 0f)
         assertEquals(220f + 0.25f * (360 / 2 + 720 / 90), at(0.0, 0.0), 0f)
         assertEquals(220f + 0.25f * (720 / 2 + 1439 / 90), at(-90.0, 179.75), 0f)
@@ -30,13 +30,30 @@ class GribTest {
     @Test
     fun `a pixel is the mean of its four corners, also at 180 degrees`() {
         val pixels = GlobePixels.temperature(readGrib(temperature, run))
-        fun celsius(row: Int, column: Int) = GlobePixels.TEMPERATURE.valueAt((pixels[row * GlobePixels.WIDTH + column].toInt() and 0xFF) / 255.0)
-        fun corner(row: Int, column: Int) = 220 + 0.25 * (row / 2 + column % EcmwfGrid.COLUMNS / 90) - 273.15
+        fun celsius(row: Int, column: Int) = GlobePixels.TEMPERATURE.valueAt((pixels[row * EcmwfGrid.Whole.width + column].toInt() and 0xFF) / 255.0)
+        fun corner(row: Int, column: Int) = 220 + 0.25 * (row / 2 + column % EcmwfGrid.Whole.columns / 90) - 273.15
         for ((row, column) in listOf(0 to 0, 164 to 729, 719 to 1438, 400 to 1439)) {
             val mean = listOf(corner(row, column), corner(row + 1, column), corner(row, column + 1), corner(row + 1, column + 1)).average()
             // Half a step of the pixels.
             assertEquals("$row $column", mean, celsius(row, column), 0.27)
         }
+    }
+
+    @Test
+    fun `the detailed grid has the same places, with a point every tenth of a degree`() {
+        val grid = EcmwfGrid.Detailed
+        val message = sampleGrib(run, reference = 220f, step = -2, bits = 9, grid) { row, column -> row / 5 + column / 225 }
+        val kelvin = readGrib(message, run, grid)
+        fun at(latitude: Int, longitude: Int) = kelvin[(90 - latitude) * 10 * grid.columns + (longitude + 180) * 10]
+        assertEquals(220f, at(90, -180), 0f)
+        assertEquals(220f + 0.25f * (900 / 5 + 1800 / 225), at(0, 0), 0f)
+        val pixels = GlobePixels.temperature(kelvin, grid)
+        assertEquals(3600 * 1800, pixels.size)
+        val equator = GlobePixels.TEMPERATURE.valueAt((pixels[900 * 3600 + 1800].toInt() and 0xFF) / 255.0)
+        assertEquals(220 + 0.25 * (900 / 5 + 1800 / 225) - 273.15, equator, 0.27)
+        // One grid is never taken for the other one.
+        assertThrows(IllegalArgumentException::class.java) { readGrib(message, run) }
+        assertThrows(IllegalArgumentException::class.java) { readGrib(temperature, run, grid) }
     }
 
     @Test
@@ -58,7 +75,7 @@ class GribTest {
 
     @Test
     fun `the precipitation is what falls in the three hours, and very little counts as nothing`() {
-        fun grid(metres: Float) = FloatArray(EcmwfGrid.POINTS) { metres }
+        fun grid(metres: Float) = FloatArray(EcmwfGrid.Whole.points) { metres }
         fun millimetres(before: Float, after: Float) = GlobePixels.precipitation(grid(before), grid(after)).distinct().single().let {
             GlobePixels.PRECIPITATION.valueAt((it.toInt() and 0xFF) / 255.0)
         }
@@ -72,7 +89,7 @@ class GribTest {
     @Test
     fun `a picture is a PNG file with exactly these pixels`() {
         val random = Random(1)
-        for ((width, height) in listOf(1 to 1, 7 to 3, GlobePixels.WIDTH to GlobePixels.HEIGHT)) {
+        for ((width, height) in listOf(1 to 1, 7 to 3, EcmwfGrid.Whole.width to EcmwfGrid.Whole.height)) {
             val pixels = random.nextBytes(width * height)
             val image = ImageIO.read(ByteArrayInputStream(greyPng(pixels, width, height)))
             assertEquals(width to height, image.width to image.height)

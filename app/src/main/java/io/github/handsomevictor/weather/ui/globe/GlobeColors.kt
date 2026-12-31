@@ -23,6 +23,8 @@ internal class GlobeColors(
     val line: Color,
     /** Around the lines, so that they can be seen on every colour. */
     val halo: Color,
+    /** The dot of a city of the world. */
+    val city: Color,
     val temperature: List<Color>,
     val precipitation: List<Color>,
 ) {
@@ -65,6 +67,7 @@ internal fun Resources.globeColors(isDark: Boolean): GlobeColors = if (isDark) {
         land = color(R.color.dark_globe_land),
         line = color(R.color.dark_globe_line),
         halo = color(R.color.dark_globe_halo),
+        city = color(R.color.dark_globe_city),
         temperature = colors(R.array.dark_globe_temperature),
         precipitation = colors(R.array.dark_globe_precipitation),
     )
@@ -75,6 +78,7 @@ internal fun Resources.globeColors(isDark: Boolean): GlobeColors = if (isDark) {
         land = color(R.color.light_globe_land),
         line = color(R.color.light_globe_line),
         halo = color(R.color.light_globe_halo),
+        city = color(R.color.light_globe_city),
         temperature = colors(R.array.light_globe_temperature),
         precipitation = colors(R.array.light_globe_precipitation),
     )

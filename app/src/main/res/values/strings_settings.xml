@@ -24,7 +24,7 @@
 
     <string name="settings_weather_page">Weather page</string>
     <string name="settings_sky">Moving sky</string>
-    <string name="settings_sky_text">Rain, snow, clouds, sun and stars behind the weather, as they are outside. It stands still while the phone saves power.</string>
+    <string name="settings_sky_text">The background looks like the weather outside. It stands still while the phone saves power.</string>
     <string name="sky_debug_title">Debug: skies</string>
     <string name="sky_debug_day">Day</string>
     <string name="sky_debug_twilight">Sunset</string>
@@ -34,7 +34,7 @@
     <string name="widgets_half_hour">Every 30 minutes</string>
     <string name="widgets_hour">Every hour</string>
     <string name="widgets_two_hours">Every 2 hours</string>
-    <string name="widgets_interval_note">A shorter interval shows newer weather, but it wakes up the phone more often and uses a little more battery.</string>
+    <string name="widgets_interval_note">A shorter interval shows newer weather and uses a little more battery.</string>
 
     <!-- A number with its unit. -->
     <string name="unit_value">%1$s %2$s</string>

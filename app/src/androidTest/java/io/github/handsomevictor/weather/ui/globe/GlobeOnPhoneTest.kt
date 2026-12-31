@@ -31,6 +31,9 @@ class GlobeOnPhoneTest {
     fun picturesAreMixed() = drawing.picturesAreMixed()
 
     @Test
+    fun moreDetailIsAtTheSamePlace() = drawing.moreDetailIsAtTheSamePlace()
+
+    @Test
     fun nextToTheGlobeThereIsNothing() = drawing.nextToTheGlobeThereIsNothing()
 
     @Test

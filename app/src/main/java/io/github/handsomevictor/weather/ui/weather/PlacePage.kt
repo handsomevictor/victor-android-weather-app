@@ -192,7 +192,7 @@ private fun Cards(
         ClimateOf(it, onOpenClimate, Modifier.layoutId("climate").enter(3, animate))
     }
     val metrics = page.metrics + listOfNotNull(place?.let { lastYearOf(it) })
-    if (metrics.isNotEmpty()) MetricGrid(metrics, Modifier.layoutId("metrics").enter(4, animate))
+    if (metrics.isNotEmpty()) MetricTable(metrics, Modifier.layoutId("metrics").enter(4, animate))
     // The cards are readable on every sky, a line of text below them is not.
     val behind = if (LocalOnSky.current == null) Modifier else Modifier.clip(MaterialTheme.shapes.medium).background(AppTheme.colors.surface)
     OpenMeteoLink(Modifier.layoutId("source").enter(5, animate).then(behind))

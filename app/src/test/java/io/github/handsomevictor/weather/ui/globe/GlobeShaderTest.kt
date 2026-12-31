@@ -44,6 +44,9 @@ class GlobeShaderTest {
     fun `two moments and the ground are mixed`() = drawing.picturesAreMixed()
 
     @Test
+    fun `more detail is at the same place`() = drawing.moreDetailIsAtTheSamePlace()
+
+    @Test
     fun `next to the globe there is nothing`() = drawing.nextToTheGlobeThereIsNothing()
 
     @Test

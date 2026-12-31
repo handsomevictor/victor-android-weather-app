@@ -220,9 +220,8 @@ interface AlertDao : RemovedAlertsDao {
     @Query("SELECT * FROM alert_detections ORDER BY id DESC LIMIT :count")
     fun observeDetections(count: Int): Flow<List<AlertDetectionRow>>
 
-    /** The alerts of [observeDetections] that are still known. */
-    @Query("SELECT * FROM alerts WHERE id IN (SELECT alertId FROM alert_detections ORDER BY id DESC LIMIT :count)")
-    fun observeDetected(count: Int): Flow<List<AlertRow>>
+    @Query("SELECT * FROM alerts WHERE id IN (:ids)")
+    fun observeWith(ids: List<String>): Flow<List<AlertRow>>
 
     @Query("SELECT * FROM alert_matches")
     fun observeMatches(): Flow<List<AlertMatchRow>>

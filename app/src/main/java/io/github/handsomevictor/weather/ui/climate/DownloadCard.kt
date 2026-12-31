@@ -31,7 +31,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.handsomevictor.weather.R
 import io.github.handsomevictor.weather.domain.climate.CLIMATE_YEARS
-import io.github.handsomevictor.weather.ui.components.withNameParts
 import io.github.handsomevictor.weather.ui.theme.AppTheme
 import io.github.handsomevictor.weather.ui.theme.Dimens
 import io.github.handsomevictor.weather.ui.theme.LocalReduceMotion
@@ -40,7 +39,7 @@ import io.github.handsomevictor.weather.ui.weather.WeatherCard
 /** How far the history of a place is, or why it has stopped. All states have the same height, as far as the texts allow. */
 @Composable
 internal fun DownloadCard(state: DownloadState, onCancel: () -> Unit, onLoad: () -> Unit, modifier: Modifier = Modifier) {
-    WeatherCard(state.name.withNameParts(), modifier) {
+    WeatherCard(state.name, modifier, isName = true) {
         Column(Modifier.padding(horizontal = Dimens.cardPadding), Arrangement.spacedBy(8.dp)) {
             FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
                 Text(

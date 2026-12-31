@@ -18,6 +18,9 @@ import kotlin.enums.enumEntries
 internal val CheckReason.isInBackground: Boolean
     get() = this == CheckReason.Periodic || this == CheckReason.FixedTime || this == CheckReason.WidgetRefresh
 
+/** So long after its end an alert is in the list of the past ones, and its page can be opened. The checks are kept as long. */
+internal val ALERTS_KEPT_FOR: Duration = Duration.ofDays(90)
+
 /** With less time between them, two checks are one: nobody publishes something new so fast. */
 internal val SAME_CHECK: Duration = Duration.ofMinutes(1)
 
@@ -50,24 +53,54 @@ internal fun diagnosticsOf(
 }
 
 /**
+ * What the log says about one alert, from its beginning to its end.
+ *
+ * @param rows the newest first.
+ * @param isReplaced later there was another alert of the same kind in the same area. Only that one still has a page.
+ */
+internal data class LoggedAlert(val rows: List<AlertDetectionRow>, val isReplaced: Boolean) {
+    val id: String get() = rows.first().alertId
+    val isOver: Boolean get() = rows.first().action == AlertAction.Over.name
+
+    /** What it was at last. An end says nothing about that. */
+    val last: AlertDetectionRow get() = rows.firstOrNull { it.action != AlertAction.Over.name } ?: rows.first()
+
+    /** The last time that the user had to hear of it. */
+    val news: AlertDetectionRow get() = rows.firstOrNull { it.action == AlertAction.New.name || it.action == AlertAction.Raised.name } ?: last
+}
+
+/** The one with the newest news first. The receiver has the newest line first, too. */
+internal fun List<AlertDetectionRow>.byAlert(): List<LoggedAlert> {
+    val all = mutableListOf<MutableList<AlertDetectionRow>>()
+    val open = mutableMapOf<String, MutableList<AlertDetectionRow>>()
+    for (row in this) {
+        open.getOrPut(row.alertId) { mutableListOf<AlertDetectionRow>().also(all::add) } += row
+        // What is older than its beginning belongs to an earlier alert.
+        if (row.action == AlertAction.New.name) open -= row.alertId
+    }
+    val seen = mutableSetOf<String>()
+    return all.map { rows -> LoggedAlert(rows, isReplaced = !seen.add(rows.first().alertId)) }
+}
+
+/**
  * The names of the places are looked up and not saved, because the log is still there when a place is deleted.
  *
  * @param alerts those that are still known, and [matches] where they are.
  * @param places with their French zones.
  */
 internal fun detectionsOf(
-    rows: List<AlertDetectionRow>, alerts: List<Alert>, matches: List<AlertMatchRow>, places: Map<Place, List<String>>,
+    logged: List<LoggedAlert>, alerts: List<Alert>, matches: List<AlertMatchRow>, places: Map<Place, List<String>>,
 ): List<AlertDetection> {
     val known = alerts.associateBy { it.id }
     val positions = matches.groupBy({ it.alertId }, { it.gridId })
-    return rows.mapNotNull { row ->
-        val own = AlertKey.placeIn(row.alertId)
-        val here = positions[row.alertId].orEmpty()
+    return logged.mapNotNull { one ->
+        val own = AlertKey.placeIn(one.id)
+        val here = positions[one.id].orEmpty()
         val named = places.filter { (place, zones) ->
             // The phone can have been somewhere else at that time.
-            (place.point.id in here && isAlertFor(zones, row.alertId)) || (place.id == own && !place.isCurrentLocation)
+            (place.point.id in here && isAlertFor(zones, one.id)) || (place.id == own && !place.isCurrentLocation)
         }
-        row.toDetection(known[row.alertId], named.keys.toList())
+        one.toDetection(known[one.id].takeUnless { one.isReplaced }, named.keys.toList())
     }
 }
 
@@ -125,16 +158,17 @@ private fun AlertLogRow.toRecord(): CheckRecord? {
     )
 }
 
-private fun AlertDetectionRow.toDetection(alert: Alert?, places: List<Place>): AlertDetection? = AlertDetection(
-    alertId = alertId,
-    action = named<AlertAction>(action) ?: return null,
-    level = named<AlertLevel>(level) ?: return null,
-    phenomenon = named<Phenomenon>(phenomenon) ?: return null,
-    areaName = areaName,
-    sourceTime = Instant.ofEpochSecond(sourceUpdatedAt),
-    detectedAt = Instant.ofEpochSecond(detectedAt),
-    notifiedAt = notifiedAt?.let(Instant::ofEpochSecond),
-    delay = delay?.let(Duration::ofSeconds),
+private fun LoggedAlert.toDetection(alert: Alert?, places: List<Place>): AlertDetection? = AlertDetection(
+    alertId = id,
+    action = named<AlertAction>(last.action) ?: return null,
+    isOver = isOver,
+    level = named<AlertLevel>(last.level) ?: return null,
+    phenomenon = named<Phenomenon>(last.phenomenon) ?: return null,
+    areaName = last.areaName,
+    sourceTime = Instant.ofEpochSecond(news.sourceUpdatedAt),
+    detectedAt = Instant.ofEpochSecond(news.detectedAt),
+    notifiedAt = news.notifiedAt?.let(Instant::ofEpochSecond),
+    delay = news.delay?.let(Duration::ofSeconds),
     alert = alert,
     places = places,
 )

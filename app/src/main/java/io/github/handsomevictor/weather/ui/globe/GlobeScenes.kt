@@ -29,20 +29,32 @@ internal class GlobeScene(val layer: GlobeLayer, val pictures: GlobePictures?, v
     /** How much of the weather can be seen. 0 is a globe with coast lines only. */
     val colorful = Animatable(0f)
 
-    fun values(seconds: Double, opened: Map<String, GlobePicture>): GlobeValues? = pictures?.valuesAt(seconds, opened)
+    fun values(seconds: Double, opened: Map<String, GlobePicture>, detail: ShownDetail? = null): GlobeValues? =
+        pictures?.valuesAt(seconds, opened, detail)
 }
 
-/** The two pictures around this moment. Null when none of them is there. When only one is there, it fades with the time. */
-internal fun GlobePictures.valuesAt(seconds: Double, opened: Map<String, GlobePicture>): GlobeValues? {
+/**
+ * The two pictures around this moment. Null when none of them is there. When only one is there, it fades with the time.
+ *
+ * @param detail for one of the pictures. It counts as much as that one, so it goes softly when the time moves on.
+ */
+internal fun GlobePictures.valuesAt(seconds: Double, opened: Map<String, GlobePicture>, detail: ShownDetail? = null): GlobeValues? {
     val position = positionAt(seconds)
     val index = floor(position + ROUNDING).toInt()
     val part = (position - index).toFloat()
-    val before = opened[frames[index].file]
-    if (part < ROUNDING) return before?.let { GlobeValues(it, 1f, null, 0f) }
-    val after = frames.getOrNull(index + 1)?.let { opened[it.file] }
+    val names = listOf(frames[index].file, frames.getOrNull(index + 1)?.file)
+    val before = opened[names[0]]
+    val after = if (part < ROUNDING) null else names[1]?.let(opened::get)
+    /** @param shares of the two usual pictures. */
+    fun values(picture: GlobePicture, share: Float, next: GlobePicture?, nextShare: Float, files: List<String?>): GlobeValues {
+        fun inDetail(file: String?) = if (detail != null && file == detail.detailed.file) detail.share else 0f
+        val (first, second) = share * inDetail(files[0]) to nextShare * inDetail(files.getOrNull(1))
+        return GlobeValues(picture, share - first, next, nextShare - second, detail?.detailed?.picture, first + second)
+    }
     return when {
-        before != null -> GlobeValues(before, 1 - part, after, part)
-        after != null -> GlobeValues(after, part, null, 0f)
+        part < ROUNDING -> before?.let { values(it, 1f, null, 0f, names) }
+        before != null -> values(before, 1 - part, after, if (after == null) 0f else part, names)
+        after != null -> values(after, part, null, 0f, names.drop(1))
         else -> null
     }
 }

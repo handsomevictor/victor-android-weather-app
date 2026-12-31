@@ -52,7 +52,7 @@ class ClimatePagesTest {
         val facts = january.facts!!
         // 10, 12 and 10 days. The small rain on the other days counts for the sum only: 108.4, 127.6 and 108.4 mm.
         assertEquals("Rain or snow on 11 days out of 31 on average", facts.rain!!.sentence)
-        assertEquals("The whole month has 115 mm on average. Days with less than 1 mm do not count as rainy.", facts.rain.total!!.text)
+        assertEquals("115 mm in the whole month on average. Days with less than 1 mm do not count as rainy.", facts.rain.total!!.text)
         assertEquals(emptyList<Phrase>(), facts.snow)
         val wind = listOf("Gusts of 50 km/h or more on 3 days on average", "No gusts of 75 km/h or more in these years")
         assertEquals(wind, facts.wind.map { it.text })
@@ -78,12 +78,12 @@ class ClimatePagesTest {
         // The sentences of docs/07-climate.md.
         assertEquals("白天通常 2° 到 14°，夜间通常 -3° 到 9°", january.temperature.sentence)
         assertEquals("平均 31 天里有 11 天下雨或下雪", january.facts!!.rain!!.sentence)
-        assertEquals("整月平均降水 115 mm。降水不到 1 mm 的日子不算雨雪天。", january.facts.rain!!.total!!.text)
+        assertEquals("整月平均降水 115 mm。不到 1 mm 的日子不算雨雪天。", january.facts.rain!!.total!!.text)
         assertEquals("平均有 3 天的阵风达到 50 km/h 或更强", january.facts.wind.first().text)
         assertEquals(Phrase("8 小时 17 分钟", "8小时17分钟"), january.facts.light.first().value)
         assertEquals("最暖的是 2025 年，平均 6.5°；最冷的是 2023 年，平均 4.5°。", january.extremes.single().first())
         assertEquals("最好的是 2023、2025 年，10 天下雨或下雪；最差的是 2024 年，有 12 天。", january.extremes.single().last())
-        val note = "基于 2023–2025 年的再分析数据。这是气候统计，不是预报。山区、海岸和峡湾地区的局部偏差可能较大。"
+        val note = "基于 2023–2025 年的再分析数据。这是气候统计，不是预报。山区、海岸和峡湾的偏差可能较大。"
         assertEquals(note, pages.note)
         assertEquals("3 月 14 日", pages.year.temperature.steps[31 + 29 + 13])
     }
@@ -97,7 +97,7 @@ class ClimatePagesTest {
         // Round in the unit of the user, and in the same places for every month.
         assertEquals(listOf("30°", "40°", "50°"), january.temperature.ticks)
         val rain = january.facts!!.rain!!.total!!.text
-        assertEquals("The whole month has 4.52 in on average. Days with less than 0.04 in do not count as rainy.", rain)
+        assertEquals("4.52 in in the whole month on average. Days with less than 0.04 in do not count as rainy.", rain)
         assertEquals("Gusts of 31 mph or more on 3 days on average", january.facts.wind.first().text)
         assertEquals("Warmest: 2025, 43.7° on average. Coldest: 2023, 40.1°.", january.extremes.single().first())
         assertTrue(pages.year.rain.ticks.last().endsWith(" in"))
@@ -108,7 +108,7 @@ class ClimatePagesTest {
     fun `a screen reader says the units as words`() {
         val facts = pages("Paris" to simple).months[0].facts!!
         val rain = facts.rain!!.total!!.spoken
-        assertEquals("The whole month has 115 millimeters on average. Days with less than 1 millimeter do not count as rainy.", rain)
+        assertEquals("115 millimeters in the whole month on average. Days with less than 1 millimeter do not count as rainy.", rain)
         assertEquals("Gusts of 50 kilometers per hour or more on 3 days on average", facts.wind.first().spoken)
         assertEquals(listOf("8 hours, 17 minutes", "9 hours, 17 minutes", "2 hours"), facts.light.map { it.value.spoken })
         val both = pages("Paris" to simple, "Rome" to simple)
@@ -236,8 +236,7 @@ class ClimatePagesTest {
             val places = years.mapIndexed { place, its -> "ABC"[place].toString() to placeClimate(its) { day(it) } }
             return pages(*places.toTypedArray()).note
         }
-        val meaning = "These are climate statistics, not a forecast. " +
-            "In mountains, on coasts and in fjords, the real values can differ a lot."
+        val meaning = "Climate statistics, not a forecast. Less exact in mountains, on coasts and in fjords."
         assertEquals("Based on reanalysis data of 2022–2024. $meaning", note(listOf(2022, 2023, 2024)))
         assertEquals("Based on reanalysis data of 2021, 2023–2024. $meaning", note(listOf(2021, 2023, 2024)))
         // One place was loaded last year, the other one now.

@@ -246,8 +246,7 @@ private class PageTexts(weather: PlaceWeather, private val now: Instant, private
                 description = if (isTrend) resources.getString(R.string.days_description_trend, description) else description,
             )
         }
-        val title = if (rows.any { it.isTrend }) R.string.days_title_trend else R.string.days_title
-        return DaysCard(resources.getString(title, rows.size), resources.getString(nameOfChance(canSnow = days.any { it.canSnow && (it.precipitationProbability ?: 0) > 0 })), rows)
+        return DaysCard(resources.getString(R.string.days_title, rows.size), resources.getString(nameOfChance(canSnow = days.any { it.canSnow && (it.precipitationProbability ?: 0) > 0 })), rows)
     }
 
     private fun both(@StringRes text: Int, first: String?, second: String?): String =
@@ -256,10 +255,10 @@ private class PageTexts(weather: PlaceWeather, private val now: Instant, private
     private fun metrics(): List<Metric> = listOfNotNull(
         current?.windSpeed?.let { Metric(R.string.metric_wind, wind(it, current.windDirection)) },
         current?.humidity?.let { Metric(R.string.metric_humidity, resources.getString(R.string.metric_percent, it)) },
-        today?.let(::sun)?.let { Metric(R.string.metric_sun, it) },
         today?.uvIndex?.let { Metric(R.string.metric_uv, resources.getString(R.string.metric_uv_value, it.roundToInt(), resources.getString(uvLevel(it)))) },
-        current?.pressure?.let { Metric(R.string.metric_pressure, resources.getString(R.string.metric_pressure_value, it.roundToInt())) },
+        today?.let(::sun)?.let { Metric(R.string.metric_sun, it) },
         hour?.visibility?.let { Metric(R.string.metric_visibility, visibility(it)) },
+        current?.pressure?.let { Metric(R.string.metric_pressure, resources.getString(R.string.metric_pressure_value, it.roundToInt())) },
     )
 
     private fun wind(kmh: Double, direction: Int?): String {

@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
@@ -64,6 +65,7 @@ import io.github.handsomevictor.weather.paris
 import io.github.handsomevictor.weather.ui.assertPageFits
 import io.github.handsomevictor.weather.ui.assertTextsAreReadable
 import io.github.handsomevictor.weather.ui.navigation.AlertDiagnosticsRoute
+import io.github.handsomevictor.weather.ui.navigation.AlertHistoryRoute
 import io.github.handsomevictor.weather.ui.navigation.AlertRoute
 import io.github.handsomevictor.weather.ui.theme.AppTheme
 import io.github.handsomevictor.weather.ui.theme.Dimens
@@ -120,9 +122,10 @@ class AlertPagesTest {
             "an alert" to { AlertScreen(details()) {} },
             "an alert that is over" to { AlertScreen(details(endedAt = now - Duration.ofMinutes(5))) {} },
             "the cards" to { AlertCards(alerts, now, paris.zone, {}) },
-            "diagnostics" to { AlertDiagnosticsScreen(state(), everything, {}, {}, {}) },
-            "diagnostics, late and not allowed" to { AlertDiagnosticsScreen(late, nothing, {}, {}, {}) },
-            "diagnostics without a place" to { AlertDiagnosticsScreen(state(hasPlace = false), everything, {}, {}, {}) },
+            "diagnostics" to { AlertDiagnosticsScreen(state(), everything, {}, {}) },
+            "diagnostics, late and not allowed" to { AlertDiagnosticsScreen(late, nothing, {}, {}) },
+            "diagnostics without a place" to { AlertDiagnosticsScreen(state(hasPlace = false), everything, {}, {}) },
+            "past alerts" to { AlertHistoryScreen(history(), {}, {}) },
         )
         var page by mutableStateOf(pages.keys.first())
         var dark by mutableStateOf(true)
@@ -263,7 +266,7 @@ class AlertPagesTest {
     fun `outside of France it is best effort, in the time of the place`() {
         val foreign = alert(phenomenon = Phenomenon.Rain).copy(isBestEffort = true, texts = emptyList(), link = "javascript:alert(1)")
         show { AlertScreen(details(foreign, places = arrayOf(beijing))) {} }
-        text("Best effort: this alert came through the public server of KDE.").assertExists()
+        text("Best effort: from the public server of KDE. It can arrive late or not at all.").assertExists()
         text("In the local time of 北京").assertExists()
         text("until Dec 24 13:00").assertExists()
         text("The issuer has published no text").assertExists()
@@ -289,7 +292,7 @@ class AlertPagesTest {
         text("This alert has been over since 16:00.").assertExists()
         text("Vent violent sur Paris.").assertExists()
         state = AlertPageState(null, now)
-        text("The app keeps its text only for some days.").assertExists()
+        text("This alert is over. It is only kept for 90 days.").assertExists()
     }
 
     @Test
@@ -442,7 +445,7 @@ class AlertPagesTest {
         detections = listOf(
             AlertDetection(
                 "a", AlertAction.New, AlertLevel.Orange, Phenomenon.Wind, "Paris",
-                sourceTime = ago(12), detectedAt = ago(5), notifiedAt = now, delay = Duration.ofMinutes(7),
+                sourceTime = ago(12), detectedAt = ago(5), notifiedAt = now, delay = Duration.ofMinutes(7), alert = alert(AlertLevel.Orange),
             ),
             AlertDetection(
                 "b", AlertAction.Raised, AlertLevel.Red, Phenomenon.Flood, "Pyrénées-Atlantiques",
@@ -456,29 +459,58 @@ class AlertPagesTest {
     private fun state(diagnostics: AlertDiagnostics = this.diagnostics, isNeeded: Boolean = true, hasPlace: Boolean = true) =
         DiagnosticsState(diagnostics, isNeeded, hasPlace, now)
 
+    private fun history(alerts: List<AlertDetection> = diagnostics.detections) = AlertHistory(alerts, now)
+
     private fun lines(text: String) = SemanticsMatcher("has \"$text\"") { node ->
         node.config.getOrElse(SemanticsProperties.Text) { emptyList() }.any { text in it.text }
     }
 
     @Test
     fun `the diagnostics show what was measured`() {
-        val opened = mutableListOf<Any>()
-        show { AlertDiagnosticsScreen(state(), everything, {}, {}, { opened += it }) }
+        show { AlertDiagnosticsScreen(state(), everything, {}, {}) }
         for (expected in listOf(
             "Dec 23, 16:00:00 · Something new", "Median 30 min, longest 1 h 15 min", "Exactly on time",
             "06:05, 06:20, 10:05, 16:05, 16:20, 22:05", "Météo-France, API with your key: Key refused", "Fixed time", "No connection",
-            "Paused to protect the source", "Published 15:53, seen 16:00, notified 16:05", "Detection delay: 7 min",
-            "Detection delay: 2 h 5 min", "no notification", "Not used yet",
+            "Paused to protect the source", "Not used yet",
         )) assertTrue(expected, compose.onAllNodes(lines(expected)).fetchSemanticsNodes().isNotEmpty())
         text("No successful check").assertDoesNotExist()
+        // They have a page of their own, which is easier to find.
+        text("Orange alert · Strong wind").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the past alerts say what was announced and when, and open their pages`() {
+        val opened = mutableListOf<Any>()
+        show { AlertHistoryScreen(history(), {}, { opened += it }) }
+        for (expected in listOf(
+            "Past alerts", "The last 10", "Published 15:53, seen 16:00, notified 16:05", "Detection delay: 7 min", "Detection delay: 2 h 5 min",
+            "no notification",
+        )) assertTrue(expected, compose.onAllNodes(lines(expected)).fetchSemanticsNodes().isNotEmpty())
+        text("No alert so far").assertDoesNotExist()
         text("Orange alert · Strong wind").performClick()
         assertEquals(listOf<Any>(AlertRoute("a")), opened)
     }
 
     @Test
+    fun `without a past alert the page says so`() {
+        show { AlertHistoryScreen(history(emptyList()), {}, {}) }
+        text("No alert so far").assertExists()
+    }
+
+    @Test
+    fun `the settings lead to the past alerts, directly below the official alerts`() {
+        val opened = mutableListOf<Any>()
+        show { AlertSettingsCard { opened += it } }
+        val official = text("Official alerts").fetchSemanticsNode().boundsInRoot
+        assertTrue(text("Past alerts").fetchSemanticsNode().boundsInRoot.top >= official.bottom)
+        text("Past alerts").performClick()
+        assertEquals(listOf<Any>(AlertHistoryRoute), opened)
+    }
+
+    @Test
     fun `a long time without a check is there from the first day on`() {
         var state by mutableStateOf(state(AlertDiagnostics(longestInterval = Duration.ofMinutes(242))))
-        show { AlertDiagnosticsScreen(state, everything, {}, {}, {}) }
+        show { AlertDiagnosticsScreen(state, everything, {}, {}) }
         text("Longest 4 h 2 min").assertExists()
         state = state(AlertDiagnostics(longestInterval = Duration.ofSeconds(20)))
         text("Not enough checks yet").assertExists()
@@ -489,7 +521,7 @@ class AlertPagesTest {
         "Snohomish Counties; Eastside; City of Seattle"
 
     @Test
-    fun `an alert of the diagnostics is easy to recognise`() {
+    fun `a past alert is easy to recognise`() {
         fun wave(event: String, name: String) = alert(phenomenon = Phenomenon.Waves).let {
             it.copy(key = it.key.copy(event = event), texts = listOf(OfficialText("en-US", name)))
         }
@@ -502,10 +534,10 @@ class AlertPagesTest {
             watch,
             watch.copy(alertId = "advisory", alert = wave("KSEW.CF.Y.0036", "Coastal Flood Advisory"), places = listOf(beijing)),
             watch.copy(alertId = "other", phenomenon = Phenomenon.Other, alert = other, places = listOf(paris), areaName = "Paris"),
-            // Over since a week: only what the log has.
+            // Nobody has a place there any more: only what the log has.
             watch.copy(alertId = "old", alert = null, places = emptyList()),
         )
-        show { AlertDiagnosticsScreen(state(AlertDiagnostics(detections = detections)), everything, {}, {}, {}) }
+        show { AlertHistoryScreen(history(detections), {}, {}) }
         val area = "San Juan County; Foothills and Valleys of the North Cascades and 3 more"
         val times = "Published 15:53, seen 16:00, notified 16:05\nDetection delay: 7 min"
         for (expected in listOf(
@@ -516,7 +548,7 @@ class AlertPagesTest {
     }
 
     @Test
-    fun `a long area is short on the page of the diagnostics`() {
+    fun `a long area is short on the page of the past alerts`() {
         fun assertShort(expected: String, area: String) {
             assertEquals(expected, compose.activity.resources.shortArea(area))
         }
@@ -537,7 +569,7 @@ class AlertPagesTest {
     @Test
     fun `minutes are rounded and not cut, because the page is there to find delays`() {
         var state by mutableStateOf(state(AlertDiagnostics()))
-        show { AlertDiagnosticsScreen(state, everything, {}, {}, {}) }
+        show { AlertDiagnosticsScreen(state, everything, {}, {}) }
         fun intervals(median: Duration, longest: Duration) {
             state = state(AlertDiagnostics(medianInterval = median, longestInterval = longest))
         }
@@ -547,16 +579,34 @@ class AlertPagesTest {
         text("Median 59 min, longest 1 h 0 min").assertExists()
         intervals(Duration.ofSeconds(89), Duration.ofSeconds(2 * 3600 - 20))
         text("Median 1 min, longest 2 h 0 min").assertExists()
-        state = state(AlertDiagnostics(detections = listOf(diagnostics.detections.first().copy(delay = Duration.ofSeconds(59)))))
+    }
+
+    @Test
+    fun `the delay of a past alert is rounded, too`() {
+        var state by mutableStateOf(history(listOf(diagnostics.detections.first().copy(delay = Duration.ofSeconds(59)))))
+        show { AlertHistoryScreen(state, {}, {}) }
         text("Detection delay: 59 s").assertExists()
-        state = state(AlertDiagnostics(detections = listOf(diagnostics.detections.first().copy(delay = Duration.ofSeconds(281)))))
+        state = history(listOf(diagnostics.detections.first().copy(delay = Duration.ofSeconds(281))))
         text("Detection delay: 5 min").assertExists()
+    }
+
+    @Test
+    fun `an alert that is over keeps its times, and one without a page cannot be opened`() {
+        val opened = mutableListOf<Any>()
+        val over = diagnostics.detections.first().copy(isOver = true)
+        val replaced = over.copy(alertId = "c", phenomenon = Phenomenon.Flood, alert = null)
+        show { AlertHistoryScreen(history(listOf(over, replaced)), {}, { opened += it }) }
+        assertEquals(2, compose.onAllNodes(lines("Paris · Over")).fetchSemanticsNodes().size)
+        assertEquals(2, compose.onAllNodes(lines("Published 15:53, seen 16:00, notified 16:05")).fetchSemanticsNodes().size)
+        text("Orange alert · Flood").assertHasNoClickAction()
+        text("Orange alert · Strong wind").performClick()
+        assertEquals(listOf<Any>(AlertRoute("a")), opened)
     }
 
     @Test
     fun `an end needs no notification, so the page says nothing about one`() {
         val end = diagnostics.detections.first().copy(action = AlertAction.Over, notifiedAt = null)
-        show { AlertDiagnosticsScreen(state(AlertDiagnostics(detections = listOf(end))), everything, {}, {}, {}) }
+        show { AlertHistoryScreen(history(listOf(end)), {}, {}) }
         text("Published 15:53, seen 16:00").assertExists()
         text("otif").assertDoesNotExist()
     }
@@ -564,7 +614,7 @@ class AlertPagesTest {
     @Test
     fun `after three hours without success there is a warning with a button`() {
         var state by mutableStateOf(state(diagnostics.copy(lastSuccess = now - Duration.ofMinutes(181))))
-        show { AlertDiagnosticsScreen(state, nothing, {}, {}, {}) }
+        show { AlertDiagnosticsScreen(state, nothing, {}, {}) }
         text("No successful check in the last 3 hours").assertExists()
         text("Battery settings").assertExists()
         text("Can be late").assertExists()
@@ -584,7 +634,7 @@ class AlertPagesTest {
         var state by mutableStateOf(state(hasPlace = false))
         var access by mutableStateOf(everything)
         var sent = 0
-        show { AlertDiagnosticsScreen(state, access, { sent++ }, {}, {}) }
+        show { AlertDiagnosticsScreen(state, access, { sent++ }, {}) }
         text("Send a test alert").assertIsNotEnabled()
         text("Add a place first.").assertExists()
         state = state()
@@ -627,14 +677,15 @@ class AlertPagesTest {
             "cards" to {
                 AlertCards(Phenomenon.entries.map { alert(phenomenon = it).copy(isBestEffort = true) }, now, paris.zone, {})
             },
-            "diagnostics" to { AlertDiagnosticsScreen(state(), everything, {}, {}, {}) },
-            "late" to { AlertDiagnosticsScreen(state(diagnostics.copy(lastSuccess = null)), nothing, {}, {}, {}) },
-            "diagnostics of a long area" to {
-                val detection = diagnostics.detections.first().copy(areaName = seattle, places = listOf(paris, beijing, longest))
-                AlertDiagnosticsScreen(state(AlertDiagnostics(detections = listOf(detection))), everything, {}, {}, {})
+            "diagnostics" to { AlertDiagnosticsScreen(state(), everything, {}, {}) },
+            "late" to { AlertDiagnosticsScreen(state(diagnostics.copy(lastSuccess = null)), nothing, {}, {}) },
+            "past alerts" to { AlertHistoryScreen(history(), {}, {}) },
+            "past alerts of a long area" to {
+                AlertHistoryScreen(history(listOf(diagnostics.detections.first().copy(areaName = seattle, places = listOf(paris, beijing, longest)))), {}, {})
             },
+            "no past alert" to { AlertHistoryScreen(history(emptyList()), {}, {}) },
             "nothing yet" to {
-                AlertDiagnosticsScreen(state(AlertDiagnostics(), isNeeded = false, hasPlace = false), everything, {}, {}, {})
+                AlertDiagnosticsScreen(state(AlertDiagnostics(), isNeeded = false, hasPlace = false), everything, {}, {})
             },
         )
         var page by mutableStateOf(pages.keys.first())

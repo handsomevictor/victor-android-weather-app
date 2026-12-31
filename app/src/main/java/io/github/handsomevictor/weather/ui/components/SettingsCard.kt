@@ -84,7 +84,7 @@ fun SettingsCard(title: String, modifier: Modifier = Modifier, content: @Composa
             text = title,
             // Somebody who hears the page can jump from card to card.
             modifier = Modifier.padding(horizontal = Dimens.cardPadding, vertical = 8.dp).semantics { heading() },
-            color = AppTheme.colors.textSecondary,
+            color = AppTheme.colors.textPrimary,
             style = MaterialTheme.typography.sectionTitle,
         )
         content()

@@ -17,15 +17,17 @@
 
     <!-- When the forecast was made. %1$s is a time, or a day and a time. ECMWF is the weather service, CC BY 4.0 the licence. -->
     <string name="globe_source">Data: ECMWF (CC BY 4.0) · 4 updates a day</string>
-    <string name="globe_run">This forecast: %1$s %2$s</string>
+    <string name="globe_run">Forecast of %1$s %2$s · zoom with two fingers</string>
     <string name="globe_about_data">About the data</string>
     <string name="globe_about_from">Where it comes from</string>
-    <string name="globe_about_from_text">ECMWF, the European centre for weather forecasts, computes a new forecast for the whole Earth four times a day. It is published about 7 hours after its start.</string>
+    <string name="globe_about_from_text">ECMWF, the European centre for weather forecasts, computes a forecast for the whole Earth four times a day. It is published about 7 hours later.</string>
     <string name="globe_about_way">How it gets to your phone</string>
-    <string name="globe_about_way_text">When you open this page, the app asks ECMWF directly for a newer forecast. It loads only the numbers that it needs, about 0.4 to 1 MB for one picture, and your phone turns them into colours. On Wi-Fi it also loads the other pictures of the two days, about 12 MB together. On mobile data it only loads what you look at. If you do not want that, switch off the automatic updates in the settings. No server of ours is in between, and your position is not sent.</string>
+    <string name="globe_about_way_text">The app loads the numbers directly from ECMWF, and your phone turns them into colours. No server of ours is in between, and your position is not sent. On Wi-Fi it loads all pictures of the two days, about 12 MB. On mobile data it only loads what you look at, about 0.4 to 1 MB for each picture.</string>
+    <string name="globe_about_detail">When you zoom in</string>
+    <string name="globe_about_detail_text">From about twice the size on, the app loads a finer picture of the time that you see: a value every 11 km instead of every 28 km, about 1.5 to 4 MB. ECMWF publishes these files 2 hours later than the others. Until then, the forecast before is used for them.</string>
     <string name="globe_about_problem">When ECMWF cannot be reached</string>
-    <string name="globe_about_problem_text">Then the pictures come from a copy on GitHub, which is made from the same data, but can be some hours older. When that one cannot be reached either, you see the pictures that were loaded last, and this page says so. If there are none, the globe has no colours. The weather, the alerts and the widgets do not need any of this.</string>
-    <string name="globe_about_words">The words that ECMWF asks for</string>
+    <string name="globe_about_problem_text">Then the pictures come from a copy on GitHub, which can be some hours older. When that one cannot be reached either, you see the pictures that were loaded last, and this page says so.</string>
+    <string name="globe_about_words">Copyright and licence of ECMWF</string>
     <string name="globe_close">Close</string>
     <string name="globe_old">These pictures are old. They are from %1$s.</string>
     <string name="globe_offline">No connection. This is the last saved forecast.</string>
@@ -36,8 +38,8 @@
     <string name="globe_picture_loading">Loading the picture for this time…</string>
     <string name="globe_picture_offline">No connection. No picture for this time.</string>
     <string name="globe_picture_missing">The picture for this time could not be loaded.</string>
-    <string name="globe_problem_no_connection">No connection. Until there is one, the globe has no weather colours.</string>
-    <string name="globe_problem_source">The weather for the globe is not available right now, so the globe has no colours.</string>
+    <string name="globe_problem_no_connection">No connection, so there are no weather colours yet.</string>
+    <string name="globe_problem_source">The weather is not available right now, so there are no colours.</string>
 
     <string name="globe_name">Globe</string>
     <string name="globe_center">Centre: %1$s</string>
@@ -65,12 +67,12 @@
     <string name="globe_point_added">In my places</string>
 
     <string name="globe_updates">Update automatically</string>
-    <string name="globe_updates_text">Download the new forecast when the globe opens. When this is off, the globe shows the last saved forecast, and you can tap “Update” there.</string>
+    <string name="globe_updates_text">When this is off, the globe shows the last saved forecast, and you can tap “Update” there.</string>
     <string name="globe_update">Update</string>
     <string name="globe_update_off">Automatic updates are off.</string>
     <string name="globe_update_running">Updating…</string>
     <string name="globe_update_newest">This is the newest forecast.</string>
-    <string name="globe_update_none">Automatic updates are off, and no pictures were downloaded yet.</string>
+    <string name="globe_update_none">Automatic updates are off, and there are no pictures yet.</string>
     <string name="globe_picture_not_asked">The picture for this time was not downloaded yet.</string>
 
     <string name="globe_borders">Show borders</string>

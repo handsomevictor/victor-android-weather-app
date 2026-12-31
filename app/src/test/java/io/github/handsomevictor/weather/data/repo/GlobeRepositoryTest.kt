@@ -25,6 +25,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -61,8 +62,12 @@ class GlobeRepositoryTest : RepositoryTestBase() {
 
         override suspend fun picture(frame: GlobeFrame): ByteArray {
             answer()
-            return if (json!!.contains(frame.file)) "direct ${frame.file}".toByteArray() else throw HttpStatusException(404)
+            return if (frame.file in detailed || json!!.contains(frame.file)) "direct ${frame.file}".toByteArray() else throw HttpStatusException(404)
         }
+
+        /** The names of the pictures with more detail that are there. */
+        val detailed = mutableSetOf<String>()
+        override fun detailed(frame: GlobeFrame) = listOf("best_", "before_").map { frame.copy(file = it + frame.file) }
 
         private fun answer() {
             asked++
@@ -281,6 +286,42 @@ class GlobeRepositoryTest : RepositoryTestBase() {
         clock.time += Duration.ofMinutes(1)
         assertEquals(RefreshResult.Updated, refresh())
         assertEquals(Instant.parse("2026-12-23T06:00:00Z"), globe.forecast.first()!!.run)
+    }
+
+    @Test
+    fun `a picture with more detail comes from the source that has it, or from the forecast before`() = test {
+        refresh()
+        val frame = now(globe.forecast.first()!!)
+        // GitHub has none.
+        assertNull(globe.loadDetailed(frame, mayLoad = true))
+        val source = Better(firstRun).also { better = it }
+        assertNull("not there yet", globe.loadDetailed(frame, mayLoad = true))
+        assertEquals(2, source.asked)
+
+        source.detailed += "before_${frame.file}"
+        assertNull("not without the wish of the user", globe.loadDetailed(frame, mayLoad = false))
+        assertEquals(2, source.asked)
+        assertEquals("direct before_${frame.file}", globe.loadDetailed(frame, mayLoad = true)!!.readText())
+        // From now on it is on the phone, also without a connection, and also when nothing may be loaded.
+        source.problem = IOException("no connection")
+        assertEquals("before_${frame.file}", globe.loadDetailed(frame, mayLoad = true)!!.name)
+        assertEquals("before_${frame.file}", globe.loadDetailed(frame, mayLoad = false)!!.name)
+
+        source.problem = null
+        source.detailed += "best_${frame.file}"
+        assertEquals("best_${frame.file}", globe.loadDetailed(frame, mayLoad = true)!!.name)
+    }
+
+    @Test
+    fun `without a connection only the first try for more detail is made`() = test {
+        refresh()
+        val frame = now(globe.forecast.first()!!)
+        val source = Better(firstRun, IOException("no connection")).also { better = it }
+        assertNull(globe.loadDetailed(frame, mayLoad = true))
+        assertEquals(1, source.asked)
+        source.problem = IllegalArgumentException("not a picture")
+        assertNull(globe.loadDetailed(frame, mayLoad = true))
+        assertEquals(2, source.asked)
     }
 
     @Test

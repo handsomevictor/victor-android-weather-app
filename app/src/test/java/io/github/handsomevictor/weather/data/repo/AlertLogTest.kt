@@ -121,6 +121,41 @@ class AlertLogTest {
         assertEquals(listOf(300L, 200L), told(revision = 300).map { it.id })
     }
 
+    private fun line(time: Long, action: AlertAction, id: String = alert().id, level: AlertLevel = AlertLevel.Orange, notifiedAt: Long? = null) =
+        detection(time, level, notifiedAt).copy(alertId = id, action = action.name, delay = time)
+
+    @Test
+    fun `each alert is there once, with what it was at last and when the user had to hear of it`() {
+        val lines = listOf(
+            line(900, AlertAction.Over), line(800, AlertAction.New, id = "rain", notifiedAt = 801), line(700, AlertAction.Changed),
+            line(600, AlertAction.Raised, level = AlertLevel.Red, notifiedAt = 601), line(500, AlertAction.New, notifiedAt = 501),
+        )
+        val (wind, rain) = detectionsOf(lines.byAlert(), listOf(alert()), emptyList(), emptyMap()).also { assertEquals(2, it.size) }
+        assertEquals(listOf(alert().id, "rain"), listOf(wind.alertId, rain.alertId))
+        assertEquals(listOf(true, false), listOf(wind.isOver, rain.isOver))
+        assertEquals(AlertAction.Changed to AlertLevel.Orange, wind.action to wind.level, "not that it is over, and not the level of before")
+        assertEquals(Instant.ofEpochSecond(600) to Instant.ofEpochSecond(601), wind.detectedAt to wind.notifiedAt, "the last time that it was news")
+        assertEquals(Duration.ofSeconds(600), wind.delay)
+        assertEquals(listOf(alert(), null), listOf(wind.alert, rain.alert))
+    }
+
+    /** The page of an alert belongs to its kind and its area. So the page of the first one now shows the second one. */
+    @Test
+    fun `when the same comes again, these are two alerts, and only the second one has a page`() {
+        // Nobody says that the first one is over: its time has just passed.
+        val lines = listOf(line(900, AlertAction.New, level = AlertLevel.Yellow), line(500, AlertAction.Changed), line(400, AlertAction.New))
+        val (second, first) = detectionsOf(lines.byAlert(), listOf(alert()), emptyList(), emptyMap()).also { assertEquals(2, it.size) }
+        assertEquals(listOf(alert(), null), listOf(second.alert, first.alert))
+        assertEquals(listOf(AlertLevel.Yellow, AlertLevel.Orange), listOf(second.level, first.level))
+        assertEquals(Instant.ofEpochSecond(400), first.detectedAt)
+    }
+
+    @Test
+    fun `an end without anything before it is still a line`() {
+        val alone = detectionsOf(listOf(line(900, AlertAction.Over)).byAlert(), emptyList(), emptyList(), emptyMap()).single()
+        assertEquals(AlertAction.Over to true, alone.action to alone.isOver)
+    }
+
     @Test
     fun `the lines say who has answered and who has not`() {
         val failures = mapOf(

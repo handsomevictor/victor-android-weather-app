@@ -136,7 +136,7 @@
     <string name="widget_high_spoken">high %1$s</string>
     <string name="widget_low_spoken">low %1$s</string>
     <string name="widget_clock_name">Clock and weather</string>
-    <string name="widget_clock_description">Time, date, weather and the next hours. The larger it is, the more it shows, from 4×1 to 4×4.</string>
+    <string name="widget_clock_description">Time, date, weather and the next hours. Larger ones show more.</string>
     <string name="widget_square_name">Small square</string>
     <string name="widget_square_description">Time, date and the weather now. 2×2 or 2×1.</string>
     <string name="widget_weather_name">Weather only</string>
@@ -160,11 +160,11 @@
     <string name="widgets_system_colors_text">Colours from your wallpaper instead of the ones of this app</string>
     <string name="widgets_keep_updated">Keep them up to date</string>
     <string name="widgets_location">Location</string>
-    <string name="widgets_location_text">Only the approximate position, rounded to about 1\u00a0km. It is only sent to the weather services, and to the service of your phone that knows the names of places.</string>
+    <string name="widgets_location_text">Only the approximate position (about 1\u00a0km). Only the weather services and the place name service of your phone get it.</string>
     <string name="widgets_background">Location while the app is closed</string>
-    <string name="widgets_background_text">Choose “%1$s”. Then the widgets follow you when you travel. Without it, they stay at the place where you last opened the app.</string>
+    <string name="widgets_background_text">Choose “%1$s”, so that the widgets follow you when you travel.</string>
     <string name="widgets_battery">Refresh without limits</string>
-    <string name="widgets_battery_text">Some phones stop the regular refresh to save battery. This app needs very little: one short request each time.</string>
+    <string name="widgets_battery_text">Some phones stop the refresh to save battery. Each one is only a short request.</string>
     <string name="widgets_allow">Allow</string>
     <string name="widgets_allowed">Allowed</string>
     <string name="widgets_log">Last 10 refreshes in the background</string>
@@ -186,7 +186,8 @@
     <string name="weather_my_location">My location</string>
     <string name="weather_updated">Updated %1$s</string>
     <string name="weather_offline">no connection</string>
-    <string name="weather_slow">Still loading. Your location or the connection may take a moment.</string>
+    <string name="weather_slow">Waiting for your location or the connection…</string>
+    <string name="weather_source">Data: Open-Meteo.com · updated when opened, at most hourly</string>
     <string name="weather_refresh_failed">refresh failed</string>
     <string name="weather_updating">Updating</string>
     <string name="weather_refresh">Refresh</string>
@@ -199,7 +200,6 @@
     <string name="weather_no_value">–</string>
     <string name="hours_title">Next 8 hours</string>
     <string name="days_title">%1$d-day forecast</string>
-    <string name="days_title_trend">%1$d-day forecast · only a trend from day 8 on</string>
     <string name="days_trend">Trend</string>
     <string name="days_today">Today</string>
     <string name="day_tomorrow">Tomorrow</string>
@@ -222,7 +222,7 @@
     <string name="metric_wind">Wind</string>
     <string name="metric_humidity">Humidity</string>
     <string name="metric_sun">Sunrise / sunset</string>
-    <string name="metric_uv">UV index, highest today</string>
+    <string name="metric_uv">UV index today</string>
     <string name="metric_pressure">Pressure</string>
     <string name="metric_visibility">Visibility</string>
     <string name="metric_wind_value">%1$d %2$s %3$s</string>
@@ -255,12 +255,12 @@
     <string name="problem_no_connection">There is no internet connection.</string>
     <string name="problem_unreachable">The weather service could not be reached.</string>
     <string name="problem_source_error">The weather service has a problem right now.</string>
-    <string name="problem_paused">Too many requests. The app waits a few minutes to protect the free weather service.</string>
+    <string name="problem_paused">Too many requests. The app waits a few minutes.</string>
     <string name="problem_unreadable">The answer of the weather service could not be read.</string>
-    <string name="problem_no_location">Your location could not be found. Turn on location in the settings of the phone.</string>
+    <string name="problem_no_location">Your location was not found. Turn on location on the phone.</string>
     <string name="problem_retry">Try again</string>
     <string name="location_question">Weather where you are</string>
-    <string name="location_reason">For this, the app needs the approximate position of the phone. Only the weather services and the phone\'s own service for place names get it.</string>
+    <string name="location_reason">Only the approximate position. Only the weather services and the place name service of your phone get it.</string>
     <string name="location_allow">Allow location</string>
     <string name="trigger_pulled">Refreshed by hand</string>
 </resources>

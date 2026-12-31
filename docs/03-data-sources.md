@@ -144,7 +144,7 @@ interface AlertSource {
 
 ## 4. 地球贴图
 
-- 来源：ECMWF open data（IFS，0.25°，CC-BY-4.0）。
+- 来源：ECMWF open data（IFS，0.25°，放大后 0.1°，CC-BY-4.0）。
 - APP 直接向 `data.ecmwf.int` 请求需要的部分，在手机上做成图片。请求里没有位置。
 - 备用：本仓库的 GitHub Actions 用同样的数据生成同样的 PNG，发布到 GitHub Pages。
 - 详见 `08-globe.md`。
@@ -158,7 +158,7 @@ interface AlertSource {
 
 ## 6. 底图数据
 
-- 海岸线和国界：Natural Earth（public domain）。用 110m 精度。国界默认不显示。
+- 海岸线和国界：Natural Earth（public domain）。用 110m 精度。国界默认显示，设置里可以关掉。
 
 ## 署名（"关于"页和 `NOTICE` 文件必须有）
 

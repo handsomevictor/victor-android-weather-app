@@ -65,9 +65,10 @@ data class CheckRecord(
     val sourceTime: Instant?,
 )
 
-/** How an alert, or a change of it, has reached the user. */
+/** One alert, and how it has reached the user. The times are those of the last time that the user had to hear of it. */
 data class AlertDetection(
     val alertId: String,
+    /** What happened to it last, besides its end. Only [AlertAction.Over] when nothing else is known. */
     val action: AlertAction,
     val level: AlertLevel,
     val phenomenon: Phenomenon,
@@ -80,8 +81,13 @@ data class AlertDetection(
     val notifiedAt: Instant?,
     /** Between the source and the app. Null when the app did not look at this place before, because then it says nothing. */
     val delay: Duration?,
-    /** What is known about it now. Null when it is over since some days, or when nobody has a place there any more. */
+    /**
+     * What its page shows. Null when there is no page: nobody has a place there any more, or a later alert of the same kind in the same
+     * area has taken it.
+     */
     val alert: Alert? = null,
+    /** A source has said that it is over. */
+    val isOver: Boolean = action == AlertAction.Over,
     /** Those of the user that it concerns. Empty when that is not known any more. */
     val places: List<Place> = emptyList(),
 )
@@ -91,7 +97,7 @@ data class AlertDiagnostics(
     val lastSuccess: Instant? = null,
     /** The newest ones, the newest first. */
     val checks: List<CheckRecord> = emptyList(),
-    /** The newest ones, the newest first. */
+    /** The newest alerts, the newest first. */
     val detections: List<AlertDetection> = emptyList(),
     /**
      * How long the phone has waited before each check in the background, during [INTERVALS_OF]. It starts with the check before,

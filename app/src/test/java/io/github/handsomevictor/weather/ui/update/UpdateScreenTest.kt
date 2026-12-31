@@ -100,16 +100,16 @@ class UpdateScreenTest {
         check(UpdateStep.Offer, "Size of the download: 12 MB", "Download and install" to "install")
         check(UpdateStep.Loading(4_100_000, 12_300_000), "4.1 MB of 12 MB", "Cancel" to "cancel")
         check(UpdateStep.Verifying, "Checking the file…", "Cancel" to "cancel")
-        val interrupted = "The connection broke. The part that is already there is kept."
+        val interrupted = "The connection broke. What is already there is kept."
         check(UpdateStep.LoadingFailed(UpdateProblem.Interrupted), interrupted, "Continue" to "install")
-        val wrongApp = "The downloaded file is not version 0.10.0 of this app. It was deleted."
+        val wrongApp = "The file is not version 0.10.0 of this app. It was deleted."
         check(UpdateStep.LoadingFailed(UpdateProblem.WrongApp), wrongApp, "Try again" to "install")
-        val permission = "Android must allow this app to install its own updates. Open the setting, allow it there and come back."
+        val permission = "Open the setting, allow this app to install updates, and come back."
         check(UpdateStep.Permission, permission, "Open the setting" to "setting")
         check(UpdateStep.Ready, "Downloaded and checked.", "Install" to "install")
-        val installing = "Android asks you now, and then installs the update. It closes this app for that. Open the app again afterwards."
+        val installing = "Android asks you, and then installs the update. The app closes. Open it again afterwards."
         check(UpdateStep.Installing, installing, "Cancel" to "cancel")
-        val refused = "Android refused the update, because it could not verify the developer of this app."
+        val refused = "Android could not verify the developer, so it refused the update."
         check(UpdateStep.InstallingFailed(InstallProblem.DeveloperRefused, page), refused, "Try again" to "install", "What Android says" to "page")
         check(UpdateStep.InstallingFailed(InstallProblem.NoSpace), "There is not enough free space on the phone.", "Try again" to "install")
     }
@@ -126,7 +126,7 @@ class UpdateScreenTest {
         state = checked
         compose.onNodeWithText("This is the newest version.").assertExists()
         state = checked.copy(problem = UpdateProblem.Paused)
-        compose.onNodeWithText("GitHub got too many requests from your network. Please try again later.").assertExists()
+        compose.onNodeWithText("Too many requests from your network. Please try again later.").assertExists()
         // The same status means something else for the list and for the file.
         state = checked.copy(problem = UpdateProblem.NotFound)
         compose.onNodeWithText("The releases of this app were not found on GitHub.").assertExists()

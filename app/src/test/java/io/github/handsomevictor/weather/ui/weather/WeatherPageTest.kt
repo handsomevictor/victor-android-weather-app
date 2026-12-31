@@ -59,7 +59,7 @@ class WeatherPageTest {
         assertEquals("体感 4° · 比昨天低 1°", page.comparison)
         assertEquals("8 km/h 西南", page.metric(R.string.metric_wind))
         assertEquals(listOf("今天", "12月24日", "12月25日"), page.days!!.days.take(3).map { it.name })
-        assertEquals("16 天预报 · 第 8 天以后只是趋势", page.days.title)
+        assertEquals("16 天预报", page.days.title)
         assertEquals("未来 8 小时不会下雨", page.hours!!.rain!!.text)
         val paris = ZoneId.of("Europe/Paris")
         assertEquals("昨天 22:17", clockTime(now - Duration.ofHours(10), paris, now.atZone(paris), resources))

@@ -61,6 +61,7 @@
     <color name="dark_globe_land">#26344B</color>
     <color name="dark_globe_line">#F2F5FA</color>
     <color name="dark_globe_halo">#0A0F1A</color>
+    <color name="dark_globe_city">#D3D9E3</color>
     <array name="dark_globe_temperature">
         <item>#001243</item>
         <item>#012169</item>
@@ -85,6 +86,7 @@
     <color name="light_globe_land">#FBFCFE</color>
     <color name="light_globe_line">#111827</color>
     <color name="light_globe_halo">#FFFFFF</color>
+    <color name="light_globe_city">#5B6472</color>
     <array name="light_globe_temperature">
         <item>#315FCF</item>
         <item>#4B78DB</item>
@@ -158,7 +160,14 @@
     <color name="sky_icon_bolt">#FFD04A</color>
 
     <!-- Lighter than the page background, so the icon stands out on a dark wallpaper. -->
-    <color name="launcher_background">#1A2A45</color>
+    <color name="launcher_sky_top">#1E6FD9</color>
+    <color name="launcher_sky_bottom">#6DB9F7</color>
+    <color name="launcher_glow">#8CFFE9A8</color>
+    <color name="launcher_glow_end">#00FFE9A8</color>
+    <color name="launcher_sun_light">#FFE27A</color>
+    <color name="launcher_sun">#FFAE1F</color>
+    <color name="launcher_cloud_shade">#D5E5F8</color>
+    <color name="launcher_rain">#E3F1FF</color>
 
     <!-- Follow the system theme, for everything Android draws without our code. -->
     <color name="background">@color/light_background</color>

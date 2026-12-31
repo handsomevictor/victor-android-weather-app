@@ -1,5 +1,6 @@
 package io.github.handsomevictor.weather.ui.globe
 
+import android.app.ActivityManager
 import android.content.Context
 import android.net.ConnectivityManager
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
@@ -7,9 +8,11 @@ import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import io.github.handsomevictor.weather.core.GridPoint
 import io.github.handsomevictor.weather.core.TemperatureUnit
+import io.github.handsomevictor.weather.data.local.Cities
 import io.github.handsomevictor.weather.data.local.GlobeSettings
 import io.github.handsomevictor.weather.data.local.Settings
 import io.github.handsomevictor.weather.data.remote.HttpStatusException
+import io.github.handsomevictor.weather.data.remote.ecmwf.greyPng
 import io.github.handsomevictor.weather.data.remote.globe.FoundForecast
 import io.github.handsomevictor.weather.data.remote.globe.GlobeSource
 import io.github.handsomevictor.weather.data.remote.globe.PublishedGlobe
@@ -22,6 +25,7 @@ import io.github.handsomevictor.weather.data.repo.PlaceRepository
 import io.github.handsomevictor.weather.data.repo.RepositoryTestBase
 import io.github.handsomevictor.weather.domain.globe.GeoPoint
 import io.github.handsomevictor.weather.domain.globe.GlobeFrame
+import io.github.handsomevictor.weather.domain.globe.GlobeLayer
 import io.github.handsomevictor.weather.fixture
 import io.github.handsomevictor.weather.location.PlaceName
 import io.github.handsomevictor.weather.testJson
@@ -41,6 +45,7 @@ import mockwebserver3.MockResponse
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -52,6 +57,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.time.Duration
 import java.time.Instant
+import java.util.Collections
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.TimeUnit
@@ -84,7 +90,7 @@ class GlobeViewModelTest : RepositoryTestBase() {
         val globe = GlobeRepository(database.globeManifest(), { listOfNotNull(better, PublishedGlobe(http, { server.url("/globe/") }, testJson, Dispatchers.Default)) }, files, globeSettings, testJson, clock, Dispatchers.Default)
         name = PlaceName("Tokyo", "Tokyo", "Japan", "JP")
         model = GlobeViewModel(
-            context, globe, weather, forecasts, clock, places, newRefresher(context), globeSettings, settings, scope,
+            context, globe, weather, forecasts, clock, places, newRefresher(context), globeSettings, settings, Cities { context.assets.open("cities.tsv") }, scope,
         )
     }
 
@@ -102,7 +108,7 @@ class GlobeViewModelTest : RepositoryTestBase() {
 
     @Test
     fun `one tap is one request`() = test {
-        model.choose(tokyo, saved = null)
+        model.choose(GlobeTarget(tokyo))
         val point = model.point.until { it?.weather != null && it.name is PointName.Known }!!
         assertEquals(PointName.Known("Tokyo", "Japan"), point.name)
         assertNull(point.problem)
@@ -111,7 +117,7 @@ class GlobeViewModelTest : RepositoryTestBase() {
         settings.setTemperatureUnit(TemperatureUnit.Fahrenheit)
         model.point.until { it?.weather != null && it.weather.temperature != temperature }
         // It is known for an hour.
-        model.choose(tokyo, saved = null)
+        model.choose(GlobeTarget(tokyo))
         model.point.until { it?.weather != null }
         assertEquals(emptyList<String>(), requests())
         model.close()
@@ -119,7 +125,7 @@ class GlobeViewModelTest : RepositoryTestBase() {
     }
 
     private suspend fun choose(place: GeoPoint) {
-        model.choose(place, saved = null)
+        model.choose(GlobeTarget(place))
         model.point.until { it?.weather != null && it.name != PointName.Searching }
     }
 
@@ -141,7 +147,7 @@ class GlobeViewModelTest : RepositoryTestBase() {
         assertEquals("its weather is there already", emptyList<String>(), requests())
         // It is on the globe, and nobody can add it again.
         assertEquals("东京", model.state.until { it?.places?.size == 1 }!!.places.single().name)
-        model.choose(GeoPoint(tokyo.latitude + 0.002, tokyo.longitude), saved = null)
+        model.choose(GlobeTarget(GeoPoint(tokyo.latitude + 0.002, tokyo.longitude)))
         model.point.until { it?.saving == Saving.Saved }
         // Unless it is deleted.
         places.remove(place.id)
@@ -162,11 +168,32 @@ class GlobeViewModelTest : RepositoryTestBase() {
         places.add(FoundPlace("Paris", null, null, "FR", "Europe/Paris", position, geonamesId = 2_988_507, language = "en"))
         val paris = model.state.until { it?.places?.size == 1 }!!.places.single()
         model.onLanguage(Locale.ENGLISH)
-        model.choose(paris.point, paris)
+        model.choose(GlobeTarget(paris.point, saved = paris))
         model.point.until { it?.name == PointName.Known("Paris", null) }
         language = Locale.CHINESE
         model.onLanguage(Locale.CHINESE)
         model.point.until { it?.name == PointName.Known("巴黎", null) }
+    }
+
+    /** The phone calls the middle of Cairo "Al Qebleyah". */
+    @Test
+    fun `a city of the globe has the name that is written there, also when it is saved`() = test {
+        name = PlaceName("Al Qebleyah", "Cairo Governorate", "Egypt", "EG")
+        model.onLanguage(Locale.ENGLISH)
+        val cairo = model.cities.until { it.isNotEmpty() }.first { it.city.english == "Cairo" }
+        model.choose(GlobeTarget(cairo.point, city = cairo))
+        model.point.until { it?.weather != null && it.name == PointName.Known("Cairo", "Egypt") }
+        model.onLanguage(Locale.CHINESE)
+        model.point.until { it?.name == PointName.Known("开罗", "埃及") }
+        language = Locale.CHINESE
+        model.add()
+        model.point.until { it?.saving == Saving.Saved }
+        val saved = places.all.until { it.isNotEmpty() }.single()
+        assertEquals(listOf("开罗", "EG"), listOf(saved.name, saved.countryCode))
+        // Its number at GeoNames, so that it also has a name in the other language.
+        language = Locale.ENGLISH
+        places.translateNames()
+        assertEquals("Cairo", places.all.first().single().name)
     }
 
     /** Without a connection, the page must not wait for an attempt that cannot succeed. */
@@ -226,7 +253,7 @@ class GlobeViewModelTest : RepositoryTestBase() {
     @Test
     fun `when the weather of a point cannot be loaded, the sheet says so and tries again`() = test {
         val answer = answers.remove("/v1/forecast")!!
-        model.choose(tokyo, saved = null)
+        model.choose(GlobeTarget(tokyo))
         val point = model.point.until { it?.problem != null }!!
         assertEquals(FailureReason.SourceError, point.problem)
         assertNull(point.weather)
@@ -246,8 +273,86 @@ class GlobeViewModelTest : RepositoryTestBase() {
     }
 
     @Test
-    fun `the lines come from the app, and the borders only when the user wants them`() = test {
-        assertNull(model.lines.until { it != null }!!.borders)
+    fun `the lines come from the app, and the borders until the user does not want them`() = test {
+        assertNotNull(model.lines.until { it != null }!!.borders)
+        globeSettings.setShowsBorders(false)
+        assertNull(model.lines.until { it != null && it.borders == null }!!.borders)
+    }
+
+    /** ECMWF with one grey picture for all times, and which files it was asked for. */
+    private inner class Pictures : GlobeSource {
+        val asked: MutableList<String> = Collections.synchronizedList(mutableListOf())
+        override suspend fun newest(known: Instant?, now: Instant) =
+            fixture("globe/manifest.json").let { FoundForecast(parseGlobeManifest(testJson, it), it) }.takeIf { known == null }
+        override suspend fun picture(frame: GlobeFrame): ByteArray {
+            asked += frame.file
+            return if (frame.file.startsWith("detailed_")) greyPng(ByteArray(3600 * 1800) { 99 }, 3600, 1800) else greyPng(ByteArray(1440 * 720) { 120 }, 1440, 720)
+        }
+        override fun detailed(frame: GlobeFrame) = listOf(frame.copy(file = "detailed_${frame.file}"))
+        fun detailed() = synchronized(asked) { asked.filter { it.startsWith("detailed_") } }
+    }
+
+    @Test
+    fun `a globe that is zoomed in gets more detail for the picture on the screen, and only for that one`() = test {
+        val source = Pictures().also { better = it }
+        val pictures = scope.launch { model.pictures.collect {} }
+        model.refresh()
+        val file = "t2m_2026122300_012.png"
+        model.pictures.until { file in it.opened }
+        delay(500)
+        assertEquals("not for the whole globe", emptyList<String>(), source.detailed())
+
+        val close = GlobeLook(GlobeLayer.Temperature, time = null, isClose = true)
+        model.onLook(close)
+        val detailed = model.pictures.until { it.detailed != null }.detailed!!
+        assertEquals(file, detailed.file)
+        assertEquals(99 / 255.0, detailed.picture.shareAt(tokyo), 0.001)
+        assertEquals(listOf("detailed_$file"), source.detailed())
+
+        // While the time runs, no picture is on the screen for long.
+        val next = Instant.parse("2026-12-23T18:00:00Z")
+        model.onLook(close.copy(time = next, isPlaying = true))
+        delay(700)
+        assertEquals(1, source.detailed().size)
+        model.onLook(close.copy(time = next))
+        model.pictures.until { it.detailed?.file == "t2m_2026122300_018.png" }
+        // It is on the phone already.
+        model.onLook(close)
+        model.pictures.until { it.detailed?.file == file }
+        assertEquals(2, source.detailed().size)
+        pictures.cancel()
+    }
+
+    @Test
+    fun `without automatic updates, more detail is not loaded either`() = test {
+        val source = Pictures().also { better = it }
+        globeSettings.setUpdatesItself(false)
+        val pictures = scope.launch { model.pictures.collect {} }
+        model.onLook(GlobeLook(GlobeLayer.Temperature, time = null, isClose = true))
+        delay(700)
+        assertEquals(emptyList<String>(), source.asked.toList())
+        // The user has asked for this forecast.
+        model.retry()
+        model.pictures.until { it.detailed != null }
+        pictures.cancel()
+    }
+
+    @Test
+    fun `a phone with very little memory does not get more detail`() = test {
+        shadowOf(context.getSystemService(ActivityManager::class.java)).setIsLowRamDevice(true)
+        val source = Pictures().also { better = it }
+        val pictures = scope.launch { model.pictures.collect {} }
+        model.refresh()
+        model.onLook(GlobeLook(GlobeLayer.Temperature, time = null, isClose = true))
+        model.pictures.until { "t2m_2026122300_012.png" in it.opened }
+        delay(700)
+        assertEquals(emptyList<String>(), source.detailed())
+        pictures.cancel()
+    }
+
+    @Test
+    fun `the cities of the world are there`() = test {
+        assertTrue(model.cities.until { it.isNotEmpty() }.size > 500)
     }
 
     /** The list came from ECMWF, and then its pictures did not. GitHub has only the forecast before that one. */

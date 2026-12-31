@@ -60,10 +60,10 @@ class GlobeTextsTest {
     fun `the source says how often there are new pictures, and when this forecast begins on the clock of the phone`() {
         val (english, chinese) = texts("en-GB") to texts("zh-CN")
         assertEquals("Data: ECMWF (CC BY 4.0) · 4 updates a day", english.source)
-        assertEquals("数据：ECMWF 天气预报（CC BY 4.0）· 每天更新 4 次", chinese.source)
+        assertEquals("数据：ECMWF（CC BY 4.0）· 每天更新 4 次", chinese.source)
         // Always with the date, because it can be an old one.
-        assertEquals("This forecast: 23 Dec 13:00", english.run(forecast))
-        assertEquals("这次的预报：12月23日 13:00", chinese.run(forecast))
+        assertEquals("Forecast of 23 Dec 13:00 · zoom with two fingers", english.run(forecast))
+        assertEquals("预报：12月23日 13:00 · 双指放大", chinese.run(forecast))
     }
 
     /** The app has English and Chinese texts. A French day in an English sentence would look like a mistake. */

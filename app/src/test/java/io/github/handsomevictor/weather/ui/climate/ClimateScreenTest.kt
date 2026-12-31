@@ -80,7 +80,8 @@ class ClimateScreenTest {
 
     private val app get() = ApplicationProvider.getApplicationContext<WeatherApp>()
     private var state by mutableStateOf(loaded("Paris"))
-    private var view by mutableStateOf(ClimateView())
+    /** Most of the tests are about a month. */
+    private var view by mutableStateOf(ClimateView(isYear = false))
     private val actions = ClimateActions(
         onMonth = { view = ClimateView(it, cameFromYear = view.isYear) },
         onYear = { view = ClimateView(view.month, isYear = true) },
@@ -369,14 +370,14 @@ class ClimateScreenTest {
         scrollBy(400f)
         leave()
         assertEquals(400f, scrolled(), 1f)
-        leave { view = ClimateView(visit = 1) }
+        leave { view = ClimateView(isYear = false, visit = 1) }
         assertEquals(0f, scrolled())
         compose.onNodeWithText("Trip Climate").assertIsDisplayed()
         scrollBy(300f)
         leave()
         assertEquals(300f, scrolled(), 1f)
         // Also when the page is on the screen.
-        view = ClimateView(visit = 2)
+        view = ClimateView(isYear = false, visit = 2)
         compose.waitForIdle()
         assertEquals(0f, scrolled())
         // The months know where they have to stop.
@@ -437,7 +438,7 @@ class ClimateScreenTest {
             view = ClimateView(isYear = isYear)
             compose.waitForIdle()
             scrollBy(10_000f)
-            val note = compose.onNodeWithText("These are climate statistics, not a forecast.", substring = true).fetchSemanticsNode()
+            val note = compose.onNodeWithText("Climate statistics, not a forecast.", substring = true).fetchSemanticsNode()
             val height = compose.onRoot().fetchSemanticsNode().size.height
             assertTrue("nothing comes after it", note.boundsInRoot.bottom > height - 40 || scrolled() == 0f)
             assertTrue("it is on the screen", note.boundsInRoot.bottom <= height)

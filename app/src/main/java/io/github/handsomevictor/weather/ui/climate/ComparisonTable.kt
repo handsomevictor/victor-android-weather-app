@@ -85,7 +85,7 @@ private fun SingleValue(row: TableRow) {
 @Composable
 private fun Columns(row: TableRow) {
     Column(Modifier.clearAndSetSemantics { contentDescription = row.description }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(row.label, color = AppTheme.colors.textSecondary, style = MaterialTheme.typography.sectionTitle)
+        Text(row.label, color = AppTheme.colors.textPrimary, style = MaterialTheme.typography.sectionTitle)
         Row(horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP)) {
             for (value in row.values) Value(value, Modifier.weight(1f).alignByBaseline())
         }
@@ -95,7 +95,7 @@ private fun Columns(row: TableRow) {
 @Composable
 private fun Lines(places: List<PlaceKey>, row: TableRow) {
     Column(Modifier.clearAndSetSemantics { contentDescription = row.description }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(row.label, color = AppTheme.colors.textSecondary, style = MaterialTheme.typography.sectionTitle)
+        Text(row.label, color = AppTheme.colors.textPrimary, style = MaterialTheme.typography.sectionTitle)
         places.zip(row.values) { place, value ->
             PlaceName(place)
             Value(value, Modifier.padding(start = (MARK_WIDTH + 8).dp))

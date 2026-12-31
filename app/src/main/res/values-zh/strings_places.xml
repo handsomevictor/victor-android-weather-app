@@ -6,9 +6,9 @@
     <string name="search_hint">城市或村镇</string>
     <string name="search_clear">清空文字</string>
     <string name="search_too_short">请至少输入两个字。</string>
-    <string name="search_nothing">没有找到叫这个名字的地点。请检查拼写，或者换一种语言的名字。</string>
-    <string name="search_offline">没有网络。现在只能找到大城市。</string>
-    <string name="search_failed">地点搜索服务没有回应。现在只能找到大城市。</string>
+    <string name="search_nothing">没有找到。请检查拼写，或者换一种语言。</string>
+    <string name="search_offline">没有网络，只能找到大城市。</string>
+    <string name="search_failed">搜索服务没有回应，只能找到大城市。</string>
     <string name="search_chosen">已添加</string>
     <string name="places_too_many">最多保存 %1$d 个地点。请先删除一个。</string>
     <string name="places_deleted">已删除 %1$s</string>

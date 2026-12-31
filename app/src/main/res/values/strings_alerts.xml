@@ -75,7 +75,7 @@
     <!-- Page of one alert -->
     <string name="alert_page_title">Alert</string>
     <string name="alert_over">This alert has been over since %1$s.</string>
-    <string name="alert_gone">This alert is over. The app keeps its text only for some days.</string>
+    <string name="alert_gone">This alert is over. It is only kept for 90 days.</string>
     <string name="alert_when">When</string>
     <string name="alert_when_text">In the local time of %1$s</string>
     <string name="alert_official_text">Official text</string>
@@ -84,24 +84,27 @@
     <string name="alert_area_text">Area</string>
     <string name="alert_source">Source</string>
     <string name="alert_published">Published %1$s</string>
-    <string name="alert_best_effort_text">Best effort: this alert came through the public server of KDE. It can arrive late or not at all.</string>
+    <string name="alert_best_effort_text">Best effort: from the public server of KDE. It can arrive late or not at all.</string>
     <string name="alert_open_source">Open the official page</string>
     <string name="alert_test_text">You have sent this test yourself. There is no danger.</string>
 
     <!-- Settings of the alerts -->
     <string name="alerts_title">Alerts</string>
-    <string name="alerts_row_text">Notifications when dangerous weather is announced for one of your places</string>
+    <string name="alerts_row_text">Notifications for dangerous weather</string>
+    <string name="alerts_history">Past alerts</string>
+    <string name="alerts_history_text">The last %1$d</string>
+    <string name="alerts_history_empty">No alert so far</string>
     <string name="alerts_official">Official alerts</string>
     <string name="alerts_switch">Notifications for alerts</string>
-    <string name="alerts_switch_text">When an official alert begins or gets worse at one of your places. The app sends nothing else.</string>
+    <string name="alerts_switch_text">When an official alert begins or gets worse. Nothing else is sent.</string>
     <string name="alerts_permission_title">Allow notifications?</string>
-    <string name="alerts_permission_text">The app sends a notification when an official alert begins or gets worse at one of your places, and never for anything else. Android asks you now.</string>
+    <string name="alerts_permission_text">The app sends a notification when an official alert begins or gets worse, and for nothing else. Android asks you now.</string>
     <string name="alerts_permission_continue">Continue</string>
     <string name="alerts_permission_later">Not now</string>
     <string name="alerts_permission_missing">Notifications are not allowed</string>
     <string name="alerts_permission_missing_text">Until then, alerts only show in the app.</string>
     <string name="alerts_channel_off">%1$s are switched off</string>
-    <string name="alerts_channel_off_text">In the settings of the phone. They only show in the app.</string>
+    <string name="alerts_channel_off_text">Switched off in the settings of the phone. They only show in the app.</string>
     <string name="alerts_channel_open">Open</string>
     <string name="alerts_places">Places</string>
     <string name="alerts_places_empty">Add a place first.</string>
@@ -119,21 +122,21 @@
         <item quantity="one">%1$d minute</item>
         <item quantity="other">%1$d minutes</item>
     </plurals>
-    <string name="alerts_interval_text">Every 15 minutes while an orange or red alert is in force. Also shortly after the times at which Météo-France publishes.</string>
+    <string name="alerts_interval_text">Every 15 minutes while an orange or red alert is in force. Also after the times at which Météo-France publishes.</string>
     <string name="alerts_reliable">So that alerts arrive in time</string>
     <string name="alerts_battery">Check without limits</string>
-    <string name="alerts_battery_text">Otherwise Android delays the checks while the phone sleeps, sometimes for hours. One check is a very short request.</string>
+    <string name="alerts_battery_text">Otherwise the checks can be hours late while the phone sleeps. Each one is only a short request.</string>
     <string name="alerts_allow">Allow</string>
     <string name="alerts_allowed">Allowed</string>
     <string name="alerts_diagnostics">Diagnostics</string>
-    <string name="alerts_diagnostics_text">When the app has checked, and how late the alerts came</string>
+    <string name="alerts_diagnostics_text">When the app has checked, and whether it worked</string>
 
     <!-- Diagnostics -->
     <string name="diagnostics_title">Alert diagnostics</string>
     <string name="diagnostics_off">Alerts are switched off. The app does not check in the background.</string>
     <string name="diagnostics_attention">Attention</string>
     <string name="diagnostics_late">No successful check in the last 3 hours</string>
-    <string name="diagnostics_late_text">There was no network, or the phone stops the app to save battery. Alerts can come too late.</string>
+    <string name="diagnostics_late_text">There was no network, or the phone stops the app to save battery. Alerts can come late.</string>
     <string name="diagnostics_battery">Battery settings</string>
     <string name="diagnostics_now">State</string>
     <string name="diagnostics_last_success">Last successful check</string>
@@ -152,12 +155,10 @@
     <string name="provider_api">Météo-France, API with your key</string>
     <string name="provider_kde">Public alert server of KDE</string>
     <string name="diagnostics_test">Test</string>
-    <string name="diagnostics_test_text">Sends an alert for your first place, the same way as a real one. It ends by itself after 10 minutes.</string>
+    <string name="diagnostics_test_text">Sends a test alert for your first place. It ends by itself after 10 minutes.</string>
     <string name="diagnostics_test_button">Send a test alert</string>
     <string name="diagnostics_test_blocked">Notifications are not allowed, so the test cannot show one.</string>
     <string name="diagnostics_test_no_place">Add a place first. The test needs one.</string>
-    <string name="diagnostics_detections">Last alerts</string>
-    <string name="diagnostics_detections_empty">No alert so far</string>
     <string name="diagnostics_detection_title">%1$s · %2$s</string>
     <string name="diagnostics_area_more">%1$s and %2$d more</string>
     <string name="diagnostics_detection_times">Published %1$s, seen %2$s, notified %3$s</string>
@@ -197,7 +198,7 @@
     <string name="key_title">Météo-France key</string>
     <string name="key_row_text">Optional. Adds measurements of weather stations in France.</string>
     <string name="key_optional">Optional</string>
-    <string name="key_optional_text">The app works completely without a key, also the official alerts for France. With a key, the current temperature and wind in France come from the nearest weather station, and the alerts get one more source.</string>
+    <string name="key_optional_text">The app works completely without a key. With one, the current temperature and wind in France come from the nearest weather station, and the alerts get one more source.</string>
     <string name="key_yours">Your key</string>
     <string name="key_saved">A key is saved</string>
     <string name="key_saved_until">A key is saved, valid until %1$s</string>
@@ -224,7 +225,7 @@
     <string name="key_test">Test</string>
     <string name="key_delete">Delete</string>
     <string name="key_delete_title">Delete the key?</string>
-    <string name="key_delete_text">The app then goes on without it. The portal shows a key only once, so you may have to generate a new one later.</string>
+    <string name="key_delete_text">The app goes on without it. The portal shows a key only once, so you may need a new one later.</string>
     <string name="key_keep">Keep</string>
     <string name="key_how">How to get one</string>
     <string name="key_step_1">1. Create a free account on the portal of Météo-France.</string>

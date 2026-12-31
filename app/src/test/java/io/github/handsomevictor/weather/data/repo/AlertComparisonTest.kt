@@ -404,14 +404,17 @@ class AlertComparisonTest {
     }
 
     @Test
-    fun `alerts are forgotten a week after their end, once nothing is owed`() {
+    fun `alerts are forgotten 90 days after their end, once nothing is owed`() {
         val app = SmallApp(brest)
         app.learn(app.bulletin(Triple("29", "1", Orange)))
         app.post()
         app.now += hours(24)
         app.learn()
         assertTrue(app.learn().matches.isNotEmpty())
-        app.now += hours(24 * 8)
+        app.now += hours(24 * 89)
+        app.learn()
+        assertEquals(1, app.known.size)
+        app.now += hours(24 * 2)
         app.learn()
         assertEquals(listOf(AlertAction.Over), app.pending.map { it.action })
         app.post()

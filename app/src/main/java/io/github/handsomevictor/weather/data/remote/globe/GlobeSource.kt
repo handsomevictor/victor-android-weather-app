@@ -26,6 +26,12 @@ interface GlobeSource {
 
     /** A PNG file. An HttpStatusException with 404 means that this source does not have it, or not any more. */
     suspend fun picture(frame: GlobeFrame): ByteArray
+
+    /**
+     * The same picture with more detail, for a globe that is zoomed in. The best one first, and what to take when it is not there yet. [picture]
+     * gets them, too. Empty when this source has none.
+     */
+    fun detailed(frame: GlobeFrame): List<GlobeFrame> = emptyList()
 }
 
 /**

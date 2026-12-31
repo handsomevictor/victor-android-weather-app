@@ -1,5 +1,6 @@
 package io.github.handsomevictor.weather.ui.globe
 
+import android.app.ActivityManager
 import android.content.Context
 import android.graphics.ImageDecoder
 import androidx.lifecycle.ViewModel
@@ -13,6 +14,8 @@ import io.github.handsomevictor.weather.core.inAppLanguage
 import io.github.handsomevictor.weather.core.minutes
 import io.github.handsomevictor.weather.core.reconnections
 import io.github.handsomevictor.weather.core.textLanguage
+import io.github.handsomevictor.weather.data.local.Cities
+import io.github.handsomevictor.weather.data.local.City
 import io.github.handsomevictor.weather.data.local.GlobeSettings
 import io.github.handsomevictor.weather.data.local.Settings
 import io.github.handsomevictor.weather.data.remote.openmeteo.ForecastDetail
@@ -24,6 +27,7 @@ import io.github.handsomevictor.weather.data.repo.GlobeRepository
 import io.github.handsomevictor.weather.data.repo.PlaceRepository
 import io.github.handsomevictor.weather.data.repo.RefreshResult
 import io.github.handsomevictor.weather.data.repo.WeatherRepository
+import io.github.handsomevictor.weather.data.repo.found
 import io.github.handsomevictor.weather.di.AppScope
 import io.github.handsomevictor.weather.domain.Place
 import io.github.handsomevictor.weather.domain.globe.GeoPoint
@@ -34,6 +38,7 @@ import io.github.handsomevictor.weather.domain.globe.GlobeLayer
 import io.github.handsomevictor.weather.location.PlaceName
 import io.github.handsomevictor.weather.ui.weather.weatherPage
 import io.github.handsomevictor.weather.work.WidgetRefresher
+import java.io.IOException
 import java.time.Clock
 import java.time.Instant
 import java.util.Locale
@@ -43,11 +48,13 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
@@ -62,9 +69,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-/** What the user looks at. [time] is null for now. */
-internal data class GlobeLook(val layer: GlobeLayer, val time: Instant?, val isPlaying: Boolean = false) {
+/** What the user looks at. [time] is null for now. @param isClose the globe is zoomed in, so that more detail can be seen. */
+internal data class GlobeLook(val layer: GlobeLayer, val time: Instant?, val isPlaying: Boolean = false, val isClose: Boolean = false) {
     fun indexIn(forecast: GlobeForecast, now: Instant) = forecast.layers.getValue(layer).indexAt(time ?: now, layer)
 }
 
@@ -79,6 +87,7 @@ internal class GlobeViewModel @Inject constructor(
     private val refresher: WidgetRefresher,
     settings: GlobeSettings,
     private val preferences: Settings,
+    private val worldCities: Cities,
     @param:AppScope private val scope: CoroutineScope,
 ) : ViewModel(), GlobeActions {
     private val look = MutableStateFlow(GlobeLook(GlobeLayer.Temperature, time = null))
@@ -124,10 +133,41 @@ internal class GlobeViewModel @Inject constructor(
                 frame?.takeIf { pictures.failed[it.file].let { reason -> reason != null && reason != FailureReason.NoConnection } }
             }.distinctUntilChanged().filterNotNull().collect(::goBack)
         }
-        combine(loader.pictures, context.connection(), mayLoad) { pictures, connection, mayLoad ->
-            pictures.copy(isOffline = connection == Connection.None, mayLoad = mayLoad)
+        val detailed = MutableStateFlow<DetailedPicture?>(null)
+        launch { loadDetails(detailed) }
+        combine(loader.pictures, detailed, context.connection(), mayLoad) { pictures, detail, connection, mayLoad ->
+            pictures.copy(detailed = detail, isOffline = connection == Connection.None, mayLoad = mayLoad)
         }.collect { send(it) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_MILLIS, replayExpirationMillis = 0), LoadedPictures())
+
+    /**
+     * Only for the picture on the screen, only when the globe is zoomed in, and only when it stays there for a moment. When there is nothing
+     * better, nothing happens. Making one needs about 80 MB for a moment, which is too much for the smallest phones.
+     */
+    private suspend fun loadDetails(detailed: MutableStateFlow<DetailedPicture?>) {
+        if (context.getSystemService(ActivityManager::class.java).isLowRamDevice) return
+        combine(demands(), look, context.connection()) { demand, look, connection ->
+            demand?.takeIf { look.isClose && !look.isPlaying }?.run {
+                forecast.layers.getValue(layer).frames[index] to (mayLoad && connection != Connection.None)
+            }
+        }.distinctUntilChanged().collectLatest { wanted ->
+            val (frame, mayLoad) = wanted ?: return@collectLatest
+            if (detailed.value?.file == frame.file) return@collectLatest
+            delay(REST_MILLIS)
+            // The usual picture is needed more, and is there sooner.
+            loader.pictures.first { frame.file in it.opened }
+            val file = globe.loadDetailed(frame, mayLoad) ?: return@collectLatest
+            try {
+                detailed.value = DetailedPicture(frame.file, withContext(Dispatchers.Default) { DetailedPicture.decode(file) })
+            } catch (_: IOException) {
+                globe.discard(file.name)
+            }
+        }
+    }
+
+    /** The larger cities of the world. Empty until they are read. */
+    val cities: StateFlow<List<GlobeCity>> = flow { emit(globeCities(worldCities.all())) }
+        .flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     /** Null until they are read, which takes a few milliseconds. */
     val lines: StateFlow<GlobeLines?> = combine(
@@ -220,8 +260,8 @@ internal class GlobeViewModel @Inject constructor(
 
     // The sheet
 
-    /** @param saved the marker that was tapped. Null for any other point. */
-    private class Tap(val point: GeoPoint, val saved: GlobePlace?) {
+    /** @param saved the marker that was tapped. @param city of the world that was tapped. Both are null for any other point. */
+    private class Tap(val point: GeoPoint, val saved: GlobePlace?, val city: City?) {
         val grid = GridPoint.of(point.latitude, point.longitude)
     }
 
@@ -240,13 +280,20 @@ internal class GlobeViewModel @Inject constructor(
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_MILLIS), null)
 
-    override fun choose(point: GeoPoint, saved: GlobePlace?) {
-        val tap = Tap(point, saved)
+    override fun choose(target: GlobeTarget) {
+        val tap = Tap(target.point, target.saved, target.city?.city)
         chosen.value = Chosen(tap, nameOf(tap))
         askForWeather()
     }
 
-    private fun nameOf(tap: Tap): Deferred<PlaceName?> = scope.async { if (tap.saved == null) places.nameOf(tap.grid) else null }
+    /** The phone often knows only the district in the middle of a city. So a city keeps the name that it has on the globe. */
+    private fun nameOf(tap: Tap): Deferred<PlaceName?> = scope.async {
+        when {
+            tap.saved != null -> null
+            tap.city != null -> tap.city.found(languages.value).run { PlaceName(name, region, country, countryCode) }
+            else -> places.nameOf(tap.grid)
+        }
+    }
 
     /** One request for one tap. The measurements of the stations nearby would be more, and the forecast knows the weather now, too. */
     override fun askForWeather() {
@@ -279,6 +326,7 @@ internal class GlobeViewModel @Inject constructor(
                 // The names of the phone are not always in the language of the app. The next line looks for a better one.
                 language = if (name?.isNearby == true) name.savedLanguage(context.textLanguage()) else "",
                 exact = tap.point,
+                geonamesId = tap.city?.geonamesId,
             )
             val result = places.add(found)
             places.translateNames()
@@ -336,5 +384,6 @@ internal class GlobeViewModel @Inject constructor(
 
     private companion object {
         const val KEEP_MILLIS = 5_000L
+        const val REST_MILLIS = 300L
     }
 }

@@ -9,6 +9,7 @@ import io.github.handsomevictor.weather.data.repo.OfficialAlertsTestBase
 import io.github.handsomevictor.weather.domain.alerts.AlertLevel
 import io.github.handsomevictor.weather.fixture
 import kotlinx.coroutines.flow.first
+import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,9 +47,9 @@ class NotifiedAtTest : OfficialAlertsTestBase() {
     private val lower = { map: String -> map.replace("color_id\":4", "color_id\":2").replace("color_id\":3", "color_id\":2") }
     private val orange = { map: String -> map.replace("color_id\":4", "color_id\":3") }
 
-    /** What the page says about the rain, the newest first, as in "New Red 14:07:30". */
-    private suspend fun lines(): List<String> = alerts.diagnostics.first().detections.filter { it.alertId == rain }.map {
-        val time = it.notifiedAt?.toString()?.substringAfter('T')?.removeSuffix("Z")
+    /** What the log says about the rain, the newest first, as in "New Red 14:07:30". */
+    private suspend fun lines(): List<String> = database.alerts().detectionsOf(rain).map {
+        val time = it.notifiedAt?.let(Instant::ofEpochSecond)?.toString()?.substringAfter('T')?.removeSuffix("Z")
         "${it.action} ${it.level} ${time ?: "-"}"
     }
 

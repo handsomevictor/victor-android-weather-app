@@ -86,7 +86,8 @@ enum class DownloadAction(val label: Int) {
 data class ClimateView(
     /** Null as long as the user has not chosen one. */
     val month: Int? = null,
-    val isYear: Boolean = false,
+    /** The whole year comes first, until the user chooses a month. */
+    val isYear: Boolean = month == null,
     /** The way back goes to the whole year. */
     val cameFromYear: Boolean = false,
     val visit: Int = 0,
@@ -111,7 +112,7 @@ class ClimateViewModel @Inject constructor(
     var chartWasShown = false
 
     private val views = MutableStateFlow(
-        ClimateView(saved[MONTH], saved[IS_YEAR] ?: false, saved[CAME_FROM_YEAR] ?: false, saved[VISIT] ?: 0),
+        ClimateView(saved[MONTH], saved[IS_YEAR] ?: true, saved[CAME_FROM_YEAR] ?: false, saved[VISIT] ?: 0),
     )
     val view: StateFlow<ClimateView> = views.asStateFlow()
 

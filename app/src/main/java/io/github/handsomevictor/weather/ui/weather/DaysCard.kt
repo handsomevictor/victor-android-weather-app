@@ -88,7 +88,7 @@ fun DaysCard(card: DaysCard, modifier: Modifier = Modifier) {
 @Composable
 private fun TrendDivider() {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.days_trend), color = AppTheme.colors.textSecondary, style = MaterialTheme.typography.sectionTitle)
+        Text(stringResource(R.string.days_trend), color = AppTheme.colors.textPrimary, style = MaterialTheme.typography.sectionTitle)
         HorizontalDivider(color = AppTheme.colors.divider)
     }
 }

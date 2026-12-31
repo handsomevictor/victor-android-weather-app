@@ -1,5 +1,6 @@
 package io.github.handsomevictor.weather.ui.globe
 
+import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.os.LocaleList
@@ -37,6 +38,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
@@ -49,6 +51,7 @@ import io.github.handsomevictor.weather.core.FontSize
 import io.github.handsomevictor.weather.core.PrecipitationUnit
 import io.github.handsomevictor.weather.core.TemperatureUnit
 import io.github.handsomevictor.weather.core.Units
+import io.github.handsomevictor.weather.data.local.Cities
 import io.github.handsomevictor.weather.data.remote.globe.parseGlobeManifest
 import io.github.handsomevictor.weather.data.remote.openmeteo.parseForecast
 import io.github.handsomevictor.weather.data.repo.FailureReason
@@ -63,6 +66,7 @@ import io.github.handsomevictor.weather.ui.assertTextsAreReadable
 import io.github.handsomevictor.weather.ui.theme.AppTheme
 import io.github.handsomevictor.weather.ui.weather.weatherPage
 import kotlin.math.roundToInt
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -134,8 +138,9 @@ class GlobeScreenTest {
         }
 
         override fun retry() = record("retry")
-        override fun choose(point: GeoPoint, saved: GlobePlace?) =
-            record("choose ${point.latitude.roundToInt()} ${point.longitude.roundToInt()} ${saved?.name}")
+        override fun choose(target: GlobeTarget) = with(target) {
+            record("choose ${point.latitude.roundToInt()} ${point.longitude.roundToInt()} ${saved?.name ?: city?.city?.english}")
+        }
         override fun askForWeather() = record("weather")
         override fun add() = record("add")
         override fun close() = record("close")
@@ -151,6 +156,7 @@ class GlobeScreenTest {
     private var isDark by mutableStateOf(true)
     private var units by mutableStateOf(Units())
     private var goBack: () -> Unit = {}
+    private var cities = emptyList<GlobeCity>()
 
     /** Another number is a new page that remembers nothing. */
     private var visit by mutableIntStateOf(0)
@@ -161,7 +167,7 @@ class GlobeScreenTest {
         val lines = mutableStateOf<GlobeLines?>(null)
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-                AppTheme(dark = isDark) { key(visit) { GlobeScreen(this.state, shown, lines, point, units, actions) } }
+                AppTheme(dark = isDark) { key(visit) { GlobeScreen(this.state, shown, lines, point, units, actions, cities) } }
             }
             goBack = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher::onBackPressed
         }
@@ -184,7 +190,7 @@ class GlobeScreenTest {
         assertText("Dec 23 13:00")
         assertLegend("Colour scale from -40° to 40°")
         assertText("Data: ECMWF (CC BY 4.0) · 4 updates a day")
-        assertText("This forecast: Dec 23 01:00")
+        assertText("Forecast of Dec 23 01:00 · zoom with two fingers")
         assertEquals("Centre: 48.9° N, 2.3° E, 7°", center())
         assertEquals(GlobeLook(GlobeLayer.Temperature, time = null), looks.single())
         units = Units(TemperatureUnit.Fahrenheit, precipitation = PrecipitationUnit.Inches)
@@ -193,11 +199,33 @@ class GlobeScreenTest {
         assertEquals("Centre: 48.9° N, 2.3° E, 44°", center())
     }
 
+    /** The ring comes at once and pushes the name away, before it is certain that there is no second tap. */
+    @Test
+    fun `a tap on any part of the name of a city opens this city`() {
+        cities = runBlocking { globeCities(Cities { ApplicationProvider.getApplicationContext<Context>().assets.open("cities.tsv") }.all()) }
+        show()
+        fun labels() = globe().fetchSemanticsNode().config[DrawnGlobeKey]()!!.labels.filter { it.key is GlobeCity }
+        val names = labels().map { it.text }
+        assertTrue("$names", names.size >= 5)
+        for (name in names) for (part in listOf(0.05f, 0.5f, 0.95f)) {
+            // The ring of the tap before has gone.
+            compose.waitUntil { labels().any { it.text == name && it.alpha == 1f } }
+            val area = labels().single { it.text == name }.area
+            calls.clear()
+            globe().performTouchInput { click(Offset(area.left + part * area.width, area.center.y)) }
+            compose.mainClock.advanceTimeBy(1_000)
+            compose.waitForIdle()
+            assertTrue("$name at $part: $calls", calls.single().startsWith("choose ") && calls.single().endsWith(" $name"))
+            visit++
+            compose.waitForIdle()
+        }
+    }
+
     @Test
     fun `when the user decides about the updates, there is a button for them`() {
         show(loaded.copy(update = GlobeUpdate.Possible))
         assertText("Automatic updates are off.")
-        assertText("This forecast: Dec 23 01:00")
+        assertText("Forecast of Dec 23 01:00 · zoom with two fingers")
         compose.onNodeWithText("Update").assertIsEnabled().performClick()
         assertEquals(listOf("retry"), calls)
         state = loaded.copy(update = GlobeUpdate.Running)
@@ -209,7 +237,7 @@ class GlobeScreenTest {
         assertText("The picture for this time was not downloaded yet.")
         assertNoText("Try again")
         state = loading.copy(update = GlobeUpdate.Possible)
-        assertText("Automatic updates are off, and no pictures were downloaded yet.")
+        assertText("Automatic updates are off, and there are no pictures yet.")
         compose.onNodeWithText("Update").assertIsEnabled()
         state = loaded
         shown.value = pictures
@@ -292,7 +320,7 @@ class GlobeScreenTest {
         compose.mainClock.advanceTimeBy(200)
         assertText(LOADING)
         assertNoText("Try again")
-        assertText("This forecast: Dec 23 01:00")
+        assertText("Forecast of Dec 23 01:00 · zoom with two fingers")
         shown.value = pictures
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(100)
@@ -421,14 +449,14 @@ class GlobeScreenTest {
     @Test
     fun `without a forecast it says why, and the globe can be used`() {
         show(loading.copy(problem = FailureReason.NoConnection), LoadedPictures())
-        assertText("No connection. Until there is one, the globe has no weather colours.")
+        assertText("No connection, so there are no weather colours yet.")
         assertText("Data: ECMWF (CC BY 4.0) · 4 updates a day")
         legend().assertDoesNotExist()
         compose.onNodeWithText("Try again").performClick()
         assertEquals(listOf("retry"), calls)
         assertEquals("Centre: 48.9° N, 2.3° E", center())
         state = loading.copy(problem = FailureReason.SourceError)
-        assertText("The weather for the globe is not available right now, so the globe has no colours.")
+        assertText("The weather is not available right now, so there are no colours.")
     }
 
     @Test
@@ -451,7 +479,7 @@ class GlobeScreenTest {
     fun `an old forecast stays, with a sentence`() {
         show(loaded.copy(problem = FailureReason.NoConnection))
         assertText("No connection. This is the last saved forecast.")
-        assertText("This forecast: Dec 23 01:00")
+        assertText("Forecast of Dec 23 01:00 · zoom with two fingers")
         compose.onNodeWithText("Try again").performClick()
         assertEquals(listOf("retry"), calls)
         state = loaded.copy(now = now + Duration.ofHours(30))
@@ -463,10 +491,14 @@ class GlobeScreenTest {
     }
 
     @Test
-    fun `the source opens the complete text`() {
+    fun `the source says more, and from there opens the complete text of ECMWF`() {
         show()
-        compose.onNodeWithText("This forecast: Dec 23 01:00").performClick()
+        compose.onNodeWithText("Forecast of Dec 23 01:00 · zoom with two fingers").performClick()
+        compose.onNodeWithText("Creative Commons Attribution 4.0", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Copyright and licence of ECMWF").performScrollTo().performClick()
         compose.onNodeWithText("Creative Commons Attribution 4.0", substring = true).assertExists()
+        compose.onAllNodesWithText("Close")[1].performClick()
+        assertText("About the data")
         compose.onNodeWithText("Close").performClick()
         assertNoText("About the data")
     }
@@ -677,7 +709,7 @@ class GlobeScreenTest {
         }
     }
 
-    /** Opens the complete text about the source of the pictures, and closes it again. */
+    /** Opens the text about the source of the pictures, and from there the one that ECMWF asks for. Closes both again. */
     private fun inAboutDialog(check: () -> Unit) {
         state = loaded
         val resources = ApplicationProvider.getApplicationContext<WeatherApp>().resources
@@ -686,11 +718,19 @@ class GlobeScreenTest {
         compose.onNode(opens).performSemanticsAction(SemanticsActions.OnClick)
         compose.onNode(isDialog()).assertExists()
         // A screen reader can jump from one part to the next.
-        for (title in listOf(R.string.globe_about_from, R.string.globe_about_way, R.string.globe_about_problem, R.string.globe_about_words)) {
+        for (title in listOf(R.string.globe_about_from, R.string.globe_about_way, R.string.globe_about_detail, R.string.globe_about_problem)) {
             compose.onNode(hasText(resources.getString(title)) and isHeading()).assertExists()
         }
         check()
-        compose.onNodeWithText(resources.getString(R.string.globe_close)).performSemanticsAction(SemanticsActions.OnClick)
+        val attribution = hasText("does not accept any liability", substring = true)
+        compose.onNode(attribution).assertDoesNotExist()
+        compose.onNode(hasText(resources.getString(R.string.globe_about_words)) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNode(attribution).assertExists()
+        check()
+        val close = compose.onAllNodesWithText(resources.getString(R.string.globe_close))
+        close[1].performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNode(attribution).assertDoesNotExist()
+        close[0].performSemanticsAction(SemanticsActions.OnClick)
         compose.onNode(isDialog()).assertDoesNotExist()
     }
 

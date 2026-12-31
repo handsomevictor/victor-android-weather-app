@@ -6,7 +6,7 @@
     <string name="updates_installed">Installed version: %1$s</string>
 
     <string name="updates_automatic">Check automatically</string>
-    <string name="updates_automatic_text">Once a day at most, and only with a connection. A new version is only installed when you want it.</string>
+    <string name="updates_automatic_text">Once a day at most. You are always asked before anything is installed.</string>
     <string name="updates_check">Check now</string>
     <string name="updates_checking">Checking…</string>
     <string name="updates_never_checked">Not checked yet.</string>
@@ -25,29 +25,29 @@
     <string name="updates_verifying">Checking the file…</string>
     <string name="updates_ready">Downloaded and checked.</string>
     <string name="updates_install_ready">Install</string>
-    <string name="updates_permission">Android must allow this app to install its own updates. Open the setting, allow it there and come back.</string>
+    <string name="updates_permission">Open the setting, allow this app to install updates, and come back.</string>
     <string name="updates_open_setting">Open the setting</string>
-    <string name="updates_installing">Android asks you now, and then installs the update. It closes this app for that. Open the app again afterwards.</string>
+    <string name="updates_installing">Android asks you, and then installs the update. The app closes. Open it again afterwards.</string>
     <string name="updates_continue">Continue</string>
     <string name="updates_explanation">What Android says</string>
     <string name="tab_news">New version available</string>
 
     <string name="updates_no_connection">There is no internet connection.</string>
     <string name="updates_unreachable">GitHub could not be reached. Please try again later.</string>
-    <string name="updates_interrupted">The connection broke. The part that is already there is kept.</string>
-    <string name="updates_paused">GitHub got too many requests from your network. Please try again later.</string>
+    <string name="updates_interrupted">The connection broke. What is already there is kept.</string>
+    <string name="updates_paused">Too many requests from your network. Please try again later.</string>
     <string name="updates_list_not_found">The releases of this app were not found on GitHub.</string>
     <string name="updates_file_not_found">The file of this version was not found on GitHub. Check for updates again.</string>
     <string name="updates_source_error">GitHub has a problem right now. Please try again later.</string>
     <string name="updates_unreadable">The answer of GitHub could not be read.</string>
     <string name="updates_no_space">There is not enough free space on the phone.</string>
-    <string name="updates_wrong_checksum">The downloaded file is damaged, or somebody has changed it. It was deleted.</string>
-    <string name="updates_wrong_app">The downloaded file is not version %1$s of this app. It was deleted.</string>
-    <string name="updates_wrong_signature">The downloaded file is not signed by the developer of this app. It was deleted.</string>
+    <string name="updates_wrong_checksum">The file is damaged or was changed. It was deleted.</string>
+    <string name="updates_wrong_app">The file is not version %1$s of this app. It was deleted.</string>
+    <string name="updates_wrong_signature">The file is not signed by the developer of this app. It was deleted.</string>
 
     <string name="updates_blocked">This phone does not allow the installation.</string>
     <string name="updates_incompatible">The new version does not run on this phone.</string>
-    <string name="updates_developer_not_checked">Android could not find out who the developer of this app is. Try again when you have a connection.</string>
-    <string name="updates_developer_refused">Android refused the update, because it could not verify the developer of this app.</string>
+    <string name="updates_developer_not_checked">Android could not find out who the developer is. Try again when you have a connection.</string>
+    <string name="updates_developer_refused">Android could not verify the developer, so it refused the update.</string>
     <string name="updates_not_installed">Android could not install the update.</string>
 </resources>

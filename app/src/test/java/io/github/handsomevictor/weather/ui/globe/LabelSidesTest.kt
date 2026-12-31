@@ -21,8 +21,8 @@ import org.junit.jupiter.api.Test
 
 /** On which side of its dot the label of a place is. A label is 30 x 16 pixels, and its text is far away from everything by 4 of them. */
 class LabelSidesTest {
-    private fun spot(key: Any, x: Float, y: Float, hasLabel: Boolean = true) = Offset(x, y).let {
-        LabelSpot(key, it, Rect(it, radius = 5f), Size(30f, 16f).takeIf { hasLabel }, distance = 9f)
+    private fun spot(key: Any, x: Float, y: Float, hasLabel: Boolean = true, avoids: List<Rect> = emptyList()) = Offset(x, y).let {
+        LabelSpot(key, it, Rect(it, radius = 5f), Size(30f, 16f).takeIf { hasLabel }, distance = 9f, avoids)
     }
 
     private val page = Rect(0f, 0f, 400f, 600f)
@@ -79,6 +79,13 @@ class LabelSidesTest {
         assertEquals(mapOf(2 to Above), sides(spot(1, 100f, 100f, hasLabel = false), spot(2, 103f, 102f)))
     }
 
+    @Test
+    fun `a label stays away from what it has to avoid, and a dot in there has none`() {
+        val ring = listOf(Rect(Offset(100f, 82f), radius = 14f))
+        assertEquals(Below, sides(spot(1, 100f, 105f, avoids = ring))[1])
+        assertEquals(null, sides(spot(1, 100f, 98f, avoids = ring))[1])
+    }
+
     /** One step up and one step down, as a finger does that wants to hold still. */
     @Test
     fun `a label comes back to the better side only when there is more room than it needs`() {
@@ -103,11 +110,13 @@ class LabelSidesTest {
     )
 
     @Test
-    fun `nothing ever cuts a label, and no label lies on another`() = runBlocking<Unit> {
+    fun `nothing ever cuts a label, and no label lies on another or on its dot`() = runBlocking<Unit> {
         checkAll(anySpots, anyCovers) { spots, covers ->
-            val labels = sides(*spots.toTypedArray(), covers = covers).map { (key, side) -> spots[key as Int].areaAt(side) }
+            val sides = sides(*spots.toTypedArray(), covers = covers)
+            val labels = sides.map { (key, side) -> spots[key as Int].areaAt(side) }
             for ((index, label) in labels.withIndex()) {
                 assertTrue(label.left >= GAP && label.top >= GAP && label.right <= page.right - GAP && label.bottom <= page.bottom - GAP, "$label")
+                for (spot in spots) if (spot.key in sides) assertTrue(!label.overlaps(spot.mark), "$label ${spot.key}")
                 for (other in covers + labels.drop(index + 1)) assertTrue(!label.inflate(GAP - 0.01f).overlaps(other), "$label $other")
             }
         }

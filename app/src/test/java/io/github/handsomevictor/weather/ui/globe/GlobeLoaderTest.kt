@@ -193,4 +193,20 @@ class GlobeLoaderTest {
         assertNull(at(9.0))
         assertNull(at(99.0))
     }
+
+    @Test
+    fun `more detail takes the place of its own picture, and goes when the time moves on`() {
+        val pictures = forecast().layers.getValue(GlobeLayer.Temperature)
+        val (first, second, detailed) = List(3) { picture() }
+        val both = mapOf("t1" to first, "t2" to second)
+        fun shares(hours: Double, file: String, share: Float) =
+            pictures.valuesAt(run.epochSecond + hours * 3600, both, ShownDetail(DetailedPicture(file, detailed), share))!!
+                .run { listOf(beforeShare, afterShare, detailedShare).map { (it * 1000).toInt() } }
+        assertEquals(listOf(0, 0, 1000), shares(3.0, "t1", 1f))
+        assertEquals("it comes softly", listOf(750, 0, 250), shares(3.0, "t1", 0.25f))
+        assertEquals(listOf(0, 333, 666), shares(4.0, "t1", 1f))
+        assertEquals("the one after it", listOf(666, 0, 333), shares(4.0, "t2", 1f))
+        assertEquals("of another time", listOf(1000, 0, 0), shares(3.0, "t7", 1f))
+        assertEquals(0, shares(6.0, "t1", 1f).last())
+    }
 }

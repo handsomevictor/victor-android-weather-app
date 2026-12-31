@@ -12,8 +12,10 @@ import kotlin.random.Random
  * @param step between two numbers is this power of 2.
  * @param value of a point, by its row from the North Pole and its column from 180 degrees west.
  */
-internal fun sampleGrib(run: Instant, reference: Float, step: Int, bits: Int, value: (row: Int, column: Int) -> Int): ByteArray {
-    val numbers = IntArray(EcmwfGrid.POINTS) { value(it / EcmwfGrid.COLUMNS, it % EcmwfGrid.COLUMNS) }
+internal fun sampleGrib(
+    run: Instant, reference: Float, step: Int, bits: Int, grid: EcmwfGrid = EcmwfGrid.Whole, value: (row: Int, column: Int) -> Int,
+): ByteArray {
+    val numbers = IntArray(grid.points) { value(it / grid.columns, it % grid.columns) }
     val data = Packer(bits, block = 32, interval = 128, Random(1)).pack(numbers)
     val sections = ByteArrayOutputStream()
     fun section(number: Int, length: Int, content: DataOutputStream.() -> Unit) {
@@ -33,8 +35,8 @@ internal fun sampleGrib(run: Instant, reference: Float, step: Int, bits: Int, va
     section(2, 17) {}
     section(3, 72) {
         write(ByteArray(25))
-        writeInt(EcmwfGrid.COLUMNS)
-        writeInt(EcmwfGrid.ROWS)
+        writeInt(grid.columns)
+        writeInt(grid.rows)
         write(ByteArray(8))
         writeInt(90_000_000)
         writeInt(180_000_000)
@@ -74,7 +76,9 @@ internal class Packer(private val bits: Int, private val block: Int, private val
     private fun write(value: Int, count: Int) = repeat(count) { out.append(if (value shr (count - 1 - it) and 1 == 1) '1' else '0') }
     private fun zeros(count: Int) = repeat(count) { out.append('0') }.also { out.append('1') }
 
-    fun pack(numbers: IntArray): ByteArray {
+    fun pack(values: IntArray): ByteArray {
+        // The last block is full, too.
+        val numbers = values.copyOf((values.size + block - 1) / block * block).also { it.fill(values.last(), values.size) }
         for (start in numbers.indices step block * interval) {
             val part = numbers.copyOfRange(start, minOf(start + block * interval, numbers.size))
             interval(part, codes(part))

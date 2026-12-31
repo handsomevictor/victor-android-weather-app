@@ -54,6 +54,9 @@ class Cities(private val open: () -> InputStream) {
         withContext(Dispatchers.Default) { entries }
     }
 
+    /** All of them, the largest one first. */
+    suspend fun all(): List<City> = withContext(Dispatchers.Default) { entries.map { it.city } }
+
     /**
      * At most [most] cities, the largest ones first. Names that begin with the text come before those where a later word does.
      *

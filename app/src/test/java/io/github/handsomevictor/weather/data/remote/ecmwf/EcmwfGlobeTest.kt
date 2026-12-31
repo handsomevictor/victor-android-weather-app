@@ -22,7 +22,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.ByteArrayInputStream
+import java.time.Duration
 import java.time.Instant
+import java.time.ZoneOffset
 import java.util.Collections
 import javax.imageio.ImageIO
 
@@ -51,6 +53,7 @@ class EcmwfGlobeTest : RepositoryTestBase() {
         val path = request.url.encodedPath
         val range = request.headers["Range"]
         asked += path.substringAfterLast('/') + (range?.let { " $it" } ?: "")
+        if ("/0p1/" in path) return detailedAnswer(path, range)
         val folder = path.removePrefix("/forecasts/").removeSuffix("/ifs/0p25/oper/" + path.substringAfterLast('/'))
         return when {
             folder !in published -> null
@@ -62,6 +65,23 @@ class EcmwfGlobeTest : RepositoryTestBase() {
                 range(12673243, precipitation) -> part(precipitation)
                 else -> error("Not a part of the file: $range")
             }
+            else -> null
+        }
+    }
+
+    /** The temperature with more detail, of the run that has it already. */
+    private var detailedRun = run
+    private val detailed by lazy { sampleGrib(detailedRun, reference = 250f, step = -2, bits = 9, EcmwfGrid.Detailed) { row, column -> row / 20 + column / 225 } }
+
+    private fun detailedAnswer(path: String, range: String?): MockResponse? {
+        val hours = Duration.between(detailedRun, Instant.parse("2026-12-29T09:00:00Z")).toHours()
+        val start = detailedRun.atZone(ZoneOffset.UTC)
+        val name = "%s/%02dz/ifs/0p1/oper/%s%02d0000-%dh-oper-fc-sfc".format(
+            "202612${start.dayOfMonth}", start.hour, "202612${start.dayOfMonth}", start.hour, hours,
+        )
+        return when (path) {
+            "/forecasts/$name.index" -> MockResponse(body = """{"param": "2t", "_offset": 86778282, "_length": ${detailed.size}}""" + "\n")
+            "/forecasts/$name.grib2" -> if (range == range(86778282, detailed)) part(detailed) else error("Not a part of the file: $range")
             else -> null
         }
     }
@@ -147,6 +167,25 @@ class EcmwfGlobeTest : RepositoryTestBase() {
                 "20261229060000-3h-oper-fc.index", "20261229060000-3h-oper-fc.grib2 ${range(22219105, temperature)}",
                 "20261229060000-3h-oper-fc.grib2 ${range(12673243, precipitation)}",
             ),
+            asked,
+        )
+    }
+
+    @Test
+    fun `a detailed picture has its own files, and the forecast before has one for the same time`() = ecmwf {
+        val frame = GlobeFrame(Instant.parse("2026-12-29T09:00:00Z"), "t2m_2026122906_003.png")
+        val (best, before) = globe.detailed(frame)
+        assertEquals(frame.copy(file = "detailed_t2m_2026122906_003.png") to frame.copy(file = "detailed_t2m_2026122900_009.png"), best to before)
+        assertEquals(
+            listOf("detailed_precip_2026122900_000.png", "detailed_precip_2026122818_006.png"),
+            globe.detailed(GlobeFrame(run, "precip_2026122900_000.png")).map { it.file },
+        )
+        val grid = EcmwfGrid.Detailed
+        assertArrayEquals(GlobePixels.temperature(readGrib(detailed, run, grid), grid), pixels(globe.picture(best)))
+        // It comes two hours later than the others.
+        assertEquals(404, (runCatching { globe.picture(before) }.exceptionOrNull() as HttpStatusException).status)
+        assertEquals(
+            listOf("20261229060000-3h-oper-fc-sfc.index", "20261229060000-3h-oper-fc-sfc.grib2 ${range(86778282, detailed)}", "20261229000000-9h-oper-fc-sfc.index"),
             asked,
         )
     }

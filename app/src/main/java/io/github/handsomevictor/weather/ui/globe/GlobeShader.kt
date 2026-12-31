@@ -11,13 +11,27 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.createBitmap
 import io.github.handsomevictor.weather.domain.globe.Direction
+import io.github.handsomevictor.weather.domain.globe.GeoPoint
 import io.github.handsomevictor.weather.domain.globe.GlobeView
 
 /** The pictures that are always there: the coast lines, and the borders when the user wants them. */
 internal class GlobeLines(val coast: GlobePicture, val borders: GlobePicture?)
 
-/** One or two pictures of the weather, and how much each of them counts. Together at most 1, with less the globe shines through. */
-internal class GlobeValues(val before: GlobePicture, val beforeShare: Float, val after: GlobePicture?, val afterShare: Float)
+/**
+ * One or two pictures of the weather, and how much each of them counts. Together at most 1, with less the globe shines through.
+ *
+ * @param detailed takes the place of a part of one of them.
+ */
+internal class GlobeValues(
+    val before: GlobePicture, val beforeShare: Float, val after: GlobePicture?, val afterShare: Float,
+    val detailed: GlobePicture? = null, val detailedShare: Float = 0f,
+) {
+    /** The value that the colour of a place stands for, from 0 to 1. */
+    fun shareAt(place: GeoPoint): Double {
+        fun part(picture: GlobePicture?, share: Float) = if (picture == null || share == 0f) 0.0 else picture.shareAt(place) * share
+        return (part(before, beforeShare) + part(after, afterShare) + part(detailed, detailedShare)) / (beforeShare + afterShare + detailedShare)
+    }
+}
 
 /**
  * Draws the globe. For every pixel of the screen the graphics chip calculates which place on Earth is there, in the same way as
@@ -31,17 +45,18 @@ internal class GlobePainter(colors: GlobeColors, ramp: GlobeRamp?) {
     private var lines: GlobeLines? = null
     private var before: GlobePicture? = null
     private var after: GlobePicture? = null
+    private var detailed: GlobePicture? = null
 
     init {
         val empty = BitmapShader(createBitmap(1, 1, Bitmap.Config.ALPHA_8), TileMode.CLAMP, TileMode.CLAMP)
-        for (name in listOf("before", "after", "coast", "borders")) shader.setInputBuffer(name, empty)
+        for (name in listOf("before", "after", "detailed", "coast", "borders")) shader.setInputBuffer(name, empty)
         shader.setInputShader("ramp", ramp?.toShader() ?: empty)
         shader.setColorUniform("sea", colors.sea.toArgb())
         shader.setColorUniform("land", colors.land.toArgb())
         shader.setColorUniform("ink", colors.line.toArgb())
         shader.setColorUniform("halo", colors.halo.toArgb())
         shader.setFloatUniform("edgeShade", if (colors.isDark) 0.45f else 0.22f)
-        shader.setFloatUniform("shares", 0f, 0f)
+        shader.setFloatUniform("shares", 0f, 0f, 0f)
     }
 
     /**
@@ -81,9 +96,13 @@ internal class GlobePainter(colors: GlobeColors, ramp: GlobeRamp?) {
     private fun use(values: GlobeValues) {
         if (before !== values.before) shader.setInputBuffer("before", values.before.smooth)
         if (values.after != null && after !== values.after) shader.setInputBuffer("after", values.after.smooth)
+        if (values.detailed != null && detailed !== values.detailed) shader.setInputBuffer("detailed", values.detailed.smooth)
         before = values.before
         after = values.after ?: after
-        shader.setFloatUniform("shares", values.beforeShare, if (values.after == null) 0f else values.afterShare)
+        detailed = values.detailed ?: detailed
+        shader.setFloatUniform(
+            "shares", values.beforeShare, if (values.after == null) 0f else values.afterShare, if (values.detailed == null) 0f else values.detailedShare,
+        )
     }
 
     private fun GlobeRamp.toShader(): BitmapShader {
@@ -111,6 +130,7 @@ private fun RuntimeShader.setDirection(name: String, value: Direction) =
 internal const val GLOBE_SHADER = """
 uniform shader before;
 uniform shader after;
+uniform shader detailed;
 uniform shader ramp;
 uniform shader coast;
 uniform shader borders;
@@ -119,7 +139,7 @@ uniform float radius;
 uniform float3 right;
 uniform float3 up;
 uniform float3 front;
-uniform float2 shares;
+uniform float3 shares;
 uniform float colorful;
 uniform float showsBorders;
 uniform float opacity;
@@ -184,6 +204,21 @@ float distanceToBorder(float2 spot) {
     return max(0.0, max(first, second)) * REACH;
 }
 
+// Where to read a picture for a smooth surface through 4 x 4 pixels (cubic B-spline). 4 readings are enough, because each one mixes 4 pixels
+// itself. x and y are the upper left one, z and w the lower right one.
+float4 corners(float2 texel, out float4 weights) {
+    float2 cell = floor(texel);
+    float2 part = texel - cell;
+    float2 rest = 1.0 - part;
+    float2 w0 = rest * rest * rest / 6.0;
+    float2 w1 = (4.0 + part * part * (3.0 * part - 6.0)) / 6.0;
+    float2 w3 = part * part * part / 6.0;
+    float2 w01 = w0 + w1;
+    float2 w23 = 1.0 - w01;
+    weights = float4(w01.x * w01.y, w23.x * w01.y, w01.x * w23.y, w23.x * w23.y);
+    return float4(cell - 0.5 + w1 / w01, cell + 1.5 + w3 / w23);
+}
+
 half4 main(float2 position) {
     float2 spot = (position - center) / radius;
     spot.y = -spot.y;
@@ -198,26 +233,22 @@ half4 main(float2 position) {
     float inland = (2.0 * float(coast.eval(turn * float2(2880.0, 1440.0)).a) - 1.0) * REACH;
     float3 color = mix(float3(sea.rgb), float3(land.rgb), clamp(inland * radius + 0.5, 0.0, 1.0));
 
-    float together = shares.x + shares.y;
+    float together = shares.x + shares.y + shares.z;
     if (colorful > 0.0 && together > 0.0) {
-        // A smooth surface through 4 x 4 pixels (cubic B-spline). 4 readings are enough, because each one mixes 4 pixels itself.
-        float2 texel = turn * float2(1440.0, 720.0) - 0.5;
-        float2 cell = floor(texel);
-        float2 part = texel - cell;
-        float2 rest = 1.0 - part;
-        float2 w0 = rest * rest * rest / 6.0;
-        float2 w1 = (4.0 + part * part * (3.0 * part - 6.0)) / 6.0;
-        float2 w3 = part * part * part / 6.0;
-        float2 w01 = w0 + w1;
-        float2 w23 = 1.0 - w01;
-        float2 low = cell - 0.5 + w1 / w01;
-        float2 high = cell + 1.5 + w3 / w23;
-        float4 weights = float4(w01.x * w01.y, w23.x * w01.y, w01.x * w23.y, w23.x * w23.y);
+        float4 weights;
         float value = 0.0;
-        if (shares.x > 0.0) value += shares.x * dot(weights, float4(
-            before.eval(low).a, before.eval(float2(high.x, low.y)).a, before.eval(float2(low.x, high.y)).a, before.eval(high).a));
-        if (shares.y > 0.0) value += shares.y * dot(weights, float4(
-            after.eval(low).a, after.eval(float2(high.x, low.y)).a, after.eval(float2(low.x, high.y)).a, after.eval(high).a));
+        if (shares.x + shares.y > 0.0) {
+            float4 at = corners(turn * float2(1440.0, 720.0) - 0.5, weights);
+            if (shares.x > 0.0) value += shares.x
+                * dot(weights, float4(before.eval(at.xy).a, before.eval(at.zy).a, before.eval(at.xw).a, before.eval(at.zw).a));
+            if (shares.y > 0.0) value += shares.y
+                * dot(weights, float4(after.eval(at.xy).a, after.eval(at.zy).a, after.eval(at.xw).a, after.eval(at.zw).a));
+        }
+        if (shares.z > 0.0) {
+            float4 at = corners(turn * float2(3600.0, 1800.0) - 0.5, weights);
+            value += shares.z
+                * dot(weights, float4(detailed.eval(at.xy).a, detailed.eval(at.zy).a, detailed.eval(at.xw).a, detailed.eval(at.zw).a));
+        }
         float4 tint = float4(ramp.eval(float2(value / together * 255.0 + 0.5, 0.5))) * min(1.0, together) * colorful;
         color = tint.rgb + color * (1.0 - tint.a);
     }

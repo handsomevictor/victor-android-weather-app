@@ -78,14 +78,14 @@ class LineBreaksTest {
     fun `a Chinese sentence without spaces begins a new line between two words`() {
         showWholeWords()
         val sentence = app.getString(R.string.globe_problem_source)
-        assertEquals(listOf("地球的天气数据", "现在不可用，所以", "地球上没有颜色。"), lines(sentence, room = 160))
-        // The longest part between two such places is "地球的天气".
+        assertEquals(listOf("天气数据现在", "不可用，所以", "没有颜色。"), lines(sentence, room = 120))
+        // The longest part between two such places is "天气数据".
         for (scale in listOf(1f, 1.3f, 2f)) for (room in (100 * scale).toInt()..400 step 6) {
             val lines = lines(sentence, room, scale)
             assertEquals(sentence, lines.joinToString(""))
             val short = lines.filter { line -> line.count { it.isLetter() } < 2 }
             assertEquals("$room dp, $scale: $lines", emptyList<String>(), short)
-            for (word in listOf("地球", "天气", "数据", "现在", "不可用", "所以", "没有", "颜色")) {
+            for (word in listOf("天气", "数据", "现在", "不可用", "所以", "没有", "颜色")) {
                 assertEquals("$room dp, $scale: $lines breaks $word", sentence.split(word).size, lines.sumOf { it.split(word).size - 1 } + 1)
             }
         }

@@ -31,6 +31,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import mockwebserver3.MockResponse
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -164,11 +165,21 @@ class ClimateViewModelTest : ClimateTestBase() {
     }
 
     @Test
-    fun `another page opens a place with its next month`() = test {
+    fun `the page begins with the whole year, and a month that was chosen stays after a restart`() = test {
+        val handle = SavedStateHandle()
+        val model = model(handle)
+        assertTrue(model.view.value.isYear)
+        model.showMonth(7)
+        assertFalse(model.view.value.isYear)
+        assertEquals(ClimateView(month = 7, cameFromYear = true), model(SavedStateHandle(handle.keys().associateWith { handle[it] })).view.value)
+    }
+
+    @Test
+    fun `another page opens a place with its whole year`() = test {
         val model = model()
         model.showMonth(7)
         onPage.open(rio)
-        withTimeout(10_000) { model.view.first { it == ClimateView(visit = 1) } }
+        withTimeout(10_000) { model.view.first { it == ClimateView(isYear = true, visit = 1) } }
         assertEquals(listOf("Rio de Janeiro"), model.waitFor { it.pages != null }.places.map { it.place.name })
         assertEquals("only looked at", listOf<Place>(paris), saved.value)
     }

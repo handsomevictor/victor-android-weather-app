@@ -14,16 +14,18 @@
     <string name="globe_legend">色带：从 %1$s 到 %2$s</string>
     <string name="globe_legend_amount">色带：3 小时从 %1$s 到 %2$s</string>
 
-    <string name="globe_source">数据：ECMWF 天气预报（CC BY 4.0）· 每天更新 4 次</string>
-    <string name="globe_run">这次的预报：%1$s %2$s</string>
+    <string name="globe_source">数据：ECMWF（CC BY 4.0）· 每天更新 4 次</string>
+    <string name="globe_run">预报：%1$s %2$s · 双指放大</string>
     <string name="globe_about_data">关于这些数据</string>
     <string name="globe_about_from">从哪里来</string>
-    <string name="globe_about_from_text">ECMWF（欧洲中期天气预报中心）每天为整个地球计算 4 次新的预报。每一次从开始计算到公布，大约需要 7 小时。</string>
+    <string name="globe_about_from_text">ECMWF（欧洲中期天气预报中心）每天计算 4 次全球的预报，约 7 小时后公布。</string>
     <string name="globe_about_way">怎么到你的手机</string>
-    <string name="globe_about_way_text">你打开这个页面时，APP 直接问 ECMWF 有没有更新的预报。它只下载需要的数字，一张图片约 0.4 到 1 MB，然后由你的手机变成颜色。用 Wi-Fi 时，它也会下载这两天的其他图片，一共约 12 MB。用移动数据时，只下载你正在看的。不想自动下载时，可以在设置里关掉自动更新。中间没有我们的服务器，也不会发送你的位置。</string>
+    <string name="globe_about_way_text">APP 直接从 ECMWF 下载，由手机变成颜色。不经过我们的服务器，也不发送你的位置。用 Wi-Fi 时下载两天的全部图片，约 12 MB。用移动数据时，只下载正在看的，每张约 0.4 到 1 MB。</string>
+    <string name="globe_about_detail">放大以后</string>
+    <string name="globe_about_detail_text">放大到约 2 倍时，APP 会为正在看的时间再下载一张更细的图：每 11 km 一个数值，平时是每 28 km。每张约 1.5 到 4 MB。ECMWF 公布细图的时间晚 2 小时，在那之前用上一次预报的细图。</string>
     <string name="globe_about_problem">连不上 ECMWF 时</string>
-    <string name="globe_about_problem_text">这时图片来自 GitHub 上的备份。它用同样的数据做成，但是可能晚几个小时。备份也连不上时，你会看到上次下载的图片，这个页面会写明。如果从来没有下载过，地球上就没有颜色。天气、预警和 widget 都不需要这些图片，所以不受影响。</string>
-    <string name="globe_about_words">ECMWF 要求写明的原文</string>
+    <string name="globe_about_problem_text">先用 GitHub 上的备份，它可能晚几个小时。备份也连不上时，显示上次下载的图片，页面会写明。</string>
+    <string name="globe_about_words">ECMWF 的版权和许可</string>
     <string name="globe_close">关闭</string>
     <string name="globe_old">这些图片已经旧了，来自 %1$s。</string>
     <string name="globe_offline">没有网络。这是上次保存的预报。</string>
@@ -34,8 +36,8 @@
     <string name="globe_picture_loading">正在加载这个时间的图片…</string>
     <string name="globe_picture_offline">没有网络，没有这个时间的图片。</string>
     <string name="globe_picture_missing">这个时间的图片没有加载成功。</string>
-    <string name="globe_problem_no_connection">没有网络。有网络之前，地球上没有天气的颜色。</string>
-    <string name="globe_problem_source">地球的天气数据现在不可用，所以地球上没有颜色。</string>
+    <string name="globe_problem_no_connection">没有网络，所以还没有天气的颜色。</string>
+    <string name="globe_problem_source">天气数据现在不可用，所以没有颜色。</string>
 
     <string name="globe_name">地球</string>
     <string name="globe_center">中心：%1$s</string>
@@ -62,12 +64,12 @@
     <string name="globe_point_added">已在我的地点里</string>
 
     <string name="globe_updates">自动更新</string>
-    <string name="globe_updates_text">打开地球页面时，下载新的预报。关掉以后，只显示上次保存的预报。你可以在地球页面上自己点“更新”。</string>
+    <string name="globe_updates_text">关掉以后，只显示上次保存的预报。你可以在地球页面上点“更新”。</string>
     <string name="globe_update">更新</string>
     <string name="globe_update_off">自动更新已关闭。</string>
     <string name="globe_update_running">正在更新…</string>
     <string name="globe_update_newest">这已经是最新的预报。</string>
-    <string name="globe_update_none">自动更新已关闭，还没有下载过图片。</string>
+    <string name="globe_update_none">自动更新已关闭，还没有图片。</string>
     <string name="globe_picture_not_asked">这个时间的图片还没有下载。</string>
 
     <string name="globe_borders">显示国界</string>

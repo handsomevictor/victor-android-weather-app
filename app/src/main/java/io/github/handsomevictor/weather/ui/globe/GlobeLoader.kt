@@ -31,6 +31,8 @@ internal data class LoadedPictures(
     val saved: Set<String>? = null,
     val failed: Map<String, FailureReason> = emptyMap(),
     val isBroken: Boolean = false,
+    /** The one on the screen with more detail, for a globe that is zoomed in. */
+    val detailed: DetailedPicture? = null,
     /** Grows when what has failed gets another chance. */
     val attempt: Int = 0,
     /** The phone has no connection at all, so nothing can come. */

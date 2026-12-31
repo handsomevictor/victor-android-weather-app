@@ -57,6 +57,8 @@ internal class GlobePicture(private val bitmap: Bitmap) {
 
         const val VALUES_WIDTH = 1440
         const val VALUES_HEIGHT = 720
+        const val DETAILED_WIDTH = 3600
+        const val DETAILED_HEIGHT = 1800
         const val LINES_WIDTH = 2880
         const val LINES_HEIGHT = 1440
     }

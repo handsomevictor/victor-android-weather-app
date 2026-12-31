@@ -81,7 +81,7 @@ internal class GlobePage(val motion: GlobeMotion, val time: GlobeTime, layer: Gl
     /** What the user looks at. */
     fun look(): GlobeLook {
         val chosen: Instant? = if (time.isNow) null else pictures?.frames?.getOrNull(time.step)?.valid
-        return GlobeLook(layer, chosen, time.isPlaying)
+        return GlobeLook(layer, chosen, time.isPlaying, isClose = motion.rested.zoom >= DetailedPicture.CLOSE)
     }
 
     /**

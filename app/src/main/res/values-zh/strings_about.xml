@@ -6,7 +6,7 @@
     <string name="about_code">源代码</string>
     <string name="about_licence">APP 的许可</string>
     <string name="about_privacy">隐私</string>
-    <string name="about_privacy_text">没有账号，没有广告，没有追踪。你的位置先降低到大约 1\u00a0公里的精度。它只发给下面的天气数据源，以及手机自带的地名服务。APP 每天最多一次在 GitHub 上查看有没有新版本，可以关掉。</string>
+    <string name="about_privacy_text">没有账号、广告和追踪。位置只精确到约 1\u00a0公里，只发给下面的天气数据源和手机的地名服务。每天最多一次在 GitHub 上查看新版本，可以关掉。</string>
 
     <string name="link_opens">在浏览器里打开</string>
     <string name="link_no_browser">这台手机上没有浏览器。</string>
@@ -14,20 +14,20 @@
     <string name="sources_title">数据来源</string>
     <string name="source_weather">天气</string>
     <string name="source_open_meteo">天气数据来自 Open-Meteo.com</string>
-    <string name="source_weather_text">预报、趋势和过去的天气。Open-Meteo 汇总了各国气象机构的模型，包括 Météo-France、ECMWF、DWD、NOAA、Met Office、JMA、KNMI、DMI、MET Norway 和加拿大环境部。APP 会把数字取整，并换算成你选的单位。</string>
+    <string name="source_weather_text">预报、趋势和过去的天气。模型来自 Météo-France、ECMWF、DWD、NOAA、Met Office、JMA、KNMI、DMI、MET Norway 和加拿大环境部。数字已取整，并换算成你选的单位。</string>
     <string name="source_models">全部模型和它们的许可</string>
     <string name="source_past">过去几年的天气</string>
-    <string name="source_past_text">用于“出行气候”和“去年今天”。APP 用 Copernicus 和 ECMWF 的 ERA5 数据计算统计，数据通过 Open-Meteo 取得。下面是 Copernicus 要求的原文。</string>
-    <string name="source_meteo_france_text">来源：Météo-France（法国气象局）。法国的官方预警，预警区域的海岸线（简化过），和最近的气象站的实测数据。数据的时间显示在数据旁边。</string>
-    <string name="source_ign_text">来源：IGN（法国国家地理院）的 ADMIN EXPRESS COG CARTO，2026 年 12 月。法国各省的边界，简化过。APP 用它们找到一个地点的预警。</string>
+    <string name="source_past_text">用于“出行气候”和“去年今天”。APP 用 Copernicus 和 ECMWF 的 ERA5 数据计算统计，数据通过 Open-Meteo 取得。下面是要求的原文。</string>
+    <string name="source_meteo_france_text">来源：Météo-France（法国气象局）。法国的官方预警、预警区域的海岸线（已简化）和最近气象站的实测。数据的时间显示在数据旁边。</string>
+    <string name="source_ign_text">来源：IGN（法国国家地理院）的 ADMIN EXPRESS COG CARTO，2026 年 12 月。法国各省的边界（已简化），用来查找预警。</string>
     <string name="source_alerts">其他国家的预警</string>
-    <string name="source_alerts_text">来自每条预警里写明的国家机构，由 KDE 的公共预警服务器汇总。</string>
+    <string name="source_alerts_text">来自每条预警写明的国家机构，由 KDE 的公共预警服务器汇总。</string>
     <string name="source_kde">KDE 公共预警服务器</string>
-    <string name="source_ecmwf_text">地球仪，和未来几周的趋势。APP 显示的是修改过的数据：变成颜色、取整、和常年相比。下面是 ECMWF 要求的原文。</string>
+    <string name="source_ecmwf_text">用于地球仪和未来几周的趋势。数据经过修改：变成颜色、取整、和常年相比。下面是要求的原文。</string>
     <string name="source_maps">海岸线和国界</string>
     <string name="source_maps_text">使用 Natural Earth 制作。这些地图属于公有领域。</string>
     <string name="source_names">地名</string>
-    <string name="source_names_text">APP 自带一份城市列表，中英文名称来自 Natural Earth，当地的名称和位置来自 GeoNames。手机不知道你在哪个城镇时，APP 用自带的城镇列表，它来自 GeoNames。搜索其他地点时，通过 Open-Meteo 使用 GeoNames 的数据。</string>
+    <string name="source_names_text">自带的城市和城镇列表来自 Natural Earth 和 GeoNames。手机没有地名时用它。搜索其他地点时，通过 Open-Meteo 使用 GeoNames。</string>
 
     <string name="libraries_title">开源库</string>
     <string name="libraries_text">这个 APP 里别人写的代码</string>

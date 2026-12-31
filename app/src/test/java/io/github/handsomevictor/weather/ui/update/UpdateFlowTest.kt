@@ -110,7 +110,7 @@ class UpdateFlowTest {
         assertEquals(listOf("releases"), backend.gitHub.names)
 
         tap("Download and install")
-        waitFor("Android asks you now")
+        waitFor("Android asks you, and then installs the update.")
         waitUntilAndroidHasTheFile()
         answer(PackageInstaller.STATUS_PENDING_USER_ACTION, Intent("question"))
         compose.waitUntil(20_000) { startedPage()?.action == "question" }
@@ -129,7 +129,7 @@ class UpdateFlowTest {
         tap("Check now")
         waitFor("There is a new version: 0.2.0.")
         tap("Download and install")
-        waitFor("Android must allow this app")
+        waitFor("allow this app to install updates")
         assertEquals(0, sessions().size)
         tap("Open the setting")
         val setting = startedPage()!!
@@ -138,7 +138,7 @@ class UpdateFlowTest {
 
         // The user comes back with a yes, and does not have to tap again.
         allowInTheSettings()
-        waitFor("Android asks you now")
+        waitFor("Android asks you, and then installs the update.")
         waitUntilAndroidHasTheFile()
 
         answer(PackageInstaller.STATUS_PENDING_USER_ACTION, Intent("question"))
@@ -151,11 +151,11 @@ class UpdateFlowTest {
         tap("Check now")
         waitFor("There is a new version: 0.2.0.")
         tap("Download and install")
-        waitFor("Android asks you now")
+        waitFor("Android asks you, and then installs the update.")
         tap("Cancel")
         waitFor("Downloaded and checked.")
         tap("Install")
-        waitFor("Android asks you now")
+        waitFor("Android asks you, and then installs the update.")
     }
 
     @Test
@@ -171,7 +171,7 @@ class UpdateFlowTest {
         tap("Download and install")
         waitFor("The connection broke.")
         tap("Continue")
-        waitFor("Android asks you now")
+        waitFor("Android asks you, and then installs the update.")
     }
 
     @Test

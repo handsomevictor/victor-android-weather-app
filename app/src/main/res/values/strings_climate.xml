@@ -53,14 +53,14 @@
     <string name="climate_remove_place">Remove %1$s</string>
     <string name="climate_add_place">Compare</string>
     <string name="climate_add_place_description">Add a place to compare</string>
-    <string name="climate_no_place">What is the weather like in another month, or in another place? Choose a place to see it.</string>
+    <string name="climate_no_place">Choose a place to see its usual weather in every month.</string>
     <string name="climate_whole_year">Year</string>
     <string name="climate_whole_year_description">The whole year</string>
 
     <!-- The download -->
     <string name="climate_downloading">Downloading the data of %1$d, %2$d/%3$d</string>
     <string name="climate_waiting">Waiting until the other place is there</string>
-    <string name="climate_download_once">Every place is downloaded once. After that it works without a network.</string>
+    <string name="climate_download_once">Downloaded once. After that it works without a network.</string>
     <string name="climate_cancel">Cancel</string>
     <!-- For a screen reader: what the button does, and for which place -->
     <string name="climate_download_button">%1$s, %2$s</string>
@@ -74,7 +74,7 @@
     <string name="climate_about">about %1$s</string>
     <string name="climate_day">Day</string>
     <string name="climate_night">Night</string>
-    <string name="climate_strip_note">Each bar covers eight days out of ten (P10 to P90). The line in it is the median.</string>
+    <string name="climate_strip_note">Bar: eight days out of ten. Line: the median.</string>
     <string name="climate_strip_description">%1$s: usually %2$s, median %3$s</string>
     <string name="climate_rain">Rain and snow</string>
     <!-- %1$d is the length of the month, %2$s a number of days. -->
@@ -82,7 +82,7 @@
     <!-- The ones with "few" are for a mean of less than one day. -->
     <string name="climate_wet_days_few">Rain or snow on less than 1 day of the month on average</string>
     <string name="climate_dry">Usually no rain or snow in the whole month</string>
-    <string name="climate_month_total">The whole month has %1$s on average. Days with less than %2$s do not count as rainy.</string>
+    <string name="climate_month_total">%1$s in the whole month on average. Days with less than %2$s do not count as rainy.</string>
     <string name="climate_snow">Snow</string>
     <string name="climate_snowfall">Fresh snow on %1$s on average</string>
     <string name="climate_snowfall_few">Fresh snow on less than 1 day of the month on average</string>
@@ -126,7 +126,7 @@
     <string name="climate_annual_mean">Mean of the year</string>
     <string name="climate_annual_total">Total of the year</string>
     <string name="climate_touch_days">Hold and move to read every day. Tap to open the month.</string>
-    <string name="climate_touch_months">Hold and move to read every month. Tap to open it.</string>
+    <string name="climate_touch_months">Hold and move to read every month, tap to open it.</string>
     <string name="climate_open_month">Open %1$s</string>
     <string name="climate_curve_description">%1$s: coldest around %2$s with %3$s, warmest around %4$s with %5$s</string>
     <string name="climate_bars_description">%1$s: %2$s in the year, driest month %3$s with %4$s, wettest month %5$s with %6$s</string>
@@ -144,7 +144,7 @@
     <string name="climate_note_source">Based on reanalysis data of %1$s.</string>
     <!-- When the places have different years. -->
     <string name="climate_note_source_place">%1$s: based on reanalysis data of %2$s.</string>
-    <string name="climate_note_meaning">These are climate statistics, not a forecast. In mountains, on coasts and in fjords, the real values can differ a lot.</string>
+    <string name="climate_note_meaning">Climate statistics, not a forecast. Less exact in mountains, on coasts and in fjords.</string>
     <string name="climate_years">%1$s</string>
     <string name="climate_list_separator">", "</string>
 
@@ -165,7 +165,7 @@
     <string name="climate_place_on_page">On the page</string>
 
     <!-- On the weather page -->
-    <string name="climate_link">The climate of this place in other months</string>
+    <string name="climate_link">The climate here, all year</string>
     <string name="climate_last_year">This day last year</string>
     <string name="climate_high_low">%1$s / %2$s</string>
 </resources>

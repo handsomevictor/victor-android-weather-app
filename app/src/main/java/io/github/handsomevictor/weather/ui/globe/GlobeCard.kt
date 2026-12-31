@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -42,6 +43,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
@@ -236,7 +238,8 @@ private fun TimeSkeleton() {
 }
 
 /**
- * What is wrong with the pictures, and where they come from. A tap explains more, with the complete text that ECMWF asks for.
+ * What is wrong with the pictures, and where they come from. A tap explains more. From there, one more tap shows the complete text that ECMWF
+ * asks for: it is long, and few people want to read it.
  *
  * @param updateText what stands beside the button, when the user decides about the updates.
  * @param onRetry null when the [hint] is no problem.
@@ -264,31 +267,46 @@ private fun Source(
         }
         Icon(painterResource(R.drawable.ic_info), contentDescription = null, Modifier.size(INFO), AppTheme.colors.textSecondary)
     }
-    if (isOpen) {
-        AppDialog(
-            onDismissRequest = { isOpen = false },
-            confirmButton = { TextButton({ isOpen = false }) { Text(stringResource(R.string.globe_close), color = AppTheme.colors.rain) } },
-            title = { Text(stringResource(R.string.globe_about_data)) },
-            text = { AboutData(attribution) },
-        )
-    }
+    var showsWords by rememberSaveable { mutableStateOf(false) }
+    if (isOpen) TextDialog(stringResource(R.string.globe_about_data), { isOpen = false }) { AboutData(onWords = { showsWords = true }) }
+    if (showsWords) TextDialog(stringResource(R.string.globe_about_words), { showsWords = false }) { Paragraph(attribution.withBreaksInLongNames()) }
 }
+
+/** Something to read, and a button to close it. */
+@Composable
+private fun TextDialog(title: String, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) = AppDialog(
+    onDismissRequest = onClose,
+    confirmButton = { TextButton(onClose) { Text(stringResource(R.string.globe_close), color = AppTheme.colors.rain) } },
+    title = { Text(title) },
+    text = { Column(Modifier.verticalScroll(rememberScrollState(), flingBehavior = rememberSmoothFling()), Arrangement.spacedBy(14.dp), content = content) },
+)
+
+@Composable
+private fun Paragraph(text: String) =
+    WholeWords(text, color = AppTheme.colors.textSecondary, style = MaterialTheme.typography.bodyMedium, isParagraph = true)
 
 /** How the pictures get here, and what happens when that does not work. */
 @Composable
-private fun AboutData(attribution: String) {
-    Column(Modifier.verticalScroll(rememberScrollState(), flingBehavior = rememberSmoothFling()), Arrangement.spacedBy(14.dp)) {
-        for ((title, text) in listOf(
-            R.string.globe_about_from to stringResource(R.string.globe_about_from_text),
-            R.string.globe_about_way to stringResource(R.string.globe_about_way_text),
-            R.string.globe_about_problem to stringResource(R.string.globe_about_problem_text),
-            R.string.globe_about_words to attribution.withBreaksInLongNames(),
-        )) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                WholeWords(stringResource(title), Modifier.semantics { heading() }, AppTheme.colors.textPrimary, style = MaterialTheme.typography.sectionTitle)
-                WholeWords(text, color = AppTheme.colors.textSecondary, style = MaterialTheme.typography.bodyMedium, isParagraph = true)
-            }
+private fun AboutData(onWords: () -> Unit) {
+    for ((title, text) in listOf(
+        R.string.globe_about_from to R.string.globe_about_from_text,
+        R.string.globe_about_way to R.string.globe_about_way_text,
+        R.string.globe_about_detail to R.string.globe_about_detail_text,
+        R.string.globe_about_problem to R.string.globe_about_problem_text,
+    )) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            WholeWords(stringResource(title), Modifier.semantics { heading() }, AppTheme.colors.textPrimary, style = MaterialTheme.typography.sectionTitle)
+            Paragraph(stringResource(text))
         }
+    }
+    Box(
+        Modifier.fillMaxWidth().heightIn(min = Dimens.touchTarget).clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onWords),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        WholeWords(
+            stringResource(R.string.globe_about_words), color = AppTheme.colors.rain,
+            style = MaterialTheme.typography.bodyMedium.copy(textDecoration = TextDecoration.Underline),
+        )
     }
 }
 

@@ -36,6 +36,7 @@ import io.github.handsomevictor.weather.core.FontSize
 import io.github.handsomevictor.weather.core.Units
 import io.github.handsomevictor.weather.data.remote.globe.parseGlobeManifest
 import io.github.handsomevictor.weather.data.remote.openmeteo.parseForecast
+import io.github.handsomevictor.weather.data.local.Cities
 import io.github.handsomevictor.weather.data.repo.FailureReason
 import io.github.handsomevictor.weather.data.repo.PlaceWeather
 import io.github.handsomevictor.weather.domain.CurrentWeather
@@ -58,6 +59,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.nio.ByteBuffer
 import java.time.Instant
 import kotlin.math.hypot
+import kotlinx.coroutines.runBlocking
 
 /**
  * Measures the page with the globe on phones of many sizes, with every size of the letters: nothing lies on the globe while all of it is
@@ -97,6 +99,8 @@ class GlobeFitsTest {
         val bitmap = Bitmap.createBitmap(4, 2, Bitmap.Config.ALPHA_8).apply { copyPixelsFromBuffer(ByteBuffer.wrap(ByteArray(8) { 120 })) }
         LoadedPictures(opened = loaded.forecast!!.layers.values.flatMap { it.frames }.associate { it.file to GlobePicture(bitmap) })
     }
+    /** Those of the app. They must make room for everything else, too. */
+    private val cities by lazy { globeCities(runBlocking { Cities { app.assets.open("cities.tsv") }.all() }) }
     private val sheets by lazy {
         val morning = Instant.parse("2026-12-23T07:17:00Z")
         val forecast = parseForecast(testJson, fixture("openmeteo/forecast_with_yesterday.json"), morning)
@@ -119,7 +123,7 @@ class GlobeFitsTest {
     private val actions = object : GlobeActions {
         override fun onLook(new: GlobeLook) = Unit
         override fun retry() = Unit
-        override fun choose(point: GeoPoint, saved: GlobePlace?) = Unit
+        override fun choose(target: GlobeTarget) = Unit
         override fun askForWeather() = Unit
         override fun add() = Unit
         override fun close() = Unit
@@ -141,7 +145,7 @@ class GlobeFitsTest {
             CompositionLocalProvider(LocalDensity provides Density(1f, fontScale)) {
                 AppTheme(dark = false) {
                     Box(Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).requiredSize(width.dp, height.dp)) {
-                        key(visit) { GlobeScreen(state, shown, lines, point, Units(), actions) }
+                        key(visit) { GlobeScreen(state, shown, lines, point, Units(), actions, cities) }
                     }
                 }
             }
@@ -174,6 +178,10 @@ class GlobeFitsTest {
         val drawn = globe.config[DrawnGlobeKey]()!!
         val covers = covers(nodes)
         val labels = drawn.labels
+        val saved = labels.filter { it.key !is GlobeCity }
+        // A small globe has fewer cities, and large letters leave room for fewer names.
+        val fewest = when { !isWhole || drawn.window.radius <= 100 -> 0; drawn.window.radius <= 150 -> 1; else -> 3 }
+        assertTrue("$where: only ${labels.size - saved.size} cities", labels.size - saved.size >= fewest)
         for ((index, label) in labels.withIndex()) {
             assertEquals("$where: ${label.text}", 1f, label.alpha)
             assertTrue("$where: ${label.text} at ${label.area} leaves the page", label.area.left >= 0 && label.area.right <= width && label.area.bottom <= height)

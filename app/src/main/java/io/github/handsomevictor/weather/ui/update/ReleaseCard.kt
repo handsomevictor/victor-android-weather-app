@@ -131,7 +131,7 @@ private fun Notes(markdown: String) {
     if (notes.isEmpty()) return
     val style = MaterialTheme.typography.bodyMedium
     Column(Modifier.padding(horizontal = Dimens.cardPadding, vertical = 8.dp), Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(R.string.updates_notes), color = AppTheme.colors.textSecondary, style = MaterialTheme.typography.sectionTitle)
+        Text(stringResource(R.string.updates_notes), color = AppTheme.colors.textPrimary, style = MaterialTheme.typography.sectionTitle)
         for (note in notes) {
             // On one baseline, because Chinese lines are higher than the one of the dot.
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

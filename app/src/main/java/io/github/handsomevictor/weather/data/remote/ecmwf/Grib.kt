@@ -6,11 +6,16 @@ import java.time.LocalDateTime
 import java.time.ZoneOffset
 import kotlin.math.pow
 
-/** The grid of ECMWF: rows from the North to the South Pole, and in each row the points from 180 degrees west to the east. */
-internal object EcmwfGrid {
-    const val COLUMNS = 1440
-    const val ROWS = 721
-    const val POINTS = COLUMNS * ROWS
+/** The grids of ECMWF: rows from the North to the South Pole, and in each row the points from 180 degrees west to the east. */
+internal enum class EcmwfGrid(val columns: Int, val rows: Int) {
+    /** A point every 0.25 degrees, 28 km at the equator. */
+    Whole(1440, 721),
+
+    /** Every 0.1 degrees, 11 km at the equator. */
+    Detailed(3600, 1801),
+    ;
+
+    val points get() = columns * rows
 }
 
 /**
@@ -19,13 +24,13 @@ internal object EcmwfGrid {
  *
  * Throws an IllegalArgumentException for everything else.
  */
-internal fun readGrib(message: ByteArray, run: Instant): FloatArray = try {
-    read(ByteBuffer.wrap(message), run)
+internal fun readGrib(message: ByteArray, run: Instant, grid: EcmwfGrid = EcmwfGrid.Whole): FloatArray = try {
+    read(ByteBuffer.wrap(message), run, grid)
 } catch (_: IndexOutOfBoundsException) {
     throw IllegalArgumentException("The message ends too early")
 }
 
-private fun read(message: ByteBuffer, run: Instant): FloatArray {
+private fun read(message: ByteBuffer, run: Instant, grid: EcmwfGrid): FloatArray {
     fun byte(at: Int) = message.get(at).toInt() and 0xFF
     fun short(at: Int) = message.getShort(at).toInt() and 0xFFFF
     /** The first bit is the sign, and the others are the number. */
@@ -43,10 +48,10 @@ private fun read(message: ByteBuffer, run: Instant): FloatArray {
                 val start = LocalDateTime.of(short(at + 12), byte(at + 14), byte(at + 15), byte(at + 16), byte(at + 17)).toInstant(ZoneOffset.UTC)
                 require(start == run) { "The forecast of $start instead of $run" }
             }
-            3 -> isOurGrid = short(at + 12) == 0 && message.getInt(at + 30) == EcmwfGrid.COLUMNS && message.getInt(at + 34) == EcmwfGrid.ROWS &&
+            3 -> isOurGrid = short(at + 12) == 0 && message.getInt(at + 30) == grid.columns && message.getInt(at + 34) == grid.rows &&
                 message.getInt(at + 46) == 90_000_000 && message.getInt(at + 50) == 180_000_000 && byte(at + 71) == 0
             5 -> {
-                require(message.getInt(at + 5) == EcmwfGrid.POINTS) { "Another number of points" }
+                require(message.getInt(at + 5) == grid.points) { "Another number of points" }
                 val bits = byte(at + 19)
                 // Bytes in the usual order, and differences instead of the numbers. The rest is about the memory of the sender.
                 require(bits == 0 || short(at + 9) == CCSDS && byte(at + 21) and 2.inv() == 12) { "Another way of packing" }
@@ -58,7 +63,7 @@ private fun read(message: ByteBuffer, run: Instant): FloatArray {
             6 -> require(byte(at + 5) == NO_GAPS) { "Values are missing" }
             7 -> {
                 require(isOurGrid) { "Another grid" }
-                val numbers = requireNotNull(packing) { "No packing" }.unpack(message.array(), at + 5, at + length)
+                val numbers = requireNotNull(packing) { "No packing" }.unpack(message.array(), at + 5, at + length, grid.points)
                 return numbers
             }
         }
@@ -68,11 +73,11 @@ private fun read(message: ByteBuffer, run: Instant): FloatArray {
 }
 
 private class Packing(val reference: Double, val step: Double, val scale: Double, val bits: Int, val block: Int, val interval: Int) {
-    fun unpack(bytes: ByteArray, start: Int, end: Int): FloatArray {
+    fun unpack(bytes: ByteArray, start: Int, end: Int, points: Int): FloatArray {
         // Everywhere the same, such as the precipitation at the start.
-        if (bits == 0) return FloatArray(EcmwfGrid.POINTS) { (reference * scale).toFloat() }
-        val numbers = Ccsds(bytes, start, end).read(EcmwfGrid.POINTS, bits, block, interval)
-        return FloatArray(EcmwfGrid.POINTS) { ((reference + numbers[it] * step) * scale).toFloat() }
+        if (bits == 0) return FloatArray(points) { (reference * scale).toFloat() }
+        val numbers = Ccsds(bytes, start, end).read(points, bits, block, interval)
+        return FloatArray(points) { ((reference + numbers[it] * step) * scale).toFloat() }
     }
 }
 

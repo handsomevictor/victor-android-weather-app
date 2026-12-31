@@ -180,7 +180,7 @@ class WeatherScreenTest {
         show(loaded())
         val targets = compose.onAllNodes(hasClickAction()).fetchSemanticsNodes()
         val (links, buttons) = targets.partition { SemanticsProperties.Text in it.config }
-        assertEquals(listOf("Weather data by Open-Meteo.com"), links.map { it.config[SemanticsProperties.Text].single().text })
+        assertEquals(listOf("Data: Open-Meteo.com · updated when opened, at most hourly"), links.map { it.config[SemanticsProperties.Text].single().text })
         assertEquals(listOf("Add a place", "Language: English. Switch to 中文."), buttons.map { it.config[SemanticsProperties.ContentDescription].single() })
         val smallest = with(compose.density) { 48.dp.toPx() }
         assertTrue(targets.all { it.size.width >= smallest && it.size.height >= smallest })
@@ -319,9 +319,9 @@ class WeatherScreenTest {
         compose.mainClock.autoAdvance = false
         show(loading)
         compose.mainClock.advanceTimeBy(5_000)
-        compose.onNodeWithText("Still loading", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Waiting for your location or the connection", substring = true).assertDoesNotExist()
         compose.mainClock.advanceTimeBy(1_500)
-        compose.onNodeWithText("Still loading", substring = true).assertExists()
+        compose.onNodeWithText("Waiting for your location or the connection", substring = true).assertExists()
     }
 
     /** In both languages, from a normal phone to the smallest one, and with the largest fonts. */
@@ -350,9 +350,9 @@ class WeatherScreenTest {
             assertTrue(nodes.size > 5)
             val metrics = compose.onAllNodes(isMetric, useUnmergedTree = true).fetchSemanticsNodes()
             assertEquals(6, metrics.size)
-            for (card in metrics) for (text in card.children) {
-                val (top, bottom) = text.positionInRoot.y - card.positionInRoot.y to card.size.height - text.size.height
-                assertTrue("${text.config} leaves its card at $scale: $top of $bottom", top >= 0 && top <= bottom)
+            for (line in metrics) for (text in line.children) {
+                val (top, bottom) = text.positionInRoot.y - line.positionInRoot.y to line.size.height - text.size.height
+                assertTrue("${text.config} leaves its line at $scale: $top of $bottom", top >= 0 && top <= bottom)
             }
             for (node in nodes) {
                 val layout = node.layout()
@@ -369,22 +369,30 @@ class WeatherScreenTest {
         }
     }
 
-    /** Room for four cards in a row would only come from the letters, and "08:43 / 16:59" would break in them. */
-    @Test
-    @Config(qualifiers = "w411dp-h3000dp")
-    fun `small letters do not make the cards smaller`() {
-        var size by mutableStateOf(FontSize.Standard)
+    /** Small tiles side by side had broken words when Android shows everything smaller. */
+    private fun checkTable(isBelow: Boolean) {
         val state = loaded()
-        compose.setContent { WithFontSize(size) { AppTheme(dark = true) { WeatherScreen(state, {}, {}) } } }
-        for (next in listOf(FontSize.Standard, FontSize.Small)) {
-            size = next
-            val (first, second, third) = listOf("Humidity", "UV index", "Pressure").map {
-                compose.onNodeWithText(it, substring = true).fetchSemanticsNode().positionInRoot
-            }
-            assertEquals("$next", first.x, second.x, 0f)
-            assertTrue("$next: $second, $third", second.y < third.y && third.x < second.x)
+        show(state)
+        val lines = compose.onAllNodes(isMetric, useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
+        assertEquals((state.content as WeatherContent.Loaded).page.metrics.size, lines.size)
+        for ((above, below) in lines.zipWithNext()) {
+            assertTrue("$above, $below", below.top >= above.bottom)
+            assertEquals("a column of its own", above.left to above.right, below.left to below.right)
+        }
+        for (line in compose.onAllNodes(isMetric, useUnmergedTree = true).fetchSemanticsNodes()) {
+            val (name, value) = line.children.map { it.boundsInRoot }
+            if (isBelow) assertTrue("$name, $value", value.top >= name.bottom - 1) else assertTrue("$name, $value", value.left >= name.right && value.right >= line.boundsInRoot.right - 1)
         }
     }
+
+    @Test
+    @Config(qualifiers = "w411dp-h3000dp")
+    fun `each value has a line, with its name at the left and the number at the right`() = checkTable(isBelow = false)
+
+    /** Of a phone where everything is set to be shown as small as possible. */
+    @Test
+    @Config(qualifiers = "w600dp-h3000dp")
+    fun `a wide page has the same table`() = checkTable(isBelow = false)
 
     /** The charts and the columns are measured by hand, and must not keep what they have measured before. */
     @Test
@@ -410,7 +418,7 @@ class WeatherScreenTest {
 
     private fun Char.isAsciiLetter() = this in 'a'..'z' || this in 'A'..'Z'
 
-    /** One of the small cards. */
+    /** One of the lines of the table. */
     private val isMetric = SemanticsMatcher("is a metric") { node ->
         node.config.isMergingSemanticsOfDescendants && node.children.size == 2 && node.children.all { SemanticsProperties.Text in it.config }
     }
@@ -459,8 +467,8 @@ class WeatherScreenTest {
             "Next 8 hours", "No rain in the next 8 hours", "Next 8 hours: 7 to 10 degrees",
             "16-day forecast", "Today: Overcast, chance of rain 8%, low 6°, high 10°",
             "Thursday, December 24: Overcast, chance of rain 0%, low 7°, high 11°", "Trend, Wednesday, December 30: Light rain, chance of rain 47%, low 4°, high 10°",
-            "Wind, ", "Humidity, 82%", "Sunrise / sunset, 08:42 / 16:57", "UV index", "Pressure, 1024 hPa", "Visibility, 36 km",
-            "Weather data by Open-Meteo.com",
+            "Wind, ", "Humidity, 82%", "UV index today", "Sunrise / sunset, 08:42 / 16:57", "Visibility, 36 km", "Pressure, 1024 hPa",
+            "Data: Open-Meteo.com",
         )
         var last = -1
         for (stop in stops) {

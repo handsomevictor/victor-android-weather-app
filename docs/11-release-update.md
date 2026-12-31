@@ -8,7 +8,7 @@
 - `x`：大功能或大版本。`y`：小功能和修复。
 - `versionCode` 是一个只增不减的整数。每次 release 加 1。
 - Git tag：`v0.x.y`。一个 tag 对应一个 release。
-- 每个 release 都更新 `CHANGELOG.md`（中文和英文各一段）。
+- 每个 release 都更新 `CHANGELOG.md`（中文和英文各一段）。最多 6 条，每条一句话：中文约 20 个字，最多 40 个；英文最多 100 个字母。小的修正合成一条。`scripts/release_info.py` 检查这些。
 
 ## Release 的产物
 

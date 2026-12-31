@@ -66,12 +66,10 @@ class GlobeView(val camera: GlobeCamera, val centerX: Double, val centerY: Doubl
         return GeoPoint(Math.toDegrees(atan2(place.z, hypot(place.x, place.y))), Math.toDegrees(atan2(place.y, place.x)))
     }
 
-    fun positionOf(place: GeoPoint): ScreenPoint {
-        val latitude = Math.toRadians(place.latitude)
-        val longitude = Math.toRadians(place.longitude)
-        val direction = Direction(cos(latitude) * cos(longitude), cos(latitude) * sin(longitude), sin(latitude))
-        return ScreenPoint(centerX + radius * (direction dot right), centerY - radius * (direction dot up), direction dot front)
-    }
+    fun positionOf(place: GeoPoint): ScreenPoint = positionOf(place.direction())
+
+    fun positionOf(direction: Direction) =
+        ScreenPoint(centerX + radius * (direction dot right), centerY - radius * (direction dot up), direction dot front)
 
     /**
      * The camera after a finger has moved from one position to another, with north always up:
@@ -182,6 +180,12 @@ class Direction(val x: Double, val y: Double, val z: Double) {
     operator fun plus(other: Direction) = Direction(x + other.x, y + other.y, z + other.z)
     operator fun times(factor: Double) = Direction(x * factor, y * factor, z * factor)
     infix fun dot(other: Direction) = x * other.x + y * other.y + z * other.z
+}
+
+/** From the middle of the Earth to this place, see [GlobeView.front]. */
+fun GeoPoint.direction(): Direction {
+    val (north, east) = Math.toRadians(latitude) to Math.toRadians(longitude)
+    return Direction(cos(north) * cos(east), cos(north) * sin(east), sin(north))
 }
 
 /** The same angle between -180 and 180 degrees. */

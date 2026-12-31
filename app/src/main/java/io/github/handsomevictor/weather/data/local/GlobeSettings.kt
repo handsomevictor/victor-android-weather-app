@@ -14,8 +14,8 @@ import java.time.Instant
 
 /** What the user has chosen for the globe. */
 class GlobeSettings(private val store: DataStore<Preferences>) {
-    /** Off until the user wants them, because countries do not agree on some of their borders. */
-    val showsBorders: Flow<Boolean> = store.data.map { it[SHOWS_BORDERS] ?: false }.distinctUntilChanged()
+    /** Can be switched off, because countries do not agree on some of their borders. Those are dashed. */
+    val showsBorders: Flow<Boolean> = store.data.map { it[SHOWS_BORDERS] ?: true }.distinctUntilChanged()
 
     suspend fun setShowsBorders(on: Boolean) {
         store.edit { it[SHOWS_BORDERS] = on }

@@ -13,6 +13,8 @@ Where a pixel lies
     points are the corners of the pixels, not their middles. So a pixel is the mean of its four corners, and the right corners of the
     last column are the first column of the grid.
 
+    A picture with more detail has 3600 x 1800 pixels, 10 for a degree. Only the phone makes them. Everything else is the same.
+
 What a pixel says
 
     A pixel is a whole number from 0 to 255. With p = pixel / 255:
@@ -35,8 +37,8 @@ DRY_BELOW = 0.2
 
 
 def from_grid(grid):
-    """721 x 1440 points become 720 x 1440 pixels."""
-    if grid.shape != (HEIGHT + 1, WIDTH):
+    """721 x 1440 points become 720 x 1440 pixels, or 1801 x 3600 points 1800 x 3600 pixels."""
+    if grid.shape not in ((HEIGHT + 1, WIDTH), (1801, 3600)):
         raise ValueError("the grid has %s points" % " x ".join(map(str, grid.shape)))
     rows = (grid[:-1] + grid[1:]) / 2
     return (rows + np.roll(rows, -1, axis=1)) / 2

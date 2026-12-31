@@ -26,16 +26,16 @@ class GlobeSettingsTest {
     }
 
     @Test
-    fun `there are no borders until the user wants them, and they are still there after a new start`() {
-        run {
-            assertEquals(false, it.showsBorders.first())
-            it.setShowsBorders(true)
-        }
+    fun `there are borders until the user switches them off, and they stay off after a new start`() {
         run {
             assertEquals(true, it.showsBorders.first())
             it.setShowsBorders(false)
         }
-        run { assertEquals(false, it.showsBorders.first()) }
+        run {
+            assertEquals(false, it.showsBorders.first())
+            it.setShowsBorders(true)
+        }
+        run { assertEquals(true, it.showsBorders.first()) }
     }
 
     @Test

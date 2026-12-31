@@ -1,6 +1,7 @@
 package io.github.handsomevictor.weather.ui.globe
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
@@ -102,7 +103,7 @@ private fun LayerChip(text: String, isSelected: Boolean, style: TextStyle, paddi
 
 /** Only when the user has left the first view. */
 @Composable
-internal fun HomeButton(isVisible: Boolean, onClick: () -> Unit) {
+internal fun HomeButton(isVisible: MutableTransitionState<Boolean>, onClick: () -> Unit) {
     val fade = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     val grow = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
     val description = stringResource(R.string.globe_home)

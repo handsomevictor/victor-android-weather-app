@@ -29,5 +29,5 @@ internal val AppTypography = Typography(
     labelSmall = style(11.sp, FontWeight.Normal),
 )
 
-/** The small title of a card or of a part of a page. Larger than the notes, and smaller than what the card is about. */
-val Typography.sectionTitle: TextStyle get() = labelLarge
+/** The title of a card or of a part of a page. In the colour of the text: it must stand out from the texts below it, which are nearly as large. */
+val Typography.sectionTitle: TextStyle get() = titleSmall.copy(fontWeight = FontWeight.Bold)

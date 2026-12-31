@@ -69,9 +69,16 @@ internal enum class LabelSide {
  * @param mark the dot, with the ring around it.
  * @param size of the label. Null when it has none.
  * @param distance from the middle of the dot to the label.
+ * @param avoids what this label never lies on, besides what the [LabelRoom] says.
  */
-internal class LabelSpot(val key: Any, val dot: Offset, val mark: Rect, val size: Size?, private val distance: Float) {
+internal class LabelSpot(
+    val key: Any, val dot: Offset, val mark: Rect, val size: Size?, private val distance: Float,
+    private val avoids: List<Rect> = emptyList(),
+) {
     fun areaAt(side: LabelSide): Rect = side.areaAt(dot, size!!, distance)
+
+    /** From something of this place to the next thing that it must not touch. */
+    fun spaceAround(area: Rect, room: LabelRoom): Float = minOf(room.around(area), avoids.minOfOrNull(area::distanceTo) ?: Float.POSITIVE_INFINITY)
 }
 
 /**
@@ -96,21 +103,22 @@ internal fun labelSides(
         val last = before[spot.key]
         val forDot = if (isNew || last != null) 0f else gap
         // A label without its dot says nothing. And of two places that look like one, only the first has a number.
-        val isDotFree = room.around(spot.mark) >= forDot && labels.all { (other, label) ->
+        val isDotFree = spot.spaceAround(spot.mark, room) >= forDot && labels.all { (other, label) ->
             other.mark.distanceTo(spot.mark) >= forDot && label.distanceTo(spot.mark) >= forDot
         }
         if (!isDotFree) continue
         fun isFree(side: LabelSide): Boolean {
             val area = spot.areaAt(side)
             val needed = if (isNew || side == last) gap else gap + lead
-            return room.around(area) >= needed && labels.values.all { it.distanceTo(area) >= needed }
+            return spot.spaceAround(area, room) >= needed && labels.values.all { it.distanceTo(area) >= needed }
         }
-        fun hidesNoDot(side: LabelSide): Boolean {
+        fun hidesNone(side: LabelSide, others: Collection<LabelSpot>): Boolean {
             val needed = if (isNew || side == last) 0f else lead
-            return spots.all { it === spot || it.mark.distanceTo(spot.areaAt(side)) >= needed }
+            return others.all { it === spot || it.mark.distanceTo(spot.areaAt(side)) >= needed }
         }
-        // It rather hides the dot of another place than not to be there.
-        val free = LabelSide.entries.filter(::isFree)
+        fun hidesNoDot(side: LabelSide) = hidesNone(side, spots)
+        // It rather hides the dot of another place than not to be there. But not one with a label, which would say nothing without it.
+        val free = LabelSide.entries.filter { isFree(it) && hidesNone(it, labels.keys) }
         val side = free.firstOrNull(::hidesNoDot) ?: free.firstOrNull() ?: continue
         labels[spot] = spot.areaAt(side)
         sides[spot.key] = side
@@ -145,12 +153,16 @@ internal class LabelFades(private val scope: CoroutineScope, private val fade: A
     /** Whether it does not go away from there. */
     fun stays(key: Any): Boolean = labels[key]?.run { side == wanted } != false
 
-    /** @param all every place, also those without a label now. */
+    /**
+     * @param all every place, also those without a label now. The cities of the world are not among them, because they are too many: they come
+     * with their first label, and are forgotten when it is gone.
+     */
     fun show(sides: Map<Any, LabelSide>, all: Set<Any>) {
-        labels.keys.retainAll(all)
-        for (key in all) {
+        fun isOver(key: Any) = key !is GlobeCity || key !in sides && labels[key]?.run { wanted == null && alpha.value == 0f } == true
+        for (key in labels.keys.toList()) if (key !in all && isOver(key)) labels.remove(key)
+        for (key in all + sides.keys + labels.keys) {
             val side = sides[key]
-            val label = labels.getOrPut(key) { Label(side) }
+            val label = labels.getOrPut(key) { Label(if (key is GlobeCity) null else side) }
             if (label.wanted == side) continue
             label.wanted = side
             label.job?.cancel()
@@ -182,7 +194,7 @@ internal fun rememberLabelFades(
 
 /** A label on the screen. */
 @Immutable
-internal data class ShownLabel(val key: Any, val text: String, val area: Rect, val alpha: Float)
+internal data class ShownLabel(val key: Any, val text: String, val area: Rect, val alpha: Float, val side: LabelSide)
 
 /** What is drawn on the page. No other node knows it, and tests must be able to measure it. A screen reader ignores it. */
 internal data class DrawnGlobe(val window: GlobeWindow, val labels: List<ShownLabel>)

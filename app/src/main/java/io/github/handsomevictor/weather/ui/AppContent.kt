@@ -21,6 +21,7 @@ import io.github.handsomevictor.weather.debug.DebugScreen
 import io.github.handsomevictor.weather.debug.SkyGalleryScreen
 import io.github.handsomevictor.weather.debug.WidgetGalleryScreen
 import io.github.handsomevictor.weather.ui.alerts.AlertDiagnosticsScreen
+import io.github.handsomevictor.weather.ui.alerts.AlertHistoryScreen
 import io.github.handsomevictor.weather.ui.alerts.AlertScreen
 import io.github.handsomevictor.weather.ui.alerts.AlertSettingsScreen
 import io.github.handsomevictor.weather.ui.alerts.OpenTappedAlert
@@ -31,6 +32,7 @@ import io.github.handsomevictor.weather.ui.globe.GlobeScreen
 import io.github.handsomevictor.weather.ui.navigation.AboutRoute
 import io.github.handsomevictor.weather.ui.navigation.AlertDebugRoute
 import io.github.handsomevictor.weather.ui.navigation.AlertDiagnosticsRoute
+import io.github.handsomevictor.weather.ui.navigation.AlertHistoryRoute
 import io.github.handsomevictor.weather.ui.navigation.AlertRoute
 import io.github.handsomevictor.weather.ui.navigation.AlertSettingsRoute
 import io.github.handsomevictor.weather.ui.navigation.BottomBar
@@ -90,7 +92,8 @@ fun AppContent(tappedAlert: String?, onAlertOpened: () -> Unit, isWidgetTapped: 
             entry<LibrariesRoute> { LibrariesScreen(onOpen = navigation::open, onBack = navigation::back) }
             entry<LicenceRoute> { LicenceScreen(it.licence, onBack = navigation::back) }
             entry<AlertSettingsRoute> { AlertSettingsScreen(onBack = navigation::back, onOpen = navigation::open) }
-            entry<AlertDiagnosticsRoute> { AlertDiagnosticsScreen(onBack = navigation::back, onOpen = navigation::open) }
+            entry<AlertDiagnosticsRoute> { AlertDiagnosticsScreen(onBack = navigation::back) }
+            entry<AlertHistoryRoute> { AlertHistoryScreen(onBack = navigation::back, onOpen = navigation::open) }
             entry<AlertRoute> { AlertScreen(it.id, onBack = navigation::back) }
             entry<MeteoFranceKeyRoute> { MeteoFranceKeyScreen(onBack = navigation::back) }
             entry<AlertDebugRoute> { AlertDebugScreen(onBack = navigation::back, onOpen = { navigation.open(AlertRoute(it)) }) }

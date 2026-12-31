@@ -3,7 +3,7 @@
 import unittest
 
 import release_info
-from release_info import NotReady, check_languages, check_tag, release_notes, version
+from release_info import NotReady, check_languages, check_short, check_tag, release_notes, version
 
 CHANGELOG = """# Changelog
 
@@ -47,6 +47,23 @@ class ReleaseInfoTest(unittest.TestCase):
         for missing in ("0.1", "0.10", "0.2.0"):
             with self.assertRaises(NotReady):
                 release_notes(CHANGELOG, missing)
+
+    def test_the_notes_are_short(self):
+        def notes(chinese, english):
+            return "### 中文\n\n%s\n### English\n\n%s" % ("".join("- %s\n" % entry for entry in chinese), "".join("- %s\n" % entry for entry in english))
+        check_short(notes(["一" * 40] * 6, ["O" * 100] * 6))
+        check_short(release_notes(CHANGELOG, "0.10.0")[1])
+        # A long entry has several lines.
+        for wrong in (notes(["一"] * 7, ["One"] * 7), notes(["一" * 41], ["One"]), notes(["一"], ["One and\n  " + "two " * 30]),
+                      notes(["一。二。"], ["One"]), notes(["一"], ["One. Two."]), notes(["一"], ["One"]) + "\n* Two\n"):
+            with self.assertRaises(NotReady, msg=wrong):
+                check_short(wrong)
+
+    def test_the_notes_of_this_version_are_ready(self):
+        name, _ = version((release_info.ROOT / release_info.BUILD).read_text())
+        notes = release_notes((release_info.ROOT / "CHANGELOG.md").read_text(), name)[1]
+        check_languages(notes)
+        check_short(notes)
 
     def test_both_languages_have_the_same_entries(self):
         check_languages(release_notes(CHANGELOG, "0.10.0")[1])

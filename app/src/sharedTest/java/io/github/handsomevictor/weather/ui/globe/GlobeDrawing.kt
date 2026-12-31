@@ -176,9 +176,29 @@ internal class GlobeDrawing(private val compose: ComposeContentTestRule, private
         val half = gray(GlobeValues(light, 0.5f, null, 0f))
         assertEquals(0.4f, half.red, 0.01f)
         assertEquals(0.9f, half.blue, 0.01f)
+        // A part of one of them comes from the picture with more detail.
+        val detailed = picture(DETAILED_WIDTH, DETAILED_HEIGHT) { _, _ -> 153 }
+        assertEquals(0.6f, gray(GlobeValues(dark, 0f, null, 0f, detailed, 1f)).red, 0.01f)
+        assertEquals(0.3f, gray(GlobeValues(dark, 0.75f, null, 0f, detailed, 0.25f)).red, 0.01f)
+        assertEquals(0.55f, gray(GlobeValues(dark, 0.25f, light, 0.25f, detailed, 0.5f)).red, 0.01f)
         val faded = gray(GlobeValues(light, 1f, null, 0f), colorful = 0f)
         assertEquals(0f, faded.red, 0.01f)
         assertEquals(1f, faded.blue, 0.01f)
+    }
+
+    /** A light square of 0.6 degrees, once in the usual picture and once in the detailed one. */
+    fun moreDetailIsAtTheSamePlace() {
+        val usual = picture { _, _ -> 0 }
+        for (place in listOf(GeoPoint(48.0, 2.0), GeoPoint(-33.0, 179.9), GeoPoint(10.0, -120.0))) for (zoom in listOf(4.0, 16.0)) {
+            val (column, row) = ((place.longitude + 180) * 10).roundToInt() to ((90 - place.latitude) * 10).roundToInt()
+            val detailed = picture(DETAILED_WIDTH, DETAILED_HEIGHT) { x, y ->
+                if ((x - column + 1800).mod(3600) - 1800 in -3..2 && y - row in -3..2) 255 else 0
+            }
+            val picture = draw(GlobeCamera(place.latitude, place.longitude, zoom = zoom), GlobeValues(usual, 0f, null, 0f, detailed, 1f))
+            val expected = picture.view.positionOf(place)
+            val (x, y) = picture.middleOfLight(expected.x, expected.y, reach = picture.view.radius * 0.02) ?: error("nothing at $place")
+            assertTrue("$place at $zoom: $x $y", hypot(x - expected.x, y - expected.y) < 0.8)
+        }
     }
 
     fun nextToTheGlobeThereIsNothing() {
@@ -234,11 +254,13 @@ internal class GlobeDrawing(private val compose: ComposeContentTestRule, private
         const val MARGIN = 30.0
         const val VALUES_WIDTH = GlobePicture.VALUES_WIDTH
         const val VALUES_HEIGHT = GlobePicture.VALUES_HEIGHT
+        const val DETAILED_WIDTH = GlobePicture.DETAILED_WIDTH
+        const val DETAILED_HEIGHT = GlobePicture.DETAILED_HEIGHT
         const val LINES_WIDTH = GlobePicture.LINES_WIDTH
         const val LINES_HEIGHT = GlobePicture.LINES_HEIGHT
 
         val COLORS = GlobeColors(
-            isDark = true, sea = Color.Blue, land = Color.Green, line = Color.Red, halo = Color.Red,
+            isDark = true, sea = Color.Blue, land = Color.Green, line = Color.Red, halo = Color.Red, city = Color.Red,
             temperature = emptyList(), precipitation = emptyList(),
         )
 

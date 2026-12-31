@@ -12,10 +12,12 @@ import io.github.handsomevictor.weather.domain.alerts.FrenchZones
 import io.github.handsomevictor.weather.domain.alerts.leftAt
 import io.github.handsomevictor.weather.domain.alerts.partsAtItsLevel
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
@@ -144,7 +146,7 @@ class OfficialAlerts(
     private suspend fun learn(answers: AlertAnswers, reason: CheckReason? = null, first: Learned? = null): Learned = saving.withLock {
         var learned: Learned?
         do learned = tryToLearn(answers, reason, first) while (learned == null)
-        dao.deleteLogBefore((now() - LOG_KEPT_FOR).epochSecond)
+        dao.deleteLogBefore((now() - ALERTS_KEPT_FOR).epochSecond)
         learned
     }
 
@@ -225,9 +227,12 @@ class OfficialAlerts(
         ::diagnosticsOf,
     ).distinctUntilChanged().flowOn(background)
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     private fun detections(count: Int): Flow<List<AlertDetection>> =
-        combine(dao.observeDetections(count), dao.observeDetected(count), dao.observeMatches(), places) { rows, alerts, matches, all ->
-            detectionsOf(rows, alerts.mapNotNull { it.toTracked(json)?.state?.alert }, matches, all.associateWith { zones.of(it) })
+        dao.observeDetections(ENOUGH_CHANGES).map { it.byAlert().take(count) }.distinctUntilChanged().flatMapLatest { logged ->
+            combine(dao.observeWith(logged.map { it.id }), dao.observeMatches(), places) { alerts, matches, all ->
+                detectionsOf(logged, alerts.mapNotNull { it.toTracked(json)?.state?.alert }, matches, all.associateWith { zones.of(it) })
+            }
         }
 
     override suspend fun setTestAlert(level: AlertLevel?, end: Instant, startAgain: Boolean) = withContext(background) {
@@ -245,10 +250,11 @@ class OfficialAlerts(
     private suspend fun known(): List<TrackedAlert> = dao.alerts().mapNotNull { it.toTracked(json) }
 
     private companion object {
-        val LOG_KEPT_FOR: Duration = Duration.ofDays(90)
-
         /** Lines of the log. With a check every quarter of an hour there are about 100 a day, and some more for the widgets. */
         const val ENOUGH_FOR_A_DAY = 400
+
+        /** Lines about alerts. The last ten alerts are among them, also when each of them has changed many times. */
+        const val ENOUGH_CHANGES = 300
     }
 }
 

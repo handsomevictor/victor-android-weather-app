@@ -86,12 +86,13 @@ class ForeignAlertsTest : OfficialAlertsTestBase() {
         alerts.check(CheckReason.Periodic)
         val found = alerts.diagnostics.first().detections.single()
         assertEquals(listOf("Niagara Falls") to "Wind Advisory", found.places.map { it.name } to found.alert?.texts?.single()?.event)
-        // Long after its end only the log knows it.
-        clock.time += Duration.ofDays(9)
+        // Long after its end it can still be opened, as long as it is in the list.
+        clock.time += Duration.ofDays(80)
         servers.messages.clear()
         repeat(3) { later(15) }
-        val old = alerts.diagnostics.first().detections.single { it.action == AlertAction.New }
-        assertEquals(listOf("Niagara Falls") to null, old.places.map { it.name } to old.alert)
+        val old = alerts.diagnostics.first().detections.single()
+        assertEquals(listOf("Niagara Falls") to "Wind Advisory", old.places.map { it.name } to old.alert?.texts?.single()?.event)
+        assertEquals(old.alert, alerts.alert(old.alertId).first()?.alert)
         remove("Niagara Falls")
         assertEquals(emptyList<AlertDetection>(), alerts.diagnostics.first().detections)
     }
@@ -106,7 +107,7 @@ class ForeignAlertsTest : OfficialAlertsTestBase() {
         assertEquals(listOf(here), alerts.diagnostics.first().detections.single().places)
         database.places().put(checkNotNull(database.places().currentLocation()).copy(name = "Reykjavík", gridId = "64.14,-21.90"))
         later(15)
-        assertEquals(emptyList<Place>(), alerts.diagnostics.first().detections.first { it.action == AlertAction.New }.places)
+        assertEquals(emptyList<Place>(), alerts.diagnostics.first().detections.single().places)
     }
 
     @Test

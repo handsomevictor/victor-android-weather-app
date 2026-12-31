@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import io.github.handsomevictor.weather.R
 import io.github.handsomevictor.weather.data.repo.AlertCoverage
+import io.github.handsomevictor.weather.data.repo.AlertDiagnostics
 import io.github.handsomevictor.weather.data.repo.CheckInterval
 import io.github.handsomevictor.weather.domain.Place
 import io.github.handsomevictor.weather.domain.alerts.AlertLevel
@@ -49,6 +50,7 @@ import io.github.handsomevictor.weather.ui.components.SettingsRow
 import io.github.handsomevictor.weather.ui.components.SwitchRow
 import io.github.handsomevictor.weather.ui.components.withBreaksInLongNames
 import io.github.handsomevictor.weather.ui.navigation.AlertDiagnosticsRoute
+import io.github.handsomevictor.weather.ui.navigation.AlertHistoryRoute
 import io.github.handsomevictor.weather.ui.navigation.AlertSettingsRoute
 import io.github.handsomevictor.weather.ui.theme.AppTheme
 import io.github.handsomevictor.weather.ui.theme.Dimens
@@ -63,12 +65,16 @@ interface AlertSettingsActions {
     fun setInterval(interval: CheckInterval)
 }
 
-/** The line on the first page of the settings. */
+/** The lines on the first page of the settings. */
 @Composable
 fun AlertSettingsCard(onOpen: (NavKey) -> Unit) {
     SettingsCard(stringResource(R.string.alerts_title)) {
         SettingsRow(
             stringResource(R.string.alerts_official), stringResource(R.string.alerts_row_text), onClick = { onOpen(AlertSettingsRoute) },
+        ) { Chevron() }
+        SettingsRow(
+            stringResource(R.string.alerts_history), stringResource(R.string.alerts_history_text, AlertDiagnostics.DETECTIONS),
+            onClick = { onOpen(AlertHistoryRoute) },
         ) { Chevron() }
     }
 }

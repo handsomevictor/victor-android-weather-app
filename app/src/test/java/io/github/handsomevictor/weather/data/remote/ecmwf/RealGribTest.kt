@@ -13,17 +13,22 @@ class RealGribTest {
         val folder = System.getenv("VAW_GRIB")
         assumeTrue(folder != null)
         val run = Instant.parse(File(folder, "run.txt").readText().trim())
-        fun read(name: String) = readGrib(File(folder, "$name.grib2").readBytes(), run)
+        fun read(name: String, grid: EcmwfGrid = EcmwfGrid.Whole) = readGrib(File(folder, "$name.grib2").readBytes(), run, grid)
         val pictures = mapOf(
             "t2m" to GlobePixels.temperature(read("2t_003")), "precip_000" to GlobePixels.precipitation(null, read("tp_003")),
             "precip_003" to GlobePixels.precipitation(read("tp_003"), read("tp_006")),
+            "detailed_t2m" to EcmwfGrid.Detailed.let { GlobePixels.temperature(read("detailed_2t_003", it), it) },
+            "detailed_precip" to EcmwfGrid.Detailed.let { GlobePixels.precipitation(read("detailed_tp_003", it), read("detailed_tp_006", it), it) },
         )
         for ((name, pixels) in pictures) {
             val expected = File(folder, "$name.raw").readBytes()
             assertEquals(name, expected.size, pixels.size)
             assertEquals("$name: different pixels", 0, pixels.indices.count { pixels[it] != expected[it] })
         }
-        val sizes = pictures.values.map { greyPng(it, GlobePixels.WIDTH, GlobePixels.HEIGHT).size }
+        val sizes = pictures.values.map { pixels ->
+            val grid = EcmwfGrid.entries.first { it.width * it.height == pixels.size }
+            greyPng(pixels, grid.width, grid.height).size
+        }
         println("The same pictures as with the software of ECMWF: ${pictures.keys}, $sizes bytes")
     }
 }

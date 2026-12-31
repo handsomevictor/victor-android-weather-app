@@ -26,8 +26,8 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 
 /**
- * Makes the pictures of the globe on the phone, from the open data of ECMWF. Of each file of 100 MB, it only loads the 0.3 MB that it needs.
- * docs/api-notes.md describes the files.
+ * Makes the pictures of the globe on the phone, from the open data of ECMWF. Of each file of 100 MB, it only loads the 0.3 MB that it needs,
+ * or 1.4 to 1.8 MB for a picture with more detail. docs/api-notes.md describes the files.
  *
  * @param address ends with a slash.
  */
@@ -38,7 +38,11 @@ class EcmwfGlobe(
     @Serializable
     private class Entry(val param: String, @SerialName("_offset") val offset: Long, @SerialName("_length") val length: Int)
 
-    private class Step(val run: Instant, val hours: Int)
+    private class Step(val run: Instant, val hours: Int, val grid: EcmwfGrid) {
+        val name get() = "$run $hours $grid"
+    }
+
+    private class Parts(val layer: GlobeLayer, val run: Instant, val hours: Int, val grid: EcmwfGrid)
 
     private val oneAtATime = Mutex()
     private val entries = latest<String, List<Entry>>(LAST_STEP / BETWEEN_STEPS + 1)
@@ -50,7 +54,7 @@ class EcmwfGlobe(
         for (run in runs(now).takeWhile { known == null || it > known }) {
             val published = try {
                 // One byte is enough to know that it is there. All steps come at the same time.
-                http.stream(address(Step(run, LAST_STEP), "index"), { headersOf("Range", "bytes=0-0") }, RETRIES) { it.headers.getInstant("Last-Modified") }
+                http.stream(address(Step(run, LAST_STEP, EcmwfGrid.Whole), "index"), { headersOf("Range", "bytes=0-0") }, RETRIES) { it.headers.getInstant("Last-Modified") }
             } catch (e: HttpStatusException) {
                 if (e.status == NOT_FOUND) continue else throw e
             }
@@ -62,32 +66,41 @@ class EcmwfGlobe(
     }
 
     override suspend fun picture(frame: GlobeFrame): ByteArray {
-        val (layer, run, hours) = parts(frame.file)
-        val step = Step(run, hours)
-        return when (layer) {
+        val parts = parts(frame.file)
+        val (run, grid) = parts.run to parts.grid
+        val step = Step(run, parts.hours, grid)
+        return when (parts.layer) {
             GlobeLayer.Temperature -> {
                 val message = message(step, "2t")
-                withContext(computation) { png(GlobePixels.temperature(readGrib(message, run))) }
+                withContext(computation) { png(GlobePixels.temperature(readGrib(message, run, grid), grid), grid) }
             }
             GlobeLayer.Precipitation -> {
                 // Nothing has fallen yet at the start.
-                val before = if (hours == 0) null else amount(step)
-                val after = amount(Step(run, hours + BETWEEN_STEPS))
-                withContext(computation) { png(GlobePixels.precipitation(before?.let { readGrib(it, run) }, readGrib(after, run))) }
+                val before = if (step.hours == 0) null else amount(step)
+                val after = amount(Step(run, step.hours + BETWEEN_STEPS, grid))
+                withContext(computation) {
+                    png(GlobePixels.precipitation(before?.let { readGrib(it, run, grid) }, readGrib(after, run, grid), grid), grid)
+                }
             }
         }
     }
 
-    private fun png(pixels: ByteArray) = greyPng(pixels, GlobePixels.WIDTH, GlobePixels.HEIGHT)
-
-    private suspend fun amount(step: Step): ByteArray {
-        val name = "${step.run} ${step.hours}"
-        return oneAtATime.withLock { amounts[name] } ?: message(step, "tp").also { oneAtATime.withLock { amounts[name] = it } }
+    /** They come two hours after the others. Until then the forecast before has one for the same time. */
+    override fun detailed(frame: GlobeFrame): List<GlobeFrame> {
+        val parts = parts(frame.file)
+        return listOf(0, BETWEEN_RUNS).map { earlier ->
+            GlobeFrame(frame.valid, DETAILED + name(parts.layer, parts.run - Duration.ofHours(earlier.toLong()), parts.hours + earlier))
+        }
     }
+
+    private fun png(pixels: ByteArray, grid: EcmwfGrid) = greyPng(pixels, grid.width, grid.height)
+
+    private suspend fun amount(step: Step): ByteArray =
+        oneAtATime.withLock { amounts[step.name] } ?: message(step, "tp").also { oneAtATime.withLock { amounts[step.name] = it } }
 
     private suspend fun message(step: Step, param: String): ByteArray {
         val entry = requireNotNull(entriesOf(step).find { it.param == param }) { "No $param" }
-        // The largest so far has 0.4 MB.
+        // The largest so far has 1.8 MB.
         require(entry.length in 1..5_000_000) { "Impossible length" }
         val range = "bytes=${entry.offset}-${entry.offset + entry.length - 1}"
         return http.stream(address(step, "grib2"), { headersOf("Range", range) }, RETRIES) { response ->
@@ -98,27 +111,29 @@ class EcmwfGlobe(
     }
 
     private suspend fun entriesOf(step: Step): List<Entry> {
-        val name = "${step.run} ${step.hours}"
-        return oneAtATime.withLock { entries[name] } ?: run {
+        return oneAtATime.withLock { entries[step.name] } ?: run {
             val text = http.get(address(step, "index"), isKept = false, retries = RETRIES).text
             val found = withContext(computation) {
                 text.lineSequence().filter { it.isNotBlank() }.map { json.decodeFromString<Entry>(it) }.filter { it.param in PARAMS }.toList()
             }
-            oneAtATime.withLock { entries[name] = found }
+            oneAtATime.withLock { entries[step.name] = found }
             found
         }
     }
 
     private fun address(step: Step, ending: String): HttpUrl {
         val start = step.run.atZone(ZoneOffset.UTC)
-        val folder = "${DAY.format(start)}/${HOUR.format(start)}z/ifs/0p25/oper"
-        return address.newBuilder().addPathSegments("$folder/${DAY.format(start)}${HOUR.format(start)}0000-${step.hours}h-oper-fc.$ending").build()
+        val (resolution, part) = when (step.grid) {
+            EcmwfGrid.Whole -> "0p25" to ""
+            EcmwfGrid.Detailed -> "0p1" to "-sfc"
+        }
+        val folder = "${DAY.format(start)}/${HOUR.format(start)}z/ifs/$resolution/oper"
+        return address.newBuilder().addPathSegments("$folder/${DAY.format(start)}${HOUR.format(start)}0000-${step.hours}h-oper-fc$part.$ending").build()
     }
 
     private fun forecast(run: Instant, published: Instant): GlobeForecast {
         fun frames(layer: GlobeLayer, last: Int) = (0..last step BETWEEN_STEPS).map { hours ->
-            val name = "${prefix(layer)}_${NAME.format(run.atZone(ZoneOffset.UTC))}_${hours.toString().padStart(3, '0')}.png"
-            GlobeFrame(run + Duration.ofHours(hours.toLong()), name)
+            GlobeFrame(run + Duration.ofHours(hours.toLong()), name(layer, run, hours))
         }
         return GlobeForecast(
             run, published, ATTRIBUTION.replace("%d", run.atZone(ZoneOffset.UTC).year.toString()),
@@ -129,10 +144,14 @@ class EcmwfGlobe(
         )
     }
 
-    private fun parts(file: String): Triple<GlobeLayer, Instant, Int> {
-        val (prefix, day, hour, step) = requireNotNull(FILE.matchEntire(file)) { "Not one of our names" }.destructured
+    private fun name(layer: GlobeLayer, run: Instant, hours: Int) =
+        "${prefix(layer)}_${NAME.format(run.atZone(ZoneOffset.UTC))}_${hours.toString().padStart(3, '0')}.png"
+
+    private fun parts(file: String): Parts {
+        val (detailed, prefix, day, hour, step) = requireNotNull(FILE.matchEntire(file)) { "Not one of our names" }.destructured
         val run = LocalDate.parse(day, DAY).atTime(hour.toInt(), 0).toInstant(ZoneOffset.UTC)
-        return Triple(GlobeLayer.entries.first { prefix(it) == prefix }, run, step.toInt())
+        val grid = if (detailed.isEmpty()) EcmwfGrid.Whole else EcmwfGrid.Detailed
+        return Parts(GlobeLayer.entries.first { prefix(it) == prefix }, run, step.toInt(), grid)
     }
 
     private fun prefix(layer: GlobeLayer) = when (layer) {
@@ -159,13 +178,14 @@ class EcmwfGlobe(
         private const val BETWEEN_RUNS = 6
         private const val BETWEEN_STEPS = 3
         private const val LAST_STEP = 48
+        private const val DETAILED = "detailed_"
 
         /** There is another source. */
         private const val RETRIES = 1
         private const val NOT_FOUND = 404
         private const val PART = 206
         private val PARAMS = setOf("2t", "tp")
-        private val FILE = Regex("(t2m|precip)_(\\d{8})(\\d{2})_(\\d{3})\\.png")
+        private val FILE = Regex("($DETAILED)?(t2m|precip)_(\\d{8})(\\d{2})_(\\d{3})\\.png")
         private val DAY = DateTimeFormatter.ofPattern("yyyyMMdd")
         private val HOUR = DateTimeFormatter.ofPattern("HH")
         private val NAME = DateTimeFormatter.ofPattern("yyyyMMddHH")

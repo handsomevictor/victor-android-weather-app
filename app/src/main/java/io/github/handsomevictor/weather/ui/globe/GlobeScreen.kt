@@ -1,5 +1,6 @@
 package io.github.handsomevictor.weather.ui.globe
 
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -31,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.handsomevictor.weather.R
 import io.github.handsomevictor.weather.core.Units
 import io.github.handsomevictor.weather.domain.globe.GeoPoint
+import io.github.handsomevictor.weather.domain.globe.GlobeLayer
 import io.github.handsomevictor.weather.ui.theme.LocalReduceMotion
 import io.github.handsomevictor.weather.ui.theme.LocalUnits
 import kotlinx.coroutines.delay
@@ -43,8 +45,7 @@ internal interface GlobeActions {
     /** The user has seen that something is missing and wants it now. */
     fun retry()
 
-    /** @param saved when the point belongs to a place of the user. */
-    fun choose(point: GeoPoint, saved: GlobePlace?)
+    fun choose(target: GlobeTarget)
     fun askForWeather()
     fun add()
     fun close()
@@ -56,18 +57,20 @@ internal fun GlobeScreen(model: GlobeViewModel = hiltViewModel()) {
     val point by model.point.collectAsStateWithLifecycle()
     val pictures = model.pictures.collectAsStateWithLifecycle()
     val lines = model.lines.collectAsStateWithLifecycle()
+    val cities by model.cities.collectAsStateWithLifecycle()
     val locale = LocalConfiguration.current.locales[0]
     LaunchedEffect(locale) { model.onLanguage(locale) }
     LifecycleResumeEffect(model) {
         model.refresh()
         onPauseOrDispose {}
     }
-    state?.let { GlobeScreen(it, pictures, lines, point, LocalUnits.current, model) }
+    state?.let { GlobeScreen(it, pictures, lines, point, LocalUnits.current, model, cities) }
 }
 
 /**
  * @param pictures changes while the globe is drawn, like the [lines]. Mostly drawing reads them, so they are given as a [State].
  * @param point what the sheet shows. Null when it is closed.
+ * @param cities of the world, see [globeCities].
  */
 @Composable
 internal fun GlobeScreen(
@@ -77,6 +80,7 @@ internal fun GlobeScreen(
     point: GlobePointState?,
     units: Units,
     actions: GlobeActions,
+    cities: List<GlobeCity> = emptyList(),
 ) {
     val resources = LocalResources.current
     // In another language, the resources are still the same object.
@@ -93,13 +97,14 @@ internal fun GlobeScreen(
     val density = LocalDensity.current
     val title = stringResource(R.string.globe_point)
     val aboutPoint = @Composable { it: GlobePointState -> PointSheet(it, page, state, texts, reader, actions) }
-    val hasHomeButton = page.isAway && point == null
+    val homeButton = remember { MutableTransitionState(false) }
+    homeButton.targetState = page.isAway && point == null
     BoxWithConstraints {
         val isWide = density.isBesideControls(IntSize(constraints.maxWidth, constraints.maxHeight))
         val layout = @Composable {
             GlobeLayout(
                 onWindow = { page.motion.window = it },
-                globe = { Globe(page, state, pictures, lines, reader, point?.point, units, actions) },
+                globe = { Globe(page, state, pictures, lines, reader, point?.point, units, actions, cities) },
                 layers = { LayerChoice(page.layer, { page.layer = it }) },
                 card = {
                     val card = @Composable { Card(page, state, pictures, texts, units, actions, isCovered = point != null) }
@@ -112,11 +117,12 @@ internal fun GlobeScreen(
                         card()
                     }
                 },
-                corner = { HomeButton(hasHomeButton, page::goHome) },
+                corner = { HomeButton(homeButton, page::goHome) },
                 isCardShort = state.hasOnlyProblem,
                 room = room,
                 onLabelRoom = { page.controls = it },
-                isCornerFree = !hasHomeButton,
+                // Not while it goes: a label must not come below it.
+                isCornerFree = !homeButton.currentState && !homeButton.targetState,
                 isPointInCard = isWide && point != null,
             )
         }
@@ -143,15 +149,19 @@ internal fun GlobeScreen(
 @Composable
 private fun Globe(
     page: GlobePage, state: GlobeState, pictures: State<LoadedPictures>, lines: State<GlobeLines?>, reader: GlobeReader, chosen: GeoPoint?,
-    units: Units, actions: GlobeActions,
+    units: Units, actions: GlobeActions, cities: List<GlobeCity>,
 ) {
     val colors = globeColors()
     val scenes = rememberGlobeScenes(page.layer, page.pictures, colors, page.time, pictures)
     val chosenTime = if (page.time.isNow) null else page.pictures?.frames?.getOrNull(page.time.step)?.valid
-    val markers = rememberGlobeMarkers(state.places, chosenTime, units)
+    val cityTexts = rememberGlobeCityTexts()
+    val cityMarkers = remember(cities, cityTexts, colors, page.layer) {
+        GlobeMarkers.Cities(cities, cityTexts, colors, hasNumbers = page.layer == GlobeLayer.Temperature)
+    }
+    val markers = rememberGlobeMarkers(state.places, chosenTime, units, cityMarkers)
     GlobeCanvas(
-        page.motion, page.time, scenes, lines, pictures, markers, { page.labelRoom }, chosen, reader,
-        onChoose = { point, saved -> if (point == null) actions.close() else actions.choose(point, saved) },
+        page.motion, page.time, scenes, lines, pictures, units, markers, { page.labelRoom }, chosen, reader,
+        onChoose = { if (it == null) actions.close() else actions.choose(it) },
     )
 }
 

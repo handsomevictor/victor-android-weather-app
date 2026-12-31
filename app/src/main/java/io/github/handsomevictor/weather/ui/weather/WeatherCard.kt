@@ -4,77 +4,63 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import io.github.handsomevictor.weather.ui.components.FittingName
 import io.github.handsomevictor.weather.ui.components.TextWithDots
 import io.github.handsomevictor.weather.ui.components.WholeWords
 import io.github.handsomevictor.weather.ui.theme.AppTheme
 import io.github.handsomevictor.weather.ui.theme.Dimens
 import io.github.handsomevictor.weather.ui.theme.sectionTitle
 
-/** A card with a small title. The content sets its own space at the sides, because a chart needs none. */
+/**
+ * A card with a title. The content sets its own space at the sides, because a chart needs none.
+ *
+ * @param isName of a place. Its letters are smaller when a word would not fit into a line.
+ */
 @Composable
-fun WeatherCard(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun WeatherCard(title: String, modifier: Modifier = Modifier, isName: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(AppTheme.colors.surface).padding(vertical = Dimens.cardPadding),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        TextWithDots(
-            // Somebody who hears the page can jump from card to card.
-            title, Modifier.padding(horizontal = Dimens.cardPadding).semantics { heading() },
-            color = AppTheme.colors.textSecondary, style = MaterialTheme.typography.sectionTitle,
-        )
+        // Somebody who hears the page can jump from card to card.
+        val place = Modifier.padding(horizontal = Dimens.cardPadding).semantics { heading() }
+        val style = MaterialTheme.typography.sectionTitle.copy(color = AppTheme.colors.textPrimary)
+        if (isName) FittingName(title, style, place) else TextWithDots(title, place, style = style)
         content()
     }
 }
 
-/** Small cards side by side. Only one in a row when the text is very large. */
+/** A line for each number: its name at the left, the number at the right. With very large letters the number is below its name. */
 @Composable
-fun MetricGrid(metrics: List<Metric>, modifier: Modifier = Modifier) {
-    val screen = LocalWindowInfo.current.containerDpSize.width - Dimens.pagePadding * 2
-    // Smaller letters make the texts smaller, not the cards.
-    val room = NARROWEST_CARD * LocalDensity.current.fontScale.coerceAtLeast(1f)
-    val columns = (screen / room).toInt().coerceIn(1, 4).let { if (it == 3) 2 else it }
-    val style = MaterialTheme.typography.titleMedium
-    val measurer = rememberTextMeasurer()
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        metrics.chunked(columns).forEach { row ->
-            // Chinese letters are taller, and "南" would push its number below the one in the next card.
-            val baselines = remember(row, style, measurer) { row.map { measurer.measure(it.value, style).firstBaseline } }
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                row.forEachIndexed { index, metric ->
-                    Column(
-                        Modifier.weight(1f).fillMaxHeight().clip(MaterialTheme.shapes.medium).background(AppTheme.colors.surface)
-                            .padding(horizontal = 14.dp, vertical = 12.dp).semantics(mergeDescendants = true) {},
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(stringResource(metric.label), color = AppTheme.colors.textSecondary, style = MaterialTheme.typography.sectionTitle)
-                        val down = with(LocalDensity.current) { (baselines.max() - baselines[index]).toDp() }
-                        WholeWords(metric.value, Modifier.padding(top = down), style = style)
-                    }
-                }
-                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+fun MetricTable(metrics: List<Metric>, modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(AppTheme.colors.surface)
+            .padding(horizontal = Dimens.cardPadding, vertical = 6.dp),
+    ) {
+        metrics.forEachIndexed { index, metric ->
+            if (index > 0) HorizontalDivider(color = AppTheme.colors.divider)
+            FlowRow(
+                Modifier.fillMaxWidth().padding(vertical = 9.dp).semantics(mergeDescendants = true) {},
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                WholeWords(
+                    stringResource(metric.label), Modifier.alignByBaseline().padding(end = 12.dp),
+                    AppTheme.colors.textSecondary, MaterialTheme.typography.bodyMedium,
+                )
+                WholeWords(metric.value, Modifier.alignByBaseline(), style = MaterialTheme.typography.titleSmall)
             }
         }
     }
 }
-
-private val NARROWEST_CARD = 105.dp

@@ -8,7 +8,7 @@
     <string name="trend_drier">%1$s drier</string>
     <!-- "0 mm as usual" -->
     <string name="trend_usual">%1$s as usual</string>
-    <string name="trend_uncertain">Only a tendency, the average of a large area. A single day can be completely different. Computed by ECMWF.</string>
+    <string name="trend_uncertain">Average of a large area, only a hint · ECMWF</string>
 
     <!-- For screen readers: "January 4 – 10, 2 degrees warmer than usual, 8 millimeters more precipitation than usual" -->
     <string name="trend_say_separator">,\u0020</string>

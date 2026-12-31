@@ -6,7 +6,7 @@
     <string name="trend_wetter">%1$s 偏湿</string>
     <string name="trend_drier">%1$s 偏干</string>
     <string name="trend_usual">%1$s 接近常年</string>
-    <string name="trend_uncertain">这只是大范围的平均趋势，很不确定。某一天的天气可能完全不同。由 ECMWF 计算。</string>
+    <string name="trend_uncertain">大范围平均，仅供参考 · ECMWF</string>
 
     <string name="trend_say_separator">，</string>
     <string name="trend_say_warmer">比常年暖%1$s</string>

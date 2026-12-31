@@ -24,7 +24,7 @@
 
     <string name="settings_weather_page">天气页</string>
     <string name="settings_sky">动态天空</string>
-    <string name="settings_sky_text">外面下雨，背景就下雨。下雪、多云、晴天和星空也一样。手机省电时，画面静止。</string>
+    <string name="settings_sky_text">背景和外面的天气一样。手机省电时静止。</string>
     <string name="sky_debug_title">调试：天空</string>
     <string name="sky_debug_day">白天</string>
     <string name="sky_debug_twilight">日落</string>
@@ -34,7 +34,7 @@
     <string name="widgets_half_hour">每 30 分钟</string>
     <string name="widgets_hour">每小时</string>
     <string name="widgets_two_hours">每 2 小时</string>
-    <string name="widgets_interval_note">间隔越短，天气越新，但是会更频繁地唤醒手机，多用一点电。</string>
+    <string name="widgets_interval_note">间隔越短，天气越新，也多用一点电。</string>
 
     <!-- A number with its unit. -->
     <string name="unit_value">%1$s %2$s</string>

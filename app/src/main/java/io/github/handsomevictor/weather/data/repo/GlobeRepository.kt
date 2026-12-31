@@ -120,6 +120,31 @@ class GlobeRepository(
     /** From the phone, or from a source. Throws an IOException when there is no answer. */
     suspend fun load(frame: GlobeFrame): File = files.find(frame.file) ?: files.save(frame.file, ask { it.picture(frame) }!!)
 
+    /**
+     * The same picture with more detail, for a globe that is zoomed in. Null when there is none now: the one that is on the screen is still
+     * there, so that is no problem that anybody has to know about.
+     *
+     * @param mayLoad false to take only what is on the phone.
+     */
+    suspend fun loadDetailed(frame: GlobeFrame, mayLoad: Boolean): File? {
+        var asks = mayLoad
+        for (source in sources()) {
+            for (detailed in source.detailed(frame)) {
+                files.find(detailed.file)?.let { return it }
+                if (!asks) continue
+                try {
+                    return files.save(detailed.file, source.picture(detailed))
+                } catch (e: IOException) {
+                    // What is missing here can come from the forecast before. Any other problem is the same for both.
+                    asks = e.isNotFound()
+                } catch (_: IllegalArgumentException) {
+                    asks = false
+                }
+            }
+        }
+        return null
+    }
+
     /** The first answer. "Nothing newer" only counts when the best source says it: that one could know more. */
     private suspend fun <T> ask(question: suspend (GlobeSource) -> T?): T? {
         val problems = mutableListOf<Exception>()
@@ -152,7 +177,8 @@ class GlobeRepository(
     private fun Exception.isNotFound() = this is HttpStatusException && status == NOT_FOUND
 
     /** A file that turned out to be no picture. */
-    suspend fun discard(frame: GlobeFrame) = files.delete(frame.file)
+    suspend fun discard(frame: GlobeFrame) = discard(frame.file)
+    suspend fun discard(file: String) = files.delete(file)
 
     /** The pictures belong to an address. With another one, everything starts again. */
     suspend fun deleteAll() {

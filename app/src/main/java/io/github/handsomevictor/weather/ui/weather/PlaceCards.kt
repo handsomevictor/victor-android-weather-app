@@ -26,6 +26,6 @@ fun TrendOf(place: Place, modifier: Modifier = Modifier) = LongTrendOf(place, mo
 @Composable
 fun ClimateOf(place: Place, onOpen: () -> Unit, modifier: Modifier = Modifier) = ClimateLink(place, onOpen, modifier)
 
-/** One more small card after the wind and the humidity: the same day last year. */
+/** The last line of the table with the wind and the humidity: the same day last year. */
 @Composable
 fun lastYearOf(place: Place): Metric = lastYearMetric(place)

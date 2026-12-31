@@ -120,7 +120,7 @@
     <string name="widget_high_spoken">最高 %1$s</string>
     <string name="widget_low_spoken">最低 %1$s</string>
     <string name="widget_clock_name">时钟和天气</string>
-    <string name="widget_clock_description">时间、日期、天气和未来几小时。越大，内容越多，从 4×1 到 4×4。</string>
+    <string name="widget_clock_description">时间、日期、天气和未来几小时。越大内容越多。</string>
     <string name="widget_square_name">小方块</string>
     <string name="widget_square_description">时间、日期和现在的天气。2×2 或 2×1。</string>
     <string name="widget_weather_name">纯天气</string>
@@ -144,11 +144,11 @@
     <string name="widgets_system_colors_text">用壁纸的颜色，代替 APP 自己的颜色</string>
     <string name="widgets_keep_updated">保持更新</string>
     <string name="widgets_location">位置</string>
-    <string name="widgets_location_text">只用大概位置，精确到大约 1\u00a0公里。它只发给天气数据源，以及手机自带的地名服务。</string>
+    <string name="widgets_location_text">只用大概位置（约 1\u00a0公里），只发给天气数据源和手机的地名服务。</string>
     <string name="widgets_background">关闭 APP 时的位置</string>
-    <string name="widgets_background_text">请选择“%1$s”。这样你出门时 widget 会跟着换地点。不允许的话，它停在你上次打开 APP 的地方。</string>
+    <string name="widgets_background_text">请选择“%1$s”，这样出门时 widget 会换地点。</string>
     <string name="widgets_battery">不限制后台刷新</string>
-    <string name="widgets_battery_text">有些手机为了省电，会停止定时刷新。这个 APP 耗电很少：每次只有一个很短的请求。</string>
+    <string name="widgets_battery_text">有些手机为了省电会停止刷新。每次刷新只是一个很短的请求。</string>
     <string name="widgets_allow">允许</string>
     <string name="widgets_allowed">已允许</string>
     <string name="widgets_log">最近 10 次后台刷新</string>
@@ -170,7 +170,8 @@
     <string name="weather_my_location">我的位置</string>
     <string name="weather_updated">更新于 %1$s</string>
     <string name="weather_offline">没有网络</string>
-    <string name="weather_slow">还在加载，定位或网络可能需要一点时间。</string>
+    <string name="weather_slow">正在等待定位或网络…</string>
+    <string name="weather_source">数据：Open-Meteo.com · 打开时更新，每小时最多一次</string>
     <string name="weather_refresh_failed">刷新失败</string>
     <string name="weather_updating">正在更新</string>
     <string name="weather_refresh">刷新</string>
@@ -183,7 +184,6 @@
     <string name="weather_no_value">–</string>
     <string name="hours_title">未来 8 小时</string>
     <string name="days_title">%1$d 天预报</string>
-    <string name="days_title_trend">%1$d 天预报 · 第 8 天以后只是趋势</string>
     <string name="days_trend">趋势</string>
     <string name="days_today">今天</string>
     <string name="day_tomorrow">明天</string>
@@ -202,7 +202,7 @@
     <string name="metric_wind">风</string>
     <string name="metric_humidity">湿度</string>
     <string name="metric_sun">日出 / 日落</string>
-    <string name="metric_uv">今日最高紫外线</string>
+    <string name="metric_uv">今日紫外线</string>
     <string name="metric_pressure">气压</string>
     <string name="metric_visibility">能见度</string>
     <string name="metric_wind_value">%1$d %2$s %3$s</string>
@@ -235,12 +235,12 @@
     <string name="problem_no_connection">没有网络连接。</string>
     <string name="problem_unreachable">连不上天气数据源。</string>
     <string name="problem_source_error">天气数据源现在有问题。</string>
-    <string name="problem_paused">请求太多。为了保护免费的数据源，APP 会暂停几分钟。</string>
+    <string name="problem_paused">请求太多，APP 会暂停几分钟。</string>
     <string name="problem_unreadable">无法读取天气数据源的回答。</string>
-    <string name="problem_no_location">找不到你的位置。请在手机的设置里打开位置信息。</string>
+    <string name="problem_no_location">找不到你的位置，请打开手机的位置信息。</string>
     <string name="problem_retry">重试</string>
     <string name="location_question">显示你所在位置的天气</string>
-    <string name="location_reason">APP 需要手机的大概位置。它只发给天气数据源，以及手机自带的地名服务。</string>
+    <string name="location_reason">只用大概位置，只发给天气数据源和手机的地名服务。</string>
     <string name="location_allow">允许定位</string>
     <string name="trigger_pulled">手动刷新</string>
 </resources>

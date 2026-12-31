@@ -5,6 +5,26 @@ Versions follow [Semantic Versioning](https://semver.org/). Everything before 1.
 Every change is there twice: once in Chinese and once in English, in the same order. The app shows the part in its own language, so
 the headings must stay as they are. `scripts/release_info.py` checks this before a release.
 
+## 0.1.3 (2026-12-31)
+
+### 中文
+
+- 放大地球仪，能看到更细的气温和降水。
+- 地球仪标出国界、世界主要城市和那里的气温。
+- 设置里有"历史预警"，显示最近 10 条。
+- 天气页面的风、湿度等改成一张清楚的表。
+- 标题更大，说明更短，出行气候先显示全年。
+- 新的图标：太阳、云、雨和雪。
+
+### English
+
+- Zoom into the globe to see finer temperature and precipitation.
+- The globe shows borders, and the large cities with their temperatures.
+- "Past alerts" in the settings lists the last 10.
+- Wind, humidity and the others are now one clear table.
+- Larger titles, shorter notes, and trip climate opens with the whole year.
+- A new icon: sun, cloud, rain and snow.
+
 ## 0.1.2 (2026-12-31)
 
 ### 中文

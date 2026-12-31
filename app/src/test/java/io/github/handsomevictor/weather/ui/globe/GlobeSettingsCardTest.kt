@@ -4,7 +4,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isOn
+import androidx.compose.ui.test.isOff
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -26,17 +26,17 @@ class GlobeSettingsCardTest : SettingsTestBase() {
     private fun showsBorders() = runBlocking { GlobeSettings(context.settings).showsBorders.first() }
 
     @Test
-    fun `borders are off until the user wants them, and stay on after a new start`() {
+    fun `borders are on until the user switches them off, and stay off after a new start`() {
         open().use {
-            borderSwitch().assertIsOff()
-            assertEquals(false, showsBorders())
-            borderSwitch().performClick()
-            compose.waitUntil(5_000) { compose.onAllNodes(isBorderSwitch and isOn()).fetchSemanticsNodes().size == 1 }
+            borderSwitch().assertIsOn()
             assertEquals(true, showsBorders())
+            borderSwitch().performClick()
+            compose.waitUntil(5_000) { compose.onAllNodes(isBorderSwitch and isOff()).fetchSemanticsNodes().size == 1 }
+            assertEquals(false, showsBorders())
         }
         open().use {
-            compose.waitUntil(5_000) { compose.onAllNodes(isBorderSwitch and isOn()).fetchSemanticsNodes().size == 1 }
-            borderSwitch().assertIsOn()
+            compose.waitUntil(5_000) { compose.onAllNodes(isBorderSwitch and isOff()).fetchSemanticsNodes().size == 1 }
+            borderSwitch().assertIsOff()
         }
     }
 }

@@ -116,7 +116,7 @@ internal class AlertComparison(
         return around.map { AlertMatchRow(it.position, key.id) } + listOfNotNull(seen.takeIf { isSeen })
     }
 
-    private fun TrackedAlert.isLongOver() = state.endedAt?.let { it < now - KEPT_AFTER_END } == true
+    private fun TrackedAlert.isLongOver() = state.endedAt?.let { it < now - ALERTS_KEPT_FOR } == true
 
     /** Its area does not belong to its place any more. */
     private fun TrackedAlert.belongsToNobody() = !state.alert.isTest && matchesOf(state).isEmpty()
@@ -185,9 +185,4 @@ internal class AlertComparison(
     private fun WatchedPlace.isMentionedWith(key: AlertKey): Boolean = collected[position].orEmpty().any { it.key == key }
 
     private fun WatchedPlace.wasMatchedBy(key: AlertKey): Boolean = position in positionsBefore[key.id].orEmpty()
-
-    private companion object {
-        /** So long the page of an alert can still be opened after its end. */
-        val KEPT_AFTER_END: Duration = Duration.ofDays(7)
-    }
 }

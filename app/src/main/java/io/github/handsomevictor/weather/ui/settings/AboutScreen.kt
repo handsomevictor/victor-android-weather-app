@@ -21,6 +21,7 @@ import io.github.handsomevictor.weather.ui.components.SettingsRow
 import io.github.handsomevictor.weather.ui.navigation.LibrariesRoute
 import io.github.handsomevictor.weather.ui.navigation.LicenceRoute
 import io.github.handsomevictor.weather.ui.theme.Dimens
+import io.github.handsomevictor.weather.ui.theme.sectionTitle
 
 /** Which version it is, what happens with the position, and whose work the app contains. */
 @Composable
@@ -39,7 +40,7 @@ fun AboutScreen(onOpen: (NavKey) -> Unit, onBack: () -> Unit) {
         SettingsCard(stringResource(R.string.about_privacy)) { Words(R.string.about_privacy_text) }
         Text(
             stringResource(R.string.sources_title), Modifier.padding(top = 8.dp).semantics { heading() },
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.sectionTitle,
         )
         DATA_SOURCES.forEach { source ->
             SettingsCard(stringResource(source.title)) {
