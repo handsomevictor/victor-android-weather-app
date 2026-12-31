@@ -13,7 +13,7 @@ android {
     targetProjectPath = ":app"
 
     defaultConfig {
-        minSdk = 33
+        minSdk = 34
         targetSdk = 37
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

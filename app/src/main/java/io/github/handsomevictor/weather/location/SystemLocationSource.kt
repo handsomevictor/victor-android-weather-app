@@ -26,10 +26,11 @@ import kotlin.time.Duration.Companion.seconds
 class SystemLocationSource(private val context: Context) : LocationSource {
     private val manager = context.getSystemService(LocationManager::class.java)
 
+    override fun isAllowed() = context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
     @SuppressLint("MissingPermission")
     override suspend fun locate(background: Boolean): Position? {
-        val granted = context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        if (!granted || !manager.isLocationEnabled) return null
+        if (!isAllowed() || !manager.isLocationEnabled) return null
         // Android would give nothing after a long wait. The caller uses the last place then.
         if (background && context.checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED) return null
         val last = lastKnown()

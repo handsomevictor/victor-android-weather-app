@@ -1,6 +1,7 @@
 package io.github.handsomevictor.weather.ui.components
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class WholeWordsTest {
@@ -25,5 +26,12 @@ class WholeWordsTest {
         assertEquals("https://|creativecommons.|org/|licenses/|by/4.0/", shown("https://creativecommons.org/licenses/by/4.0/"))
         assertEquals("Paris, Île-de-France", shown("Paris, Île-de-France"))
         assertEquals("2026-12-23T16:05:00.5Z", shown("2026-12-23T16:05:00.5Z"))
+    }
+
+    @Test
+    fun `a date is never broken`() {
+        fun shown(text: String) = text.withWholeWords().replace('\u2060', '~')
+        assertTrue(shown("地球上 · 12月30日 15:00：6°").contains("12~月~30~日 15:00"))
+        assertEquals("Dec 30 15:00", shown("Dec 30 15:00").replace('\u00a0', ' '))
     }
 }

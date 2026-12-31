@@ -47,6 +47,7 @@ import io.github.handsomevictor.weather.R
 import io.github.handsomevictor.weather.ui.components.WholeWords
 import io.github.handsomevictor.weather.ui.theme.AppTheme
 import io.github.handsomevictor.weather.ui.theme.Dimens
+import io.github.handsomevictor.weather.ui.theme.sectionTitle
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -87,7 +88,7 @@ fun DaysCard(card: DaysCard, modifier: Modifier = Modifier) {
 @Composable
 private fun TrendDivider() {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.days_trend), color = AppTheme.colors.textSecondary, style = MaterialTheme.typography.labelMedium)
+        Text(stringResource(R.string.days_trend), color = AppTheme.colors.textSecondary, style = MaterialTheme.typography.sectionTitle)
         HorizontalDivider(color = AppTheme.colors.divider)
     }
 }

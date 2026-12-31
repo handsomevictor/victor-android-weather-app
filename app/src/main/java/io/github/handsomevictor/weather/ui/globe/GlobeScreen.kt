@@ -203,7 +203,7 @@ private fun PointSheet(
     point: GlobePointState, page: GlobePage, state: GlobeState, texts: GlobeTexts, reader: GlobeReader, actions: GlobeActions,
 ) {
     GlobePointSheet(
-        point, texts.coordinates(point.point, digits = 2), reader.sentenceAbout(point.point, page.time.step, state.now),
+        point, texts.coordinates(point.point, digits = 2), reader.sentenceAbout(point.point, page.time.step),
         onRetry = actions::askForWeather, onAdd = actions::add, onClose = actions::close,
     )
 }

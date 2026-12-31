@@ -9,6 +9,11 @@ import io.github.handsomevictor.weather.core.GridPoint
 import io.github.handsomevictor.weather.core.TemperatureUnit
 import io.github.handsomevictor.weather.data.local.GlobeSettings
 import io.github.handsomevictor.weather.data.local.Settings
+import io.github.handsomevictor.weather.data.remote.HttpStatusException
+import io.github.handsomevictor.weather.data.remote.globe.FoundForecast
+import io.github.handsomevictor.weather.data.remote.globe.GlobeSource
+import io.github.handsomevictor.weather.data.remote.globe.PublishedGlobe
+import io.github.handsomevictor.weather.data.remote.globe.parseGlobeManifest
 import io.github.handsomevictor.weather.data.remote.openmeteo.FoundPlace
 import io.github.handsomevictor.weather.data.repo.FailureReason
 import io.github.handsomevictor.weather.data.repo.GlobePictureFiles
@@ -16,18 +21,15 @@ import io.github.handsomevictor.weather.data.repo.GlobeRepository
 import io.github.handsomevictor.weather.data.repo.PlaceRepository
 import io.github.handsomevictor.weather.data.repo.RepositoryTestBase
 import io.github.handsomevictor.weather.domain.globe.GeoPoint
+import io.github.handsomevictor.weather.domain.globe.GlobeFrame
 import io.github.handsomevictor.weather.fixture
 import io.github.handsomevictor.weather.location.PlaceName
 import io.github.handsomevictor.weather.testJson
-import java.io.File
-import java.time.Duration
-import java.util.Locale
-import java.util.UUID
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
@@ -38,6 +40,7 @@ import kotlinx.coroutines.withTimeout
 import mockwebserver3.MockResponse
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -46,6 +49,12 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.time.Duration
+import java.time.Instant
+import java.util.Locale
+import java.util.UUID
+import java.util.concurrent.TimeUnit
 
 /** From a tap or a visit of the page to the requests, with a real database and a local web server. */
 @RunWith(RobolectricTestRunner::class)
@@ -57,7 +66,11 @@ class GlobeViewModelTest : RepositoryTestBase() {
     private val scope = CoroutineScope(Dispatchers.Default + job)
     private lateinit var model: GlobeViewModel
     private lateinit var settings: Settings
+    private lateinit var globeSettings: GlobeSettings
     private val tokyo = GeoPoint(35.66, 139.75)
+
+    /** Null in most tests: then there is only GitHub. */
+    private var better: GlobeSource? = null
 
     @Before
     fun openPage() {
@@ -65,12 +78,13 @@ class GlobeViewModelTest : RepositoryTestBase() {
         Dispatchers.setMain(Dispatchers.Default)
         answers["/globe/manifest.json"] = MockResponse(body = fixture("globe/manifest.json"))
         val files = GlobePictureFiles(folder.resolve("globe"), limit = 1_000_000, clock, Dispatchers.IO)
-        val globe = GlobeRepository(database.globeManifest(), http, { server.url("/globe/") }, files, testJson, clock, Dispatchers.Default)
         val store = PreferenceDataStoreFactory.create(scope = scope) { folder.resolve("settings.preferences_pb") }
         settings = Settings(store)
+        globeSettings = GlobeSettings(store)
+        val globe = GlobeRepository(database.globeManifest(), { listOfNotNull(better, PublishedGlobe(http, { server.url("/globe/") }, testJson, Dispatchers.Default)) }, files, globeSettings, testJson, clock, Dispatchers.Default)
         name = PlaceName("Tokyo", "Tokyo", "Japan", "JP")
         model = GlobeViewModel(
-            context, globe, weather, forecasts, { name }, clock, places, newRefresher(context), GlobeSettings(store), settings, scope,
+            context, globe, weather, forecasts, clock, places, newRefresher(context), globeSettings, settings, scope,
         )
     }
 
@@ -175,13 +189,26 @@ class GlobeViewModelTest : RepositoryTestBase() {
     }
 
     @Test
-    fun `without a service for names, a place is called by its position`() = test {
+    fun `without a service for names, a place is called by the town in the area`() = test {
         name = null
         choose(tokyo)
+        assertEquals(PointName.Known("Near Tokyo", country = null), model.point.value!!.name)
+        model.add()
+        model.point.until { it?.saving == Saving.Saved }
+        assertEquals("Near Tokyo", places.all.first().single().name)
+        name = PlaceName("Minato", "Tokyo", "Japan", "JP")
+        places.translateNames()
+        assertEquals("the phone knows it now", "Minato", places.all.first().single().name)
+    }
+
+    @Test
+    fun `in the middle of an ocean, a place is called by its position`() = test {
+        name = null
+        choose(GeoPoint(-48.88, -123.39))
         assertEquals(PointName.Unknown, model.point.value!!.name)
         model.add()
         model.point.until { it?.saving == Saving.Saved }
-        assertEquals("35.66° N, 139.75° E", places.all.first().single().name)
+        assertEquals("48.88° S, 123.39° W", places.all.first().single().name)
     }
 
     @Test
@@ -223,6 +250,26 @@ class GlobeViewModelTest : RepositoryTestBase() {
         assertNull(model.lines.until { it != null }!!.borders)
     }
 
+    /** The list came from ECMWF, and then its pictures did not. GitHub has only the forecast before that one. */
+    @Test
+    fun `without its pictures, the page goes back to the older forecast of GitHub`() = test {
+        val newer = fixture("globe/manifest.json").replace("2026-12-23T00:00:00Z", "2026-12-23T06:00:00Z").replace("2026122300", "2026122306")
+        better = object : GlobeSource {
+            override suspend fun newest(known: Instant?, now: Instant) = FoundForecast(parseGlobeManifest(testJson, newer), newer).takeIf { known == null }
+            private var isFirst = true
+            override suspend fun picture(frame: GlobeFrame) = if (isFirst) "no picture".toByteArray().also { isFirst = false } else throw HttpStatusException(503)
+        }
+        answers["/globe/t2m_2026122300_012.png"] = MockResponse(body = "the same time")
+        clock.time = Instant.parse("2026-12-23T13:00:00Z")
+        val collecting = scope.launch { model.state.collect {} }
+        model.refresh()
+        assertEquals("2026-12-23T06:00:00Z", model.state.until { it?.forecast != null }!!.forecast!!.run.toString())
+        val showing = scope.launch { model.pictures.collect {} }
+        model.state.until { it?.forecast?.run == Instant.parse("2026-12-23T00:00:00Z") }
+        showing.cancel()
+        collecting.cancel()
+    }
+
     /** The picture on the screen is loaded before the new list is used, and it is the one that the user looks at. */
     @Test
     fun `the page loads the list and the picture for now`() = test {
@@ -232,6 +279,52 @@ class GlobeViewModelTest : RepositoryTestBase() {
         model.refresh()
         assertEquals("2026-12-23T00:00:00Z", model.state.until { it?.forecast != null }!!.forecast!!.run.toString())
         assertEquals(listOf("/globe/manifest.json", picture), requests())
+        collecting.cancel()
+    }
+
+    @Test
+    fun `when the automatic updates are off, nothing is loaded until the user asks for it`() = test {
+        val picture = "/globe/t2m_2026122300_012.png"
+        answers[picture] = MockResponse(body = "no picture, but that does not matter here")
+        globeSettings.setUpdatesItself(false)
+        val collecting = scope.launch { model.state.collect {} }
+        val showing = scope.launch { model.pictures.collect {} }
+        model.refresh()
+        assertEquals(GlobeUpdate.Possible, model.state.until { it != null }!!.update)
+        assertFalse(model.pictures.until { it.saved != null }.mayLoad)
+        delay(300)
+        assertEquals(emptyList<String>(), requests())
+
+        model.retry()
+        val state = model.state.until { it?.forecast != null && it.update == GlobeUpdate.Possible }!!
+        assertNull(state.problem)
+        assertTrue(model.pictures.until { it.mayLoad }.mayLoad)
+        assertEquals(listOf("/globe/manifest.json", picture), requests().take(2))
+        model.retry()
+        model.state.until { it?.update == GlobeUpdate.Newest }
+        model.refresh()
+        model.state.until { it?.update == GlobeUpdate.Possible }
+
+        globeSettings.setUpdatesItself(true)
+        assertNull(model.state.until { it?.update == null }!!.update)
+        showing.cancel()
+        collecting.cancel()
+    }
+
+    /** The user has asked for the last forecast, not for the next one. */
+    @Test
+    fun `when the automatic updates are off, a saved forecast stays`() = test {
+        answers["/globe/t2m_2026122300_012.png"] = MockResponse(body = "no picture, but that does not matter here")
+        val collecting = scope.launch { model.state.collect {} }
+        model.refresh()
+        model.state.until { it?.forecast != null }
+        globeSettings.setUpdatesItself(false)
+        requests()
+        clock.time += Duration.ofDays(2)
+        model.refresh()
+        assertEquals("2026-12-23T00:00:00Z", model.state.until { it?.update == GlobeUpdate.Possible }!!.forecast!!.run.toString())
+        delay(300)
+        assertEquals(emptyList<String>(), requests())
         collecting.cancel()
     }
 }

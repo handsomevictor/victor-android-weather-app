@@ -17,6 +17,7 @@ import io.github.handsomevictor.weather.data.local.DataStoreLimiterStore
 import io.github.handsomevictor.weather.data.local.RefreshLogDao
 import io.github.handsomevictor.weather.data.local.SecretStore
 import io.github.handsomevictor.weather.data.local.Settings
+import io.github.handsomevictor.weather.data.local.LOOK_FOR_NAME_AGAIN
 import io.github.handsomevictor.weather.data.local.WeatherDatabase
 import io.github.handsomevictor.weather.data.local.limits
 import io.github.handsomevictor.weather.data.local.settings
@@ -115,7 +116,7 @@ object DataModule {
     @Provides
     @Singleton
     fun database(@ApplicationContext context: Context): WeatherDatabase =
-        Room.databaseBuilder<WeatherDatabase>(context, "weather.db").setDriver(AndroidSQLiteDriver()).build()
+        Room.databaseBuilder<WeatherDatabase>(context, "weather.db").setDriver(AndroidSQLiteDriver()).addMigrations(LOOK_FOR_NAME_AGAIN).build()
 
     @Provides
     fun refreshLog(database: WeatherDatabase): RefreshLogDao = database.refreshLog()

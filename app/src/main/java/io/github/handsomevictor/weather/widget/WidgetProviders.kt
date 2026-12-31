@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import dagger.hilt.android.AndroidEntryPoint
+import io.github.handsomevictor.weather.data.repo.PlaceRepository
 import io.github.handsomevictor.weather.di.AppScope
 import io.github.handsomevictor.weather.work.WidgetRefresher
 import kotlinx.coroutines.CoroutineScope
@@ -48,14 +49,23 @@ class PhoneChangeReceiver : BroadcastReceiver() {
 
     @Inject lateinit var widgets: Widgets
 
+    @Inject lateinit var places: PlaceRepository
+
     @Inject @AppScope
     lateinit var scope: CoroutineScope
 
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> async(scope) { refresher.onClockChanged() }
-            Intent.ACTION_LOCALE_CHANGED -> async(scope) { refresher.redraw() }
-            Intent.ACTION_MY_PACKAGE_REPLACED -> async(scope) { widgets.updatePreviews() }
+            Intent.ACTION_LOCALE_CHANGED -> async(scope) {
+                refresher.redraw()
+                if (places.translateNames()) refresher.redraw()
+            }
+            Intent.ACTION_MY_PACKAGE_REPLACED -> async(scope) {
+                // An update can have deleted a name that was wrong.
+                if (places.translateNames()) refresher.redraw()
+                widgets.updatePreviews()
+            }
         }
     }
 }

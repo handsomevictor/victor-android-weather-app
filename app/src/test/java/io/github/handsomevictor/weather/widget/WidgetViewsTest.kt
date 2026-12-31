@@ -1,12 +1,14 @@
 package io.github.handsomevictor.weather.widget
 
 import android.content.Context
+import android.graphics.Rect
 import android.graphics.drawable.BitmapDrawable
 import android.util.SizeF
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.ProgressBar
 import android.widget.RemoteViews
 import android.widget.TextClock
 import android.widget.TextView
@@ -29,7 +31,6 @@ import org.robolectric.util.ReflectionHelpers
 import org.robolectric.util.ReflectionHelpers.ClassParameter.from
 import java.time.Duration
 import kotlin.math.abs
-import kotlin.math.min
 
 /** Builds the widgets as the launcher does and measures them. */
 @RunWith(RobolectricTestRunner::class)
@@ -48,31 +49,6 @@ class WidgetViewsTest {
             val configuration = context.resources.configuration
             val name = "$kind $size $state $weather ${configuration.locales[0]} ${configuration.fontScale} -$colder $units"
             check(name, showWidget(kind, size, sampleContent(state, weather).colder(colder), context, units, quality = 0.2f))
-        }
-    }
-
-    private fun View.texts() = visible().filterIsInstance<TextView>().filter { it.text.isNotEmpty() }
-
-    private fun checkTexts(name: String, root: View) {
-        val texts = root.texts()
-        for (text in texts) {
-            val line = text.layout ?: error("$name: no layout for '${text.text}'")
-            assertEquals("$name: '${text.text}'", 0, line.getEllipsisCount(0))
-            assertEquals("$name: '${text.text}' in ${text.width}", text.text.length, line.getLineEnd(min(line.lineCount, text.maxLines) - 1))
-            assertTrue("$name: '${text.text}' needs ${line.getLineWidth(0)} of ${text.width}", line.getLineWidth(0) <= text.width + 1)
-            val (left, top, right, bottom) = text.placeIn(root)
-            // Beside the round corners there is more space anyway.
-            assertTrue("$name: '${text.text}' at $left $top $right $bottom", left >= 20 && top >= 18 && right <= root.width - 20 && bottom <= root.height - 18)
-        }
-        // Texts, icons and the picture of the hours have space between each other. The empty edges of an icon may lie below a text.
-        val things = texts + root.visible().filter { it.id == R.id.widget_hours || it.id == R.id.widget_line || it.id == R.id.widget_icon }
-        for ((index, first) in things.withIndex()) for (second in things.drop(index + 1)) {
-            val (a, b) = first.placeIn(root) to second.placeIn(root)
-            val edge = if (first.id == R.id.widget_icon || second.id == R.id.widget_icon) first.width.coerceAtMost(second.width) / 8 else 0
-            val across = minOf(a[2], b[2]) - maxOf(a[0], b[0])
-            val down = minOf(a[3], b[3]) - maxOf(a[1], b[1])
-            fun name(view: View) = (view as? TextView)?.text ?: view.resources.getResourceEntryName(view.id)
-            assertTrue("$name: '${name(first)}' $a and '${name(second)}' $b", across <= edge || down <= edge)
         }
     }
 
@@ -288,9 +264,32 @@ class WidgetViewsTest {
         assertEquals("--", text(WidgetState.Expired, R.id.widget_temperature).text.toString())
         assertEquals("点击刷新", text(WidgetState.Expired, R.id.widget_condition).text.toString())
         assertEquals(View.GONE, text(WidgetState.Loading, R.id.widget_temperature).visibility)
+        for (state in listOf(WidgetState.Fresh, WidgetState.Stale, WidgetState.Expired)) {
+            assertEquals(View.GONE, showWidget(WidgetKind.Clock, fourByThree, sampleContent(state)).findViewById<View>(R.id.widget_loading).visibility)
+        }
 
         val expired = showWidget(WidgetKind.Clock, fourByFour, sampleContent(WidgetState.Expired))
         for (id in listOf(R.id.widget_icon, R.id.widget_facts, R.id.widget_hours, R.id.widget_days, R.id.widget_line)) assertEquals(View.GONE, expired.findViewById<View>(id).visibility)
+    }
+
+    @Test
+    fun `while it loads, a circle turns in every size, and nothing covers it`() {
+        for ((language, words) in listOf("zh" to "正在加载…", "en" to "Loading…")) for (scale in listOf(1f, 1.3f, 2f)) {
+            for ((kind, sizes) in WIDGET_SIZES) for (size in sizes) {
+                val root = showWidget(kind, size, sampleContent(WidgetState.Loading), widgetContext(language, scale))
+                val name = "$kind $size $language $scale"
+                val circle = root.findViewById<ProgressBar>(R.id.widget_loading)
+                assertEquals(name, View.VISIBLE, circle.visibility)
+                assertEquals(name, words, circle.contentDescription)
+                assertTrue(name, circle.isIndeterminate && circle.width == circle.height)
+                fun box(view: View) = Rect().also { view.getDrawingRect(it); (root as ViewGroup).offsetDescendantRectToMyCoords(view, it) }
+                assertTrue("$name: ${box(circle)}", box(circle).let { it.left >= 0 && it.top >= 0 && it.right <= root.width && it.bottom <= root.height })
+                val covered = root.texts().filter { it.id != R.id.widget_time && Rect.intersects(box(it), box(circle)) }
+                assertTrue("$name: ${covered.map { it.text }}", covered.isEmpty())
+                assertEquals(name, View.GONE, root.findViewById<View>(R.id.widget_icon).visibility)
+            }
+        }
+        assertEquals("正在加载…", showWidget(WidgetKind.Clock, fourByThree, sampleContent(WidgetState.Loading), widgetContext("zh")).findViewById<TextView>(R.id.widget_condition).text.toString())
     }
 
     @Test
@@ -373,11 +372,11 @@ class WidgetViewsTest {
                 visible().filter { it !is TextClock }.mapNotNull { it.contentDescription?.toString() }
             }
         assertEquals(
-            listOf("现在：多云，9°，最高 11°，最低 3°", "15:30 开始下雨", "体感 6°", "风速 每小时14公里", "日落 16:57", "未来 8 小时：6 到 10 度，17 点降水概率最高 85%"),
+            listOf("现在：Paris，多云，9°，最高 11°，最低 3°", "15:30 开始下雨", "体感 6°", "风速 每小时14公里", "日落 16:57", "未来 8 小时：6 到 10 度，17 点降水概率最高 85%"),
             spoken("zh").take(6),
         )
         val english = spoken("en")
-        assertEquals("Now: Partly cloudy, 9°, high 11°, low 3°", english.first())
+        assertEquals("Now: Paris, Partly cloudy, 9°, high 11°, low 3°", english.first())
         assertTrue("Next 8 hours: 6 to 10 degrees, chance of rain up to 85% at 17:00" in english)
         // The whole name of the day, not the short one that is drawn.
         assertEquals("Thursday, December 24: Light rain, chance of rain 70%, low 6°, high 11°", english[english.size - 3])

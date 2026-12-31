@@ -49,9 +49,10 @@ trap 'rm -rf "$frames"' EXIT
 # Android only remembers the last 120 frames, so they are saved after every movement.
 save() { device dumpsys gfxinfo "$1" framestats >>"$frames/all"; }
 # Prints "<late frames> <all frames> <90th percentile of the work of the app for one frame, in ms>, and writes a line for people into the
-# file "text". Only frames of a movement count, so those that closely follow another one. The clouds behind the page change about 20 times
-# in one second, also when nobody touches it. An emulator calls these single frames late, and nobody can see that. The first frames of a
-# movement do not count as late for the same reason: an emulator needs longer than one frame for its picture, and is only in time again
+# file "text". Only frames of a movement count, so those that closely follow another one. The clouds behind the page change about 30 times
+# in one second, also when nobody touches it. An emulator calls these single frames late, and nobody can see that. On a screen with 60 Hz
+# they come in every second frame, as after a late one. So three such gaps in a row are clouds. When a movement itself were that slow, too
+# few frames would be left, and that is no success either. The first frames of a movement do not count as late for the same reason: an emulator needs longer than one frame for its picture, and is only in time again
 # when a few of them are on their way. The work of the app counts in all frames: until it hands the frame to the graphics chip,
 # without the time in which it waits for the frame before.
 frames() {
@@ -63,9 +64,17 @@ frames() {
       printf "%.0f %d %.0f %.3f %.3f\n", $at["IntendedVsync"], ($at["FrameCompleted"] > $at["FrameDeadline"]), interval,
         ($at["FrameCompleted"] - $at["IntendedVsync"]) / 1e6, ($at["SyncQueued"] - $at["HandleInputStart"] + $at["SwapBuffers"] - $at["SyncStart"]) / 1e6
     }' | sort -n | awk '
-    $1 - before >= 2.5 * $3 { number = 0 }
-    ++number > 1 { print $2, (number > 6), $4, $5 }
-    { before = $1 }' >"$frames/moving"
+    { time[NR] = $1; late[NR] = $2; whole[NR] = $4; own[NR] = $5; gap[NR] = NR == 1 ? 99 : ($1 - time[NR - 1]) / $3 }
+    END {
+      for (i = 1; i <= NR; i++) {
+        row = gap[i] >= 1.5 && gap[i] < 2.5 ? row + 1 : 0
+        if (row >= 3) clouds[i] = clouds[i - 1] = clouds[i - 2] = 1
+      }
+      for (i = 1; i <= NR; i++) {
+        if (gap[i] >= 2.5 || clouds[i]) number = 0
+        if (++number > 1) print late[i], (number > 6), whole[i], own[i]
+      }
+    }' >"$frames/moving"
   part() { sort -n -k "$1,$1" "$frames/moving" | awk -v part="$2" -v at="$1" '{ value[NR] = $at } END { printf "%.1f", value[int((NR - 1) * part / 100) + 1] }'; }
   echo "Whole frame: $(part 3 50) ms, 90 % below $(part 3 90) ms. Work of the app: $(part 4 50) ms, 90 % below $(part 4 90) ms." >"$frames/text"
   echo "$(awk '$2 { all++; late += $1 } END { print late + 0, all + 0 }' "$frames/moving") $(part 4 90)"

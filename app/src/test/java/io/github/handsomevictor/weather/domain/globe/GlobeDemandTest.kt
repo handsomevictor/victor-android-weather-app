@@ -48,6 +48,14 @@ class GlobeDemandTest {
         assertEquals(listOf("t2", "t4", "t1"), demand.copy(isMetered = true).work(GlobeProgress(saved = setOf("t1", "t4", "p0"))))
 
     @Test
+    fun `when the user decides about the updates, only what is on the phone is opened`() {
+        val quiet = demand.copy(mayLoad = false)
+        assertEquals(emptyList<String>(), quiet.work())
+        assertEquals(listOf("t4", "t1"), quiet.work(GlobeProgress(saved = setOf("t1", "t4", "p0"))))
+        assertEquals(listOf("t2"), quiet.copy(isPlaying = true).work(GlobeProgress(saved = setOf("t2"))))
+    }
+
+    @Test
     fun `after a failure nothing is loaded that nobody is waiting for`() {
         assertEquals(listOf("t2"), demand.work(fails = setOf("t2")))
         assertEquals(listOf("t2", "t3"), demand.work(fails = setOf("t3")))

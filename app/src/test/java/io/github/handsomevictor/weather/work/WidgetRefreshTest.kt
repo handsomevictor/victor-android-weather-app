@@ -18,22 +18,28 @@ import androidx.work.testing.WorkManagerTestInitHelper
 import androidx.work.workDataOf
 import io.github.handsomevictor.weather.FakeAlerts
 import io.github.handsomevictor.weather.R
+import io.github.handsomevictor.weather.core.GridPoint
 import io.github.handsomevictor.weather.data.local.RefreshLogRow
 import io.github.handsomevictor.weather.data.local.Settings
 import io.github.handsomevictor.weather.data.local.settings
+import io.github.handsomevictor.weather.data.remote.openmeteo.FoundPlace
 import io.github.handsomevictor.weather.data.repo.AlertSettings
 import io.github.handsomevictor.weather.data.repo.CheckReason
 import io.github.handsomevictor.weather.data.repo.RepositoryTestBase
 import io.github.handsomevictor.weather.domain.HERE
 import io.github.handsomevictor.weather.fixture
+import io.github.handsomevictor.weather.location.Position
 import io.github.handsomevictor.weather.nextRequest
 import io.github.handsomevictor.weather.notify.AlertNotifier
 import io.github.handsomevictor.weather.widget.WidgetKind
 import io.github.handsomevictor.weather.widget.WidgetState
 import io.github.handsomevictor.weather.widget.Widgets
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -239,6 +245,29 @@ class WidgetRefreshTest : RepositoryTestBase() {
         assertEquals(place, places.all.first().single())
     }
 
+    /** The last position gets old, and nobody would know that. */
+    @Test
+    fun `without the permission for the position, the widgets show the first saved place`() = test {
+        addWidget()
+        run(RefreshTrigger.AppOpened)
+        val here = places.all.first().single()
+        mayLocate = false
+        position = null
+        assertEquals("there is no other one", here, places.ofWidgets())
+        places.add(FoundPlace("Tokyo", null, null, "JP", "Asia/Tokyo", GridPoint.of(35.66, 139.75), geonamesId = 1_850_147, language = "en"))
+        val tokyo = places.ofWidgets()!!
+        assertEquals("Tokyo", tokyo.name)
+
+        clock.time += Duration.ofHours(1)
+        val before = server.requestCount
+        assertEquals(ListenableWorker.Result.success(), run(RefreshTrigger.Hourly))
+        assertEquals("Updated", log().first().outcome)
+        assertEquals(before + 1, server.requestCount)
+        assertEquals("Tokyo", widgets.update()!!.place)
+        mayLocate = true
+        assertEquals(here.point, places.ofWidgets()!!.point)
+    }
+
     @Test
     fun `a phone that was never located has no place`() = test {
         addWidget()
@@ -314,6 +343,44 @@ class WidgetRefreshTest : RepositoryTestBase() {
         run(RefreshTrigger.AppOpened)
         assertEquals(WidgetState.Expired, widgets.update()!!.state)
         assertEquals(WidgetState.Loading, widgets.update(refreshing = true)!!.state)
+    }
+
+    @Test
+    fun `a widget without weather says that it is loading until the refresh has ended`() = test {
+        addWidget()
+        position = null
+        run(RefreshTrigger.Hourly)
+        assertEquals(WidgetState.Expired, widgets.update()!!.state)
+        val during = mutableListOf<WidgetState>()
+        locating = { during += widgets.update()!!.state }
+        run(RefreshTrigger.Hourly)
+        assertEquals("nothing was found", WidgetState.Expired, widgets.update()!!.state)
+        position = Position(eiffelTower, uncertaintyKm = 0.1)
+        run(RefreshTrigger.Hourly)
+        assertEquals(listOf(WidgetState.Loading, WidgetState.Loading), during)
+        assertEquals(WidgetState.Fresh, widgets.update()!!.state)
+        clock.time += Duration.ofMinutes(40)
+        run(RefreshTrigger.Hourly)
+        assertEquals("with weather, nothing on the home screen moves", WidgetState.Fresh, during.last())
+    }
+
+    @Test
+    fun `it does not load for ever when nobody is there to end it`() = test {
+        addWidget()
+        position = null
+        run(RefreshTrigger.Hourly)
+        // Somebody stops the refresh.
+        val hasBegun = CompletableDeferred<Unit>()
+        locating = { hasBegun.complete(Unit).also { awaitCancellation() } }
+        val refresh = scope.launch { refresher.refresh(RefreshTrigger.Hourly) }
+        hasBegun.await()
+        assertEquals(WidgetState.Loading, widgets.update()!!.state)
+        refresh.cancelAndJoin()
+        assertEquals(WidgetState.Expired, widgets.update()!!.state)
+        // Android stops the whole app. The plan to draw it again is still there.
+        assertEquals(clock.time + Duration.ofMinutes(2), widgets.update(refreshing = true)!!.changesAt)
+        clock.time += Duration.ofMinutes(2)
+        assertEquals(WidgetState.Expired, widgets.update()!!.state)
     }
 
     @Test

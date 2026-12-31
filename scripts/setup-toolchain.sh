@@ -79,7 +79,7 @@ images() {
     "system-images;android-34;google_apis;arm64-v8a"
 }
 
-# The four emulators of docs/09-testing.md. Existing ones are left alone.
+# The three emulators of docs/09-testing.md. Existing ones are left alone.
 avds() {
   local name image device
   while read -r name image device; do
@@ -88,7 +88,6 @@ avds() {
   done <<'LIST'
 vaw_aosp system-images;android-37.2;default;arm64-v8a pixel_9
 vaw_google system-images;android-37.2;google_apis;arm64-v8a pixel_9
-vaw_api33 system-images;android-33;google_apis;arm64-v8a pixel_7
 vaw_api34 system-images;android-34;google_apis;arm64-v8a pixel_7
 LIST
 }

@@ -7,8 +7,11 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import io.github.handsomevictor.weather.R
+import io.github.handsomevictor.weather.core.inAppLanguage
 import io.github.handsomevictor.weather.core.textLanguage
 import io.github.handsomevictor.weather.data.local.Cities
+import io.github.handsomevictor.weather.data.local.Towns
 import io.github.handsomevictor.weather.data.local.WeatherDatabase
 import io.github.handsomevictor.weather.data.remote.LimitedHttp
 import io.github.handsomevictor.weather.data.repo.PlaceFinder
@@ -38,13 +41,20 @@ object PlacesModule {
 
     @Provides
     @Singleton
-    fun finder(cities: Cities, database: WeatherDatabase, @OpenMeteo http: LimitedHttp, json: Json, clock: Clock) =
-        PlaceFinder(cities, database.geocodes(), http, "https://geocoding-api.open-meteo.com/".toHttpUrl(), json, clock, ::simplified)
+    fun towns(@ApplicationContext context: Context) = Towns { context.assets.open("towns.tsv") }
+
+    @Provides
+    @Singleton
+    fun finder(cities: Cities, towns: Towns, database: WeatherDatabase, @OpenMeteo http: LimitedHttp, json: Json, clock: Clock) =
+        PlaceFinder(cities, towns, database.geocodes(), http, "https://geocoding-api.open-meteo.com/".toHttpUrl(), json, clock, ::simplified)
 
     @Provides
     @Singleton
     fun places(
         @ApplicationContext context: Context, database: WeatherDatabase, finder: PlaceFinder, clock: Clock, location: LocationSource, names: PlaceNames,
         zones: FrenchZones,
-    ) = PlaceRepository(database, finder, clock, location, names, zones, language = context::textLanguage)
+    ) = PlaceRepository(
+        database, finder, clock, location, names, zones, language = context::textLanguage,
+        nearby = { context.inAppLanguage().resources.getString(R.string.place_near, it) },
+    )
 }

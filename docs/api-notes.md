@@ -9,7 +9,7 @@
 | Android Gradle Plugin / Gradle | 9.5.3 / 9.9.4（和 KSP、Hilt、Room 一起 build 通过，不需要退到 9.8.1） |
 | Kotlin / KSP | 2.5.0 / 2.3.16 |
 | JDK | Temurin 21.0.13.1（只在 `.toolchain/`） |
-| compileSdk / targetSdk / minSdk | 37.2 / 37 / 33 |
+| compileSdk / targetSdk / minSdk | 37.2 / 37 / 34 |
 | Compose BOM / Material 3 | 2026.12.00 / 1.5.0 |
 | Navigation 3 | 1.2.2 |
 | WorkManager / DataStore | 2.12.0 / 1.3.0 |
@@ -22,7 +22,7 @@
 | Benchmark、Baseline Profile | 1.5.0 |
 
 - AGP 9 自带 Kotlin 支持，不要 apply `org.jetbrains.kotlin.android`。
-- minSdk 33 用系统的 `LocaleManager` 切换语言，不需要 AppCompat。
+- 用系统的 `LocaleManager` 切换语言，不需要 AppCompat。
 - Android 只把 APP 的新语言告诉正在运行的进程的窗口（Android 13 和 17 实测）。系统在后台结束了 APP，然后用户在系统设置里换了语言：APP 的窗口回来时还是旧的语言。
   `dumpsys activity activities` 里这个窗口的 `RequestedOverrideConfiguration` 也还是旧的。APP 再设置一次相同的语言，系统就会告诉这个窗口，窗口不会重新打开。见 `core/WindowLanguage.kt`。
 - **换语言之后，`Resources` 还是同一个对象**，只有里面的内容变了（APP 自己处理语言，Activity 不重新创建）。所以 Compose 里用 `remember(resources)` 保存的文字，和在 `semantics { }` 里用 `resources.getString` 取的文字，都留在旧的语言。要在 composition 里用 `stringResource` 取文字，或者把语言也作为 key。测试里用 `ui/LanguageChange.kt` 的 `assertFollowsLanguage` 检查一个页面。
@@ -249,9 +249,21 @@ CAP 的 fixture（`fixtures/cap/` 和 `fixtures/vigilance/map_2026-12-23_1500.js
 - 一个来源最新的运行超过 24 小时：它停住了，也算有问题。准时的时候，最新的运行最多 14 小时。三个来源都有问题时，脚本停止，旧的图片不变。
 - Linux 的 `eccodeslib` wheel（cp313，manylinux_2_28）自带解码需要的全部库，不需要 `apt install`（检查了 wheel 的内容，没有在 Linux 上运行过）。
 
+### APP 直接读 ECMWF 的文件（实测，2026-12-29 和 30）
+
+代码在 `data/remote/ecmwf/`。地址以 `https://data.ecmwf.int/forecasts/` 开头，然后是 `<yyyyMMdd>/<HH>z/ifs/0p25/oper/<yyyyMMddHH>0000-<小时>h-oper-fc`，结尾是 `.index` 或 `.grib2`。
+
+- `.index`：约 41 KB，一行一个 JSON，`param`、`_offset` 和 `_length` 说明一个数据场在 `.grib2` 的哪里。服务器不压缩它。
+- `.grib2`：约 100 MB。支持 HTTP Range，回答 206。所以只取需要的一段：气温约 313 KB，降水 0.3 到 0.5 MB，约 0.8 秒。
+- 一次预报的全部时间步同时出现。最近 14 次的 `Last-Modified` 都一样准：00 和 12 UTC 的在 7 小时 34 分之后，06 和 18 UTC 的在 6 小时 27 分之后。还没有公布时回答 404。
+- 格式是 GRIB2（WMO 的 FM 92）。用到的部分：section 1（开始的时间）、3（网格，template 3.0）、5（template 5.42：reference、二进制和十进制的指数、9 或 12 bit、CCSDS 的参数）、7（数据）。压缩是 CCSDS 121.0-B，没有损失：flags 14，block 32，参考间隔 128。
+- 第 0 小时的 `tp` 是 224 字节，到处是 0，所以 APP 不下载它。
+- 和真实文件的对比：`tools/globe/direct.py` 下载最新的预报，用 `eccodes` 和 `pixels.py` 算出图片，然后 `RealGribTest` 检查 APP 的每个像素都一样。命令写在这个文件的开头。仓库不收二进制文件，所以 `GribTest` 自己生成数据。
+- ECMWF 对所有人一共限制 500 个同时的连接。APP 一次只发一个请求，每分钟最多 100 个，每天最多 500 个。取完一次预报约需要 50 个。遇到问题只重试一次，然后用备用的图片。
+
 ## 地球贴图的格式（shader 依赖这一节）
 
-代码在 `tools/globe/pixels.py`，两边必须一致。
+代码在 `tools/globe/pixels.py` 和 APP 的 `GlobePixels`，和 shader 三边必须一致。
 
 **一个像素在哪里：**
 
@@ -483,3 +495,27 @@ CAP 的 fixture（`fixtures/cap/` 和 `fixtures/vigilance/map_2026-12-23_1500.js
 - 当地的名称来自 GeoNames 的 `alternateNamesV2.zip`（205 MB，只在生成列表时需要）。每个名称有语言，并标明是不是旧的或口语的。`countryInfo.txt` 按重要性列出每个国家的语言，但是也包括少数人的语言，例如美国有西班牙语。
 - **Open-Meteo 只认一种写法**（2026-12-24 用真实请求核实）：`成田国际机场` 有结果，`成田國際機場` 没有。`浅草` 有，`淺草` 没有。
 - **Android 的 `Traditional-Simplified`（ICU）也会改简体名称里有的字**：阪→坂，氹→凼，乾→干，於→于。所以大阪变成大坂，乾县变成干县。用 GB2312 的全部汉字试过，还会改 15 个字，它们在地名里几乎不出现。转换器的 id 前面可以加一个过滤器，例如 `[^阪氹乾於] Traditional-Simplified`，这些字就不变。
+
+## 手机自己的地名服务（`android.location.Geocoder`）
+
+- Android 只有一个入口。后面是谁，由手机决定：有 Google 服务的手机是 Google，GrapheneOS 是它自己的服务，AOSP 的模拟器没有。`Geocoder.isPresent()` 说有没有。所以 APP 不看手机的品牌，也不看系统的名称。
+- 在有 Google 的模拟器上实测（2026-12-30）：手机刚启动时，第一次的回答是 `onError`，过一会儿再问就有正确的回答。所以 APP 停 1 秒后再问一次。准备好以后，一次回答不到 0.1 秒。
+- GrapheneOS 从 2025 年 8 月的版本开始有自己的服务，它把请求转给 OpenStreetMap 的 Nominatim（[发布说明](https://discuss.grapheneos.org/d/24736-grapheneos-version-2025080600-released)）。论坛上有人说它默认是关闭的，要在系统设置里打开（[讨论](https://discuss.grapheneos.org/d/32906-geocoder-setting-grapheneos-server-or-openstreetmaps)）。**没有在真的 GrapheneOS 上核实**，见 `docs/device-checklist.md`。
+- 没有服务，或者服务没有回答时，APP 用自己的城镇列表（`assets/towns.tsv`，来自 GeoNames 的 `cities500`，1000 人以上，139,747 个），写"某某附近"。文件的第一行是每一度纬度的开始位置，所以只读需要的部分：在模拟器上约 0.04 秒，读完整个文件要约 1.9 秒。第 4 列是行政区的编号，只有可能属于某个大城市的 9,312 个城镇才有。第 5 列是国家或地区的代码。只有 5 列的行不是城镇，只用来判断边界（`docs/03-data-sources.md`）。
+
+## Android 13 不能连接 ECMWF
+
+2026 年 12 月在 API 33 的模拟器上发现：`data.ecmwf.int` 的证书来自 HARICA TLS ECC Root CA 2021，那个系统的证书列表里没有它，所以每次都用 GitHub 的备用图片。Android 14 到 17 的模拟器都有它。真实的 Android 13 手机没有验证。因为这个原因，从 0.1.2 起不支持 Android 13。
+
+## Widget 的图片太大
+
+- 一次更新里所有图片加起来不能超过 1.5 个屏幕（宽 × 高 × 6 字节），否则 `updateAppWidget` 抛出 `IllegalArgumentException`，内容是 `RemoteViews for widget update exceeds maximum bitmap memory usage`。
+- Android 用**手机启动时**的屏幕计算这个上限。在 Android 17 的模拟器上实测：把分辨率从 1080×2424 改成 1440×3232，上限仍然是 15,707,520 字节，APP 按新的屏幕画了 17,642,960 字节，所以被拒绝。
+- APP 不能问上限是多少。所以被拒绝时，它把图片的内存减半再试，最多 4 次。最后还是不行时，widget 保持原来的样子，APP 继续运行。
+
+## ECMWF 接受连接但是不回答
+
+在模拟器上用一个本地的代理实测（2026-12-30）：代理接受 `data.ecmwf.int` 的连接，然后一直不说话。
+
+- 以前：等 8 秒，停 1 秒，再等 8 秒，然后用 GitHub 的备用图片。从点"地球"到有颜色：20.7 秒。
+- 现在：等 8 秒，马上用备用图片。从点"地球"到有颜色：11.4 秒。连接断开或者服务器报错时，仍然再试一次。

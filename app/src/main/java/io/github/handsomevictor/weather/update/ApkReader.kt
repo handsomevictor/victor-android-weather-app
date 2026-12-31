@@ -1,6 +1,5 @@
 package io.github.handsomevictor.weather.update
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
@@ -30,10 +29,6 @@ class SystemApkReader(private val context: Context) : ApkReader {
     private fun ByteArray.sha256() = MessageDigest.getInstance("SHA-256").digest(this).toHexString()
 
     private companion object {
-        /** Android 13 only reads the certificates of a file when the old flag is there, too. The old answer itself is not used. */
-        @SuppressLint("PackageManagerGetSignatures")
-        @Suppress("DEPRECATION")
-        val FLAGS: PackageManager.PackageInfoFlags =
-            PackageManager.PackageInfoFlags.of((PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES).toLong())
+        val FLAGS: PackageManager.PackageInfoFlags = PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong())
     }
 }

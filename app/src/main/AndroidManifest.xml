@@ -34,6 +34,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Weather">
         <activity
+            android:label="@string/launcher_name"
             android:name=".MainActivity"
             android:configChanges="locale|layoutDirection|uiMode|orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|keyboard|keyboardHidden|navigation"
             android:exported="true"

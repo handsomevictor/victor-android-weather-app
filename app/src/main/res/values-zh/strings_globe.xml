@@ -14,12 +14,23 @@
     <string name="globe_legend">色带：从 %1$s 到 %2$s</string>
     <string name="globe_legend_amount">色带：3 小时从 %1$s 到 %2$s</string>
 
-    <string name="globe_source">ECMWF %1$s UTC 的预报 · CC BY 4.0</string>
+    <string name="globe_source">数据：ECMWF 天气预报（CC BY 4.0）· 每天更新 4 次</string>
+    <string name="globe_run">这次的预报：%1$s %2$s</string>
     <string name="globe_about_data">关于这些数据</string>
+    <string name="globe_about_from">从哪里来</string>
+    <string name="globe_about_from_text">ECMWF（欧洲中期天气预报中心）每天为整个地球计算 4 次新的预报。每一次从开始计算到公布，大约需要 7 小时。</string>
+    <string name="globe_about_way">怎么到你的手机</string>
+    <string name="globe_about_way_text">你打开这个页面时，APP 直接问 ECMWF 有没有更新的预报。它只下载需要的数字，一张图片约 0.4 到 1 MB，然后由你的手机变成颜色。用 Wi-Fi 时，它也会下载这两天的其他图片，一共约 12 MB。用移动数据时，只下载你正在看的。不想自动下载时，可以在设置里关掉自动更新。中间没有我们的服务器，也不会发送你的位置。</string>
+    <string name="globe_about_problem">连不上 ECMWF 时</string>
+    <string name="globe_about_problem_text">这时图片来自 GitHub 上的备份。它用同样的数据做成，但是可能晚几个小时。备份也连不上时，你会看到上次下载的图片，这个页面会写明。如果从来没有下载过，地球上就没有颜色。天气、预警和 widget 都不需要这些图片，所以不受影响。</string>
+    <string name="globe_about_words">ECMWF 要求写明的原文</string>
     <string name="globe_close">关闭</string>
-    <string name="globe_old">这些图片来自 %1$s，之后没有更新。</string>
+    <string name="globe_old">这些图片已经旧了，来自 %1$s。</string>
     <string name="globe_offline">没有网络。这是上次保存的预报。</string>
-    <string name="globe_not_refreshed">现在没有更新的预报。这是上次保存的预报。</string>
+    <string name="globe_unreachable">连不上数据来源。这是上次保存的预报。</string>
+    <string name="globe_source_error">数据来源现在有问题。这是上次保存的预报。</string>
+    <string name="globe_paused">请求太多，APP 会暂停几分钟。这是上次保存的预报。</string>
+    <string name="globe_loading">正在加载预报…</string>
     <string name="globe_picture_loading">正在加载这个时间的图片…</string>
     <string name="globe_picture_offline">没有网络，没有这个时间的图片。</string>
     <string name="globe_picture_missing">这个时间的图片没有加载成功。</string>
@@ -49,6 +60,15 @@
     <string name="globe_point_loading">正在加载天气</string>
     <string name="globe_point_add">添加为地点</string>
     <string name="globe_point_added">已在我的地点里</string>
+
+    <string name="globe_updates">自动更新</string>
+    <string name="globe_updates_text">打开地球页面时，下载新的预报。关掉以后，只显示上次保存的预报。你可以在地球页面上自己点“更新”。</string>
+    <string name="globe_update">更新</string>
+    <string name="globe_update_off">自动更新已关闭。</string>
+    <string name="globe_update_running">正在更新…</string>
+    <string name="globe_update_newest">这已经是最新的预报。</string>
+    <string name="globe_update_none">自动更新已关闭，还没有下载过图片。</string>
+    <string name="globe_picture_not_asked">这个时间的图片还没有下载。</string>
 
     <string name="globe_borders">显示国界</string>
     <string name="globe_borders_text">国家之间的线。有争议的国界是虚线。</string>

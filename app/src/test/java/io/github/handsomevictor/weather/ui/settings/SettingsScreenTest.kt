@@ -49,10 +49,10 @@ class SettingsScreenTest : SettingsTestBase() {
             val units = runBlocking { settings.units.first() }
             assertEquals(Units(TemperatureUnit.Fahrenheit, WindUnit.MetersPerSecond, PrecipitationUnit.Inches), units)
 
-            // 13 widgets in both themes with their sample weather of 9 degrees.
+            // 15 widgets in both themes with their sample weather of 9 degrees.
             compose.onNodeWithText("Debug: widgets").performScrollTo().performClick()
             compose.waitForIdle()
-            app.onActivity { activity -> assertEquals(2 * 13, activity.window.decorView.texts().count { it == "48°" }) }
+            app.onActivity { activity -> assertEquals(2 * 15, activity.window.decorView.texts().count { it == "48°" }) }
         }
         open().use { for (text in chosen) option(text).assertIsSelected() }
     }

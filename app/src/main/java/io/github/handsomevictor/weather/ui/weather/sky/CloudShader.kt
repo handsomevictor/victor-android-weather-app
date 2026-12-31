@@ -23,7 +23,7 @@ uniform float rain;
 uniform float slant;
 uniform float sun;
 uniform float2 sunAt;
-uniform float drift;
+uniform float cloudWay;
 uniform float strength;
 uniform float2 textEnd;
 layout(color) uniform half4 bright;
@@ -64,9 +64,9 @@ half4 main(float2 xy) {
   float open = max(smoothstep(textEnd.y, textEnd.y + 0.3, p.x), smoothstep(textEnd.x, textEnd.x + 0.12, xy.y / size.y));
   float glow = sun * smoothstep(0.08, 0.5, beams) * $BEAMS * exp(-length(way) * $BEAMS_FADE) * mix($BEAMS_BEHIND_TEXT, 1.0, open);
 
-  // Clouds are flat, and those far away move slower.
-  float2 place = float2(p.x * 1.5 - drift, p.y * 2.7 + 3.1);
-  float2 bend = float2(layers(place * 0.9 + 5.2 + seconds * 0.008), layers(place * 0.9 + 9.7 - seconds * 0.006));
+  // Clouds are flat. On their way they slowly change their shape.
+  float2 place = float2((p.x - cloudWay) * 1.5, p.y * 2.7 + 3.1);
+  float2 bend = float2(layers(place * 0.9 + 5.2 + seconds * 0.02), layers(place * 0.9 + 9.7 - seconds * 0.015));
   float here = layers(place * 1.25 + bend * 0.9);
   float towardsLight = layers((place + float2(0.10, -0.14)) * 1.25 + bend * 0.9);
   float density = smoothstep(0.74 - 0.52 * cover, 0.98 - 0.42 * cover, here);
@@ -80,7 +80,7 @@ half4 main(float2 xy) {
 
   // Fog: wide soft bands that pass each other.
   if (fog > 0.0) {
-    float bands = layers(float2(p.x * 0.7 - seconds * 0.022, p.y * 2.2)) * 0.6 + layers(float2(p.x * 1.0 + seconds * 0.015, p.y * 3.1 + 4.0)) * 0.4;
+    float bands = layers(float2(p.x * 0.7 - seconds * 0.04, p.y * 2.2)) * 0.6 + layers(float2(p.x * 1.0 + seconds * 0.03, p.y * 3.1 + 4.0)) * 0.4;
     half4 mist = bright * half(fog * (0.18 + 0.42 * smoothstep(0.3, 0.7, bands)));
     color = mist + color * (1.0 - mist.a);
   }

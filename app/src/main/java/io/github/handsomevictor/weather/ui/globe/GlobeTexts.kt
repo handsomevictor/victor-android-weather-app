@@ -12,14 +12,13 @@ import io.github.handsomevictor.weather.domain.globe.GeoPoint
 import io.github.handsomevictor.weather.domain.globe.GlobeForecast
 import io.github.handsomevictor.weather.domain.globe.GlobeLayer
 import io.github.handsomevictor.weather.domain.globe.GlobePictures
-import io.github.handsomevictor.weather.ui.components.dayName
 import io.github.handsomevictor.weather.ui.components.describePrecipitation
 import io.github.handsomevictor.weather.ui.components.formatPrecipitation
+import io.github.handsomevictor.weather.ui.components.shortDate
 import io.github.handsomevictor.weather.ui.components.textLocale
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
-import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import kotlin.math.absoluteValue
 
@@ -31,27 +30,26 @@ internal class GlobeTexts(private val resources: Resources, val phone: ZoneId = 
     private val locale = resources.textLocale
     private val dayAndClock = DateTimeFormatter.ofPattern("${DateFormat.getBestDateTimePattern(locale, "MMMd")} HH:mm", locale)
 
-    /** "Today", "Tomorrow" or "Dec 25". */
-    fun day(time: Instant, now: Instant): String =
-        resources.dayName(time.atZone(phone).toLocalDate(), today = now.atZone(phone).toLocalDate())
+    /** "Dec 25", also when that is today: a forecast of the globe can be an old one. */
+    fun day(time: Instant): String = resources.shortDate(time.atZone(phone).toLocalDate())
 
-    /** "Tomorrow 15:00". The precipitation is the sum of three hours: "Tomorrow 15:00–18:00". */
-    fun time(pictures: GlobePictures, step: Int, layer: GlobeLayer, now: Instant): String {
+    /** "Dec 25 15:00". The precipitation is the sum of three hours: "Dec 25 15:00–18:00". */
+    fun time(pictures: GlobePictures, step: Int, layer: GlobeLayer): String {
         val start = pictures.frames[step].valid
         val clock = CLOCK.format(start.atZone(phone))
         return when (layer) {
-            GlobeLayer.Temperature -> resources.getString(R.string.globe_time_at, day(start, now), clock)
+            GlobeLayer.Temperature -> resources.getString(R.string.globe_time_at, day(start), clock)
             GlobeLayer.Precipitation ->
-                resources.getString(R.string.globe_time_between, day(start, now), clock, CLOCK.format((start + INTERVAL).atZone(phone)))
+                resources.getString(R.string.globe_time_between, day(start), clock, CLOCK.format((start + INTERVAL).atZone(phone)))
         }
     }
 
-    /** "ECMWF forecast of 12:00 UTC", with the day when it is not today. */
-    fun source(forecast: GlobeForecast, now: Instant): String {
-        val run = forecast.run.atOffset(ZoneOffset.UTC)
-        val isToday = run.toLocalDate() == now.atOffset(ZoneOffset.UTC).toLocalDate()
-        return resources.getString(R.string.globe_source, (if (isToday) CLOCK else dayAndClock).format(run))
-    }
+    /** Where the pictures come from, and how often there are new ones. */
+    val source: String = resources.getString(R.string.globe_source)
+
+    /** When this forecast begins: "This forecast: Dec 25 13:00". */
+    fun run(forecast: GlobeForecast): String =
+        resources.getString(R.string.globe_run, day(forecast.run), CLOCK.format(forecast.run.atZone(phone)))
 
     /** What is wrong with the pictures that are on the screen. Null when they are fine. */
     fun hint(state: GlobeState, lack: Lack?): String? = when {
@@ -60,11 +58,20 @@ internal class GlobeTexts(private val resources: Resources, val phone: ZoneId = 
         lack == Lack.Loading -> resources.getString(R.string.globe_picture_loading)
         lack == Lack.Offline -> resources.getString(R.string.globe_picture_offline)
         lack == Lack.Failed -> resources.getString(R.string.globe_picture_missing)
-        state.problem == FailureReason.NoConnection -> resources.getString(R.string.globe_offline)
+        lack == Lack.NotAsked -> resources.getString(R.string.globe_picture_not_asked)
+        // Before the age: whether there is a newer one, only the source knows.
+        state.problem != null -> resources.getString(state.problem.beforeSavedForecast)
         state.forecast.isOld(state.now) ->
             resources.getString(R.string.globe_old, dayAndClock.format(state.forecast.generatedAt.atZone(phone)))
-        state.problem != null -> resources.getString(R.string.globe_not_refreshed)
         else -> null
+    }
+
+    /** What stands beside the button for an update. Something that is wrong matters more than that this is the newest forecast. */
+    fun update(update: GlobeUpdate, hint: String?): String = when {
+        update == GlobeUpdate.Running -> resources.getString(R.string.globe_update_running)
+        hint != null -> hint
+        update == GlobeUpdate.Newest -> resources.getString(R.string.globe_update_newest)
+        else -> resources.getString(R.string.globe_update_off)
     }
 
     /** "48.86° N, 2.29° E" */
@@ -109,6 +116,16 @@ internal class GlobeTexts(private val resources: Resources, val phone: ZoneId = 
         private val INTERVAL = Duration.ofHours(3)
     }
 }
+
+/** Why there is no newer forecast than the saved one. */
+@get:StringRes
+private val FailureReason.beforeSavedForecast: Int
+    get() = when (this) {
+        FailureReason.NoConnection -> R.string.globe_offline
+        FailureReason.Unreachable -> R.string.globe_unreachable
+        FailureReason.Paused -> R.string.globe_paused
+        FailureReason.SourceError, FailureReason.UnreadableAnswer -> R.string.globe_source_error
+    }
 
 /** Why there is no weather on the globe at all. */
 @get:StringRes

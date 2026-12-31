@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
@@ -28,6 +29,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -60,6 +62,7 @@ import io.github.handsomevictor.weather.ui.assertPageFits
 import io.github.handsomevictor.weather.ui.assertTextsAreReadable
 import io.github.handsomevictor.weather.ui.theme.AppTheme
 import io.github.handsomevictor.weather.ui.weather.weatherPage
+import kotlin.math.roundToInt
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -77,7 +80,6 @@ import java.nio.ByteBuffer
 import java.time.Duration
 import java.time.Instant
 import java.util.TimeZone
-import kotlin.math.roundToInt
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -179,9 +181,10 @@ class GlobeScreenTest {
     @Test
     fun `it shows the time, the unit, the source and the value in the centre`() {
         show()
-        assertText("Today 13:00")
+        assertText("Dec 23 13:00")
         assertLegend("Colour scale from -40° to 40°")
-        assertText("ECMWF forecast of 00:00 UTC · CC BY 4.0")
+        assertText("Data: ECMWF (CC BY 4.0) · 4 updates a day")
+        assertText("This forecast: Dec 23 01:00")
         assertEquals("Centre: 48.9° N, 2.3° E, 7°", center())
         assertEquals(GlobeLook(GlobeLayer.Temperature, time = null), looks.single())
         units = Units(TemperatureUnit.Fahrenheit, precipitation = PrecipitationUnit.Inches)
@@ -191,20 +194,43 @@ class GlobeScreenTest {
     }
 
     @Test
+    fun `when the user decides about the updates, there is a button for them`() {
+        show(loaded.copy(update = GlobeUpdate.Possible))
+        assertText("Automatic updates are off.")
+        assertText("This forecast: Dec 23 01:00")
+        compose.onNodeWithText("Update").assertIsEnabled().performClick()
+        assertEquals(listOf("retry"), calls)
+        state = loaded.copy(update = GlobeUpdate.Running)
+        compose.onNodeWithText("Update").assertIsNotEnabled()
+        assertText("Updating…")
+        state = loaded.copy(update = GlobeUpdate.Newest)
+        assertText("This is the newest forecast.")
+        shown.value = LoadedPictures(saved = emptySet(), mayLoad = false)
+        assertText("The picture for this time was not downloaded yet.")
+        assertNoText("Try again")
+        state = loading.copy(update = GlobeUpdate.Possible)
+        assertText("Automatic updates are off, and no pictures were downloaded yet.")
+        compose.onNodeWithText("Update").assertIsEnabled()
+        state = loaded
+        shown.value = pictures
+        assertNoText("Update")
+    }
+
+    @Test
     fun `another layer keeps the time and has its own unit`() {
         show()
         slider().performSemanticsAction(SemanticsActions.SetProgress) { it(8f) }
         compose.waitForIdle()
-        assertText("Tomorrow 01:00")
+        assertText("Dec 24 01:00")
         compose.onNodeWithText("Precipitation").performClick().assertIsSelected()
         compose.waitForIdle()
-        assertText("Tomorrow 01:00–04:00")
+        assertText("Dec 24 01:00–04:00")
         assertLegend("Colour scale from 1 millimeter to 50 millimeters over 3 hours")
         assertTrue(center(), center().endsWith("1 millimeter over 3 hours"))
         assertEquals(GlobeLook(GlobeLayer.Precipitation, Instant.parse("2026-12-24T00:00:00Z")), looks.last())
         compose.onNodeWithText("Back to now").performClick()
         compose.waitForIdle()
-        assertText("Today 13:00–16:00")
+        assertText("Dec 23 13:00–16:00")
         assertEquals(GlobeLook(GlobeLayer.Precipitation, time = null), looks.last())
         assertNoText("Back to now")
     }
@@ -247,7 +273,7 @@ class GlobeScreenTest {
         repeat(2) { compose.mainClock.advanceTimeByFrame() }
         assertNoText(NOT_ON_PHONE)
         slider().performSemanticsAction(SemanticsActions.SetProgress) { it(5f) }
-        compose.mainClock.advanceTimeUntil(1_000) { compose.onAllNodesWithText("Today 16:00").fetchSemanticsNodes().isNotEmpty() }
+        compose.mainClock.advanceTimeUntil(1_000) { compose.onAllNodesWithText("Dec 23 16:00").fetchSemanticsNodes().isNotEmpty() }
         repeat(2) { compose.mainClock.advanceTimeByFrame() }
         assertText(NOT_ON_PHONE)
         assertText("Try again")
@@ -266,7 +292,7 @@ class GlobeScreenTest {
         compose.mainClock.advanceTimeBy(200)
         assertText(LOADING)
         assertNoText("Try again")
-        assertText("ECMWF forecast of 00:00 UTC · CC BY 4.0")
+        assertText("This forecast: Dec 23 01:00")
         shown.value = pictures
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(100)
@@ -288,7 +314,7 @@ class GlobeScreenTest {
         compose.mainClock.advanceTimeBy(900)
         assertNoText(LOADING)
         compose.mainClock.advanceTimeBy(2_000)
-        assertText("Today 19:00")
+        assertText("Dec 23 19:00")
         assertText(LOADING)
         // Nothing can come, so there is no reason to wait.
         shown.value = some.copy(isOffline = true)
@@ -396,6 +422,7 @@ class GlobeScreenTest {
     fun `without a forecast it says why, and the globe can be used`() {
         show(loading.copy(problem = FailureReason.NoConnection), LoadedPictures())
         assertText("No connection. Until there is one, the globe has no weather colours.")
+        assertText("Data: ECMWF (CC BY 4.0) · 4 updates a day")
         legend().assertDoesNotExist()
         compose.onNodeWithText("Try again").performClick()
         assertEquals(listOf("retry"), calls)
@@ -410,12 +437,13 @@ class GlobeScreenTest {
         show(loading, LoadedPictures())
         compose.mainClock.advanceTimeBy(500)
         assertNoText("Try again")
+        assertText("Loading the forecast…")
         fun top() = legend().fetchSemanticsNode().positionInRoot.y
         val before = top()
         state = loaded
         shown.value = pictures
         compose.mainClock.advanceTimeBy(2_000)
-        assertText("Today 13:00")
+        assertText("Dec 23 13:00")
         assertEquals(before, top(), 2f)
     }
 
@@ -423,11 +451,11 @@ class GlobeScreenTest {
     fun `an old forecast stays, with a sentence`() {
         show(loaded.copy(problem = FailureReason.NoConnection))
         assertText("No connection. This is the last saved forecast.")
-        assertText("ECMWF forecast of 00:00 UTC · CC BY 4.0")
+        assertText("This forecast: Dec 23 01:00")
         compose.onNodeWithText("Try again").performClick()
         assertEquals(listOf("retry"), calls)
         state = loaded.copy(now = now + Duration.ofHours(30))
-        assertText("These pictures are from Dec 23 12:39. There are no newer ones.")
+        assertText("These pictures are old. They are from Dec 23 12:39.")
         val file = forecast.layers.getValue(GlobeLayer.Temperature).frames[4].file
         state = loaded
         shown.value = LoadedPictures(failed = mapOf(file to FailureReason.NoConnection))
@@ -437,7 +465,7 @@ class GlobeScreenTest {
     @Test
     fun `the source opens the complete text`() {
         show()
-        compose.onNodeWithText("ECMWF forecast of 00:00 UTC · CC BY 4.0").performClick()
+        compose.onNodeWithText("This forecast: Dec 23 01:00").performClick()
         compose.onNodeWithText("Creative Commons Attribution 4.0", substring = true).assertExists()
         compose.onNodeWithText("Close").performClick()
         assertNoText("About the data")
@@ -518,7 +546,7 @@ class GlobeScreenTest {
         val page = weatherPage(PlaceWeather(weather, CurrentWeather(weather.current!!, null)), morning, Units(), resources)!!
         showSheet { it.copy(name = PointName.Searching) }
         compose.onNodeWithContentDescription("Loading the weather").assertExists()
-        assertText("On the globe · Today 13:00: 7°")
+        assertText("On the globe · Dec 23 13:00: 7°")
         assertText("35.66° N, 139.75° E")
         point = point!!.copy(name = PointName.Known("Tokyo", "Japan"), weather = page)
         assertText("Tokyo")
@@ -637,7 +665,7 @@ class GlobeScreenTest {
         assertLegend("Colour scale from 1 millimeter to 50 millimeters over 3 hours")
         slider().performSemanticsAction(SemanticsActions.SetProgress) { it(8f) }
         repeat(3) { compose.mainClock.advanceTimeByFrame() }
-        assertText("Tomorrow 01:00–04:00")
+        assertText("Dec 24 01:00–04:00")
     }
 
     @Test
@@ -657,6 +685,10 @@ class GlobeScreenTest {
         val opens = SemanticsMatcher("opens '$about'") { it.config.getOrNull(SemanticsActions.OnClick)?.label == about }
         compose.onNode(opens).performSemanticsAction(SemanticsActions.OnClick)
         compose.onNode(isDialog()).assertExists()
+        // A screen reader can jump from one part to the next.
+        for (title in listOf(R.string.globe_about_from, R.string.globe_about_way, R.string.globe_about_problem, R.string.globe_about_words)) {
+            compose.onNode(hasText(resources.getString(title)) and isHeading()).assertExists()
+        }
         check()
         compose.onNodeWithText(resources.getString(R.string.globe_close)).performSemanticsAction(SemanticsActions.OnClick)
         compose.onNode(isDialog()).assertDoesNotExist()
@@ -715,6 +747,15 @@ class GlobeScreenTest {
     @Test
     @Config(qualifiers = "w800dp-h380dp-land")
     fun `no text is cut in landscape`() = checkTexts()
+
+    /** The room for a text beside a button is the smallest here. */
+    @Test
+    @Config(qualifiers = "w568dp-h320dp-land")
+    fun `no text is cut on the smallest phone in landscape`() = checkTexts()
+
+    @Test
+    @Config(qualifiers = "zh-w568dp-h320dp-land")
+    fun `no text is cut on the smallest phone in landscape in Chinese`() = checkTexts()
 
     private companion object {
         /** The height of the handle of a sheet. */

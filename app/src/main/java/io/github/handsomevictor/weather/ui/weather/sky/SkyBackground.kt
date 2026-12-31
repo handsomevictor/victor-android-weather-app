@@ -98,7 +98,7 @@ internal fun SkyBackground(
     // page is there, and they must not fall in front of its cards.
     Box(modifier.fillMaxSize().clipToBounds()) {
         Spacer(Modifier.fillMaxSize().graphicsLayer {}.drawBehind { with(painter) { air(shown.now, clock.slow, front) } })
-        Spacer(Modifier.fillMaxSize().enlarged(CLOUD_SCALE).drawBehind { with(painter) { clouds(shown.now, clock.slow, front) } })
+        Spacer(Modifier.fillMaxSize().enlarged(CLOUD_SCALE).drawBehind { with(painter) { clouds(shown.now, clock.slow, clock.cloudWay, front) } })
         Spacer(Modifier.fillMaxSize().drawBehind { with(painter) { shade(shown.now, front) } })
         Spacer(Modifier.fillMaxSize().graphicsLayer {}.drawBehind { with(painter) { quick(shown.now, clock, front) } })
     }
@@ -152,7 +152,7 @@ private fun rememberChanging(sky: Sky): ChangingSky {
 
 /** The time in seconds. Whatever reads one of the two is drawn again when it changes. */
 @Stable
-private class SkyClock {
+internal class SkyClock {
     /** Not from zero, so that the sky is already full when it appears. */
     private var time = 100.0
 
@@ -162,6 +162,13 @@ private class SkyClock {
 
     /** For clouds, stars and the light of the sun. */
     var slow by mutableDoubleStateOf(time)
+        private set
+
+    /**
+     * How far the clouds have come, in widths of the page. Added up, because another wind only changes their speed: calculated from the time,
+     * all of them would jump when a refresh brings another wind.
+     */
+    var cloudWay = 1.0
         private set
 
     /** Otherwise a flash of lightning could stay on the screen. */
@@ -174,7 +181,8 @@ private class SkyClock {
         lastSlow = now
     }
 
-    fun tick(now: Long, sky: Sky, isBusy: Boolean) {
+    /** @return whether nothing slow will change for a while. */
+    fun tick(now: Long, sky: Sky, isBusy: Boolean): Boolean {
         val passed = now - lastFast
         if (passed >= FAST_NANOS) {
             lastFast = now
@@ -185,10 +193,14 @@ private class SkyClock {
         val slowPassed = now - lastSlow
         if (isBusy) {
             lastSlow = now
-        } else if (slowPassed >= if (sky.rain > HEAVY) HEAVY_NANOS else SLOW_NANOS) {
+        } else if (slowPassed >= if (sky.clouds > 0 || sky.fog > 0) CLOUD_NANOS else SLOW_NANOS) {
             lastSlow = now
+            cloudWay += seconds(slowPassed) * cloudSpeed(sky.wind)
             slow += seconds(slowPassed)
+        } else {
+            return false
         }
+        return true
     }
 
     fun needsEveryFrame(sky: Sky) = sky.isQuick() || hasShootingStar(sky, time)
@@ -225,24 +237,37 @@ private suspend fun SkyClock.run(sky: ChangingSky, isVisible: () -> Boolean, isB
     try {
         isRunning = true
         withInfiniteAnimationFrameNanos(::start)
+        var isDone = true
         while (true) {
             // Nobody has to wake up for frames that would show nothing new.
-            if (!isVisible() || !needsEveryFrame(sky.now)) delay(NOTHING_NEW_MILLIS)
-            withInfiniteAnimationFrameNanos { now -> if (isVisible()) tick(now, sky.now, isBusy()) else start(now) }
+            if (!isVisible() || isDone && !needsEveryFrame(sky.now)) delay(NOTHING_NEW_MILLIS)
+            withInfiniteAnimationFrameNanos { now ->
+                isDone = !isVisible() || tick(now, sky.now, isBusy())
+                if (!isVisible()) start(now)
+            }
         }
     } finally {
         isRunning = false
     }
 }
 
+/**
+ * In widths of the page in one second, to the right. Somebody who looks at the page for a moment must see that the clouds move: without wind
+ * they need about 35 seconds for the whole width, in a storm about 10.
+ */
+internal fun cloudSpeed(wind: Float): Float = (0.028f + 0.07f * abs(wind)) * if (wind < 0) -1 else 1
+
 /** 60 pictures in one second are enough for rain, also on a faster screen. A little less, because no frame is exact. */
 private const val FAST_NANOS = 12_000_000L
 
-/** Clouds move so slowly that 20 are enough. In heavy rain, the drops far away are a part of their picture, and those are faster. */
+/** Clouds have no edges, so 30 are enough. The drops of heavy rain that are far away are a part of their picture. */
+private const val CLOUD_NANOS = 28_000_000L
+
+/** Stars and the light of the sun only change a little, so 20 are enough. */
 private const val SLOW_NANOS = 45_000_000L
-private const val HEAVY_NANOS = 28_000_000L
-private const val HEAVY = 0.4f
-private const val NOTHING_NEW_MILLIS = 30L
+
+/** Shorter than [CLOUD_NANOS], because the next frame only comes after it. With 30, every second picture of the clouds came one frame too late. */
+private const val NOTHING_NEW_MILLIS = 20L
 
 @Composable
 private fun savesPower(): Boolean {
@@ -416,7 +441,7 @@ private class SkyPainter(private val colors: SkyColors) {
     }
 
     /** The picture of the clouds is smaller than the page. */
-    fun DrawScope.clouds(sky: Sky, seconds: Double, front: InFront) {
+    fun DrawScope.clouds(sky: Sky, seconds: Double, way: Double, front: InFront) {
         val sun = sunshine(sky)
         if (sky.clouds <= 0f && sky.fog <= 0f && sun <= 0f) return
         shader.setFloatUniform("size", size.width, size.height)
@@ -427,8 +452,7 @@ private class SkyPainter(private val colors: SkyColors) {
         shader.setFloatUniform("slant", slant(sky))
         shader.setFloatUniform("sun", sun)
         shader.setFloatUniform("sunAt", SUN_X, SUN_Y)
-        // Without wind they still move a little.
-        shader.setFloatUniform("drift", (seconds * (0.006f + 0.022f * abs(sky.wind)) * if (sky.wind < 0) -1 else 1).toFloat())
+        shader.setFloatUniform("cloudWay", way.toFloat())
         shader.setFloatUniform("strength", if (sky.clouds <= 0f) 0f else strength(sky))
         shader.setFloatUniform("textEnd", front.textEnd / CLOUD_SCALE / size.height, front.textRight / CLOUD_SCALE / size.width)
         shader.setColorUniform("bright", colors.brightCloud(sky).toArgb())

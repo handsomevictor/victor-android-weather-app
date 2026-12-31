@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.getTextLayoutResult
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
@@ -30,18 +31,28 @@ import java.util.Locale
  * A text that may need two lines. A new line only starts at a space, also in Chinese. When there is no room for that, because a
  * Chinese sentence has no spaces, it starts between two words.
  *
+ * @param isParagraph several sentences. Their lines are full, so in Chinese every one can end between two words.
  * @param onTextLayout gets the lines, for tests.
  */
 @Composable
 fun WholeWords(
     text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, style: TextStyle = LocalTextStyle.current,
-    onTextLayout: (TextLayoutResult) -> Unit = {},
+    isParagraph: Boolean = false, onTextLayout: (TextLayoutResult) -> Unit = {},
 ) {
-    val phrases = remember(text) { text.withWholeWords() }
     val words = remember(text) { text.withWholeWords(::chineseWords) }
-    // The invisible characters are only for the layout.
-    val spoken = modifier.clearAndSetSemantics { this.text = AnnotatedString(text) }
-    if (words == phrases) return Lines(phrases, spoken, color, style, onTextLayout)
+    val phrases = remember(text, isParagraph) { if (isParagraph) words else text.withWholeWords() }
+    val shown = remember { ShownLines() }
+    // The invisible characters are only for the layout. The lines are there for everything that asks where a letter is, also for the tests.
+    val spoken = modifier.clearAndSetSemantics {
+        this.text = AnnotatedString(text)
+        getTextLayoutResult { results -> shown.lines?.let(results::add) == true }
+    }
+    if (words == phrases) {
+        return Lines(phrases, spoken, color, style) {
+            shown.inPhrases = it
+            onTextLayout(it)
+        }
+    }
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val widest = remember(phrases, measurer, style) {
         phrases.parts(BreakIterator.getLineInstance(Locale.CHINESE)).maxOf { measurer.measure(it.trim(), style, softWrap = false).size.width }
@@ -49,14 +60,29 @@ fun WholeWords(
     Layout(
         content = {
             // Only one of them gets a place, and the text is said by both together.
-            Lines(phrases, Modifier.clearAndSetSemantics {}, color, style, onTextLayout)
-            Lines(words, Modifier.clearAndSetSemantics {}, color, style.copy(lineBreak = EVEN_LINES), onTextLayout)
+            Lines(phrases, Modifier.clearAndSetSemantics {}, color, style) {
+                shown.inPhrases = it
+                onTextLayout(it)
+            }
+            Lines(words, Modifier.clearAndSetSemantics {}, color, style.copy(lineBreak = EVEN_LINES)) {
+                shown.inWords = it
+                onTextLayout(it)
+            }
         },
         spoken,
     ) { (inPhrases, inWords), constraints ->
-        val lines = (if (widest <= constraints.maxWidth) inPhrases else inWords).measure(constraints)
+        shown.isInWords = widest > constraints.maxWidth
+        val lines = (if (shown.isInWords) inWords else inPhrases).measure(constraints)
         layout(lines.width, lines.height) { lines.place(0, 0) }
     }
+}
+
+/** Which of the two layouts is on the screen. Nothing is drawn again because of it. */
+private class ShownLines {
+    var inPhrases: TextLayoutResult? = null
+    var inWords: TextLayoutResult? = null
+    var isInWords = false
+    val lines get() = if (isInWords) inWords else inPhrases
 }
 
 @Composable
@@ -74,7 +100,8 @@ private fun Lines(text: String, modifier: Modifier, color: Color, style: TextSty
 /**
  * Between two Chinese characters a line can end everywhere. An invisible character forbids that. The
  * space between a word and its number becomes one that does not break: "low 6°", "最低 6°" and "3 小时" stay
- * together. A dot between two parts stays at the end of the line, a new one never starts with it.
+ * together, and so does "12月30日". Its time may stand in the next line, because all of it can be too wide. A dot between two parts stays
+ * at the end of the line, a new one never starts with it.
  *
  * @param places where a line may end in a Chinese phrase all the same.
  */
@@ -85,9 +112,10 @@ internal fun String.withWholeWords(places: (String) -> Set<Int> = { emptySet() }
         for ((index, here) in text.withIndex()) {
             val before = text.getOrNull(index - 1)
             val after = text.getOrNull(index + 1)
-            if (here.isHan() && before?.isHan() == true && index !in free) append(WORD_JOINER)
+            val isDate = before?.isDigit() == true && here in DATE || before == '月' && here.isDigit()
+            if (here.isHan() && before?.isHan() == true && index !in free || isDate) append(WORD_JOINER)
             val staysTogether = before != null && after != null &&
-                (before.isLetter() && (after.isDigit() || after == '-') || before.isDigit() && after.isHan() || after == '·')
+                (before.isLetter() && before != '日' && (after.isDigit() || after == '-') || before.isDigit() && after.isHan() || after == '·')
             append(if (here == ' ' && staysTogether) NO_BREAK_SPACE else here)
         }
     }
@@ -192,3 +220,4 @@ private val SMALL = 10.dp
 private const val TINY = 6f
 private const val BREAK_HERE = '\u200b'
 private const val WORD_JOINER = '\u2060'
+private const val DATE = "月日"

@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.io.IOException
 import java.io.InterruptedIOException
+import java.net.SocketTimeoutException
 import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
@@ -96,6 +97,20 @@ class LimitedHttpTest {
         assertEquals(1_000, currentTime)
         assertThrows<HttpStatusException> { http().get(server.url("/a"), retries = 0) }
         assertEquals(3, server.requestCount)
+    }
+
+    @Test
+    fun `a silent source is not asked again by somebody who can ask another one`() = runTest {
+        repeat(5) { server.enqueue(MockResponse.Builder().onResponseStart(SocketEffect.Stall).build()) }
+        val quick = http(client = OkHttpClient.Builder().readTimeout(Duration.ofMillis(200)).build())
+        assertThrows<SocketTimeoutException> { quick.get(server.url("/a"), retries = 1) }
+        assertThrows<SocketTimeoutException> { quick.stream(server.url("/b"), retries = 1) { it.code } }
+        assertEquals(2, server.requestCount)
+        assertEquals(0, currentTime)
+        // Without another source, a second attempt is better than nothing.
+        server.enqueue(MockResponse(body = "late"))
+        assertEquals("late", quick.get(server.url("/c")).text)
+        assertEquals(6, server.requestCount)
     }
 
     @Test

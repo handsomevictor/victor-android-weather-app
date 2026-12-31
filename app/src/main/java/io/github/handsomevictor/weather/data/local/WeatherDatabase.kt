@@ -9,6 +9,9 @@ import androidx.room3.Query
 import androidx.room3.RoomDatabase
 import androidx.room3.Transaction
 import androidx.room3.Upsert
+import androidx.room3.migration.Migration
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.execSQL
 import io.github.handsomevictor.weather.core.GridPoint
 import io.github.handsomevictor.weather.data.remote.meteofrance.Station
 import io.github.handsomevictor.weather.domain.Place
@@ -29,7 +32,7 @@ import java.time.Instant
         AlertRow::class, AlertMatchRow::class, AlertSourceRow::class, AlertMessageRow::class, AlertCountryRow::class,
         AlertLogRow::class, AlertDetectionRow::class,
     ],
-    version = 1,
+    version = 2,
 )
 abstract class WeatherDatabase : RoomDatabase() {
     abstract fun places(): PlaceDao
@@ -42,6 +45,16 @@ abstract class WeatherDatabase : RoomDatabase() {
     abstract fun globeManifest(): GlobeManifestDao
     abstract fun seasonal(): SeasonalDao
     abstract fun alerts(): AlertDao
+}
+
+/**
+ * The tables stay the same. Until 0.1.1, the place where the phone is could get the name of the town where it was before, and kept it. Nobody can
+ * see that from the outside, so this name is looked for once more.
+ */
+internal val LOOK_FOR_NAME_AGAIN = object : Migration(1, 2) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("UPDATE places SET name = '', region = NULL, country = NULL, language = '' WHERE isCurrentLocation = 1")
+    }
 }
 
 @Entity(tableName = "places")
@@ -91,8 +104,13 @@ interface PlaceDao {
     @Query("SELECT * FROM places WHERE language != :language ORDER BY isCurrentLocation DESC, sortOrder, id")
     suspend fun inOtherLanguages(language: String): List<PlaceRow>
 
-    @Query("UPDATE places SET name = :name, region = :region, country = :country, language = :language WHERE id = :id")
-    suspend fun setName(id: Long, name: String, region: String?, country: String?, language: String)
+    /**
+     * Only while the place is still at [gridId]: to find a name takes some seconds, and the phone can move in the meantime.
+     *
+     * @return 0 when it is somewhere else now, or gone.
+     */
+    @Query("UPDATE places SET name = :name, region = :region, country = :country, language = :language WHERE id = :id AND gridId = :gridId")
+    suspend fun setName(id: Long, gridId: String, name: String, region: String?, country: String?, language: String): Int
 }
 
 /** The answer of the source as it came, with a few columns to look at. */

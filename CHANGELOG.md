@@ -5,6 +5,57 @@ Versions follow [Semantic Versioning](https://semver.org/). Everything before 1.
 Every change is there twice: once in Chinese and once in English, in the same order. The app shows the part in its own language, so
 the headings must stay as they are. `scripts/release_info.py` checks this before a release.
 
+## 0.1.2 (2026-12-31)
+
+### 中文
+
+- 从这个版本开始，需要 Android 14 或更新的系统。Android 13 不能安装它，因为在测试里它连不上地球仪的数据来源。
+- 天气页面的云动得快多了，看一眼就能看出来：风很小时约 35 秒飘过一个屏幕，风很大时约 10 秒。以前要 1 到 4 分钟。雾也快了一些。刷新后风变了，云也不会突然跳动。
+- Widget 上写着这是哪里的天气，例如"巴黎 · 小雨"。只写城市，不写街道。名称太长、放不下时，写它的开头，例如"Boulogne-Bill…"。很小的 widget 没有名称。没有定位权限时，widget 显示第一个保存的地点。
+- 当前位置在每一种手机上都有名称。手机自己不知道时（例如没有 Google 服务，或者没有网络），写最近的城镇或它所在的大城市，例如"巴黎附近"。在国界旁边，它可能写成对面的城镇。APP 自带全世界约 14 万个城镇的列表，所以不需要网络，也不会发送你的位置。安装包因此大了约 2 MB。
+- 改正了一个错误：手机换了城市以后，当前位置有时一直写着以前那个城市的名称。更新以后，APP 会重新查一次它的名称。
+- 改正了一个崩溃：桌面上有大的 widget 时，把屏幕的分辨率调高，然后打开 APP，它会崩溃。现在这时 widget 的图片稍微不清楚一点，但是不会崩溃。
+- Widget 没有天气可显示、正在加载时，有一个转动的圆圈和"正在加载…"。很小的 widget 可能只有圆圈。没有拿到天气时，变回"点击刷新"。
+- 地球仪直接从欧洲中期天气预报中心（ECMWF）取数据，在手机上做成图片，所以总是最新的预报。以前要等 GitHub 做好图片，经常晚几个小时。ECMWF 连不上时，仍然用 GitHub 上的图片。
+- 点地球页面最下面的说明，可以看到数据从哪里来，怎么到手机，以及连不上时会怎样。
+- 设置里可以关掉地球仪的自动更新。关掉以后，它显示上次保存的预报，你可以在地球页面上点"更新"。
+- 每张卡片和每个小区块的标题大了一点。
+- 地球页面写明数据从哪里来、每天更新几次，以及这次的预报从什么时候开始，用手机的时间。每个时间都有日期，例如"12月30日 13:00"，不写"今天"。没有拿到新的预报时，它写明原因，例如没有网络，或者连不上数据来源。
+- 字体很大、屏幕很窄时，地球页面的说明、日期和点开的坐标不会在词或数字的中间换行。
+- 桌面图标下面的名称改成"天气"，英文是 Weather，这样写得下。APP 的全名没有变。
+
+### English
+
+- This version needs Android 14 or later. It cannot be installed on Android 13, which could not connect to the source of the
+  globe in our tests.
+- The clouds on the weather page move much faster, so you can see it at a glance: about 35 seconds for the whole width with little wind,
+  and about 10 in a storm. It was 1 to 4 minutes before. Fog is a bit faster too. When a refresh brings another wind, the clouds do not jump.
+- The widgets say where their weather is, such as "Paris · Light rain". Only the town, never the street. A long name without
+  room is shortened to its beginning, such as "Boulogne-Bill…". Very small widgets have no name. Without the permission for the location, the
+  widgets show the first saved place.
+- The current location has a name on every phone. When the phone does not know it, for example without Google services or without a connection,
+  it says the nearest town or the large city around it, such as "Near Paris". Beside a border it can be a town on the other side. The app has its own list of about 140,000 towns, so this needs no connection and your position
+  is not sent. The app is about 2 MB larger for it.
+- Fixed: after the phone had moved to another town, the current location sometimes kept the name of the town before. After the update, the app
+  looks for this name once more.
+- Fixed: with a large widget on the home screen, the app crashed after you had chosen a higher resolution for the screen. Now the pictures of the
+  widget get a little less sharp instead.
+- A widget without weather shows a turning circle and "Loading…" while it is looking for some. Very small ones may only have the circle. When
+  there is no answer, it says "Tap to refresh" again.
+- The globe gets its data directly from the European weather centre (ECMWF) and makes its pictures on the phone, so it always has the newest
+  forecast. Before, it had to wait for pictures from GitHub, which often came hours later. They are still there for when ECMWF does not answer.
+- Tap the lines at the bottom of the globe page to read where the data comes from, how it gets to your phone, and what happens without a
+  connection to the source.
+- You can switch off the automatic updates of the globe in the settings. Then it shows the last saved forecast, and you can tap "Update" on the
+  globe page.
+- The titles of all cards and sections are a little larger.
+- The globe page says where its data comes from, how often it is updated in a day, and when this forecast begins, in the time of the phone.
+  Every time has its date, such as "Dec 30 13:00", and not "Today". When there is no new forecast, it says why, for example that there is no
+  connection, or that the source cannot be reached.
+- With very large letters on a narrow screen, the notes on the globe page, the dates and the coordinates of a tapped place are not broken inside of a
+  word or a number any more.
+- The name below the icon on the home screen is now Weather, or 天气 in Chinese, so there is room for it. The full name of the app is the same.
+
 ## 0.1.1 (2026-12-27)
 
 ### 中文

@@ -24,6 +24,12 @@ internal class GlobeSettingsViewModel @Inject constructor(private val settings: 
     /** Null until it is read, which takes a few milliseconds. */
     val showsBorders: StateFlow<Boolean?> = settings.showsBorders.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    val updatesItself: StateFlow<Boolean?> = settings.updatesItself.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun setUpdatesItself(on: Boolean) {
+        viewModelScope.launch { settings.setUpdatesItself(on) }
+    }
+
     fun setShowsBorders(on: Boolean) {
         viewModelScope.launch { settings.setShowsBorders(on) }
     }
@@ -33,15 +39,19 @@ internal class GlobeSettingsViewModel @Inject constructor(private val settings: 
 @Composable
 internal fun GlobeSettingsCard(model: GlobeSettingsViewModel = hiltViewModel()) {
     val showsBorders by model.showsBorders.collectAsStateWithLifecycle()
-    GlobeSettingsCard(showsBorders, model::setShowsBorders)
+    val updatesItself by model.updatesItself.collectAsStateWithLifecycle()
+    GlobeSettingsCard(updatesItself, model::setUpdatesItself, showsBorders, model::setShowsBorders)
 }
 
 @Composable
-internal fun GlobeSettingsCard(showsBorders: Boolean?, onChange: (Boolean) -> Unit) {
+internal fun GlobeSettingsCard(updatesItself: Boolean?, onUpdatesItself: (Boolean) -> Unit, showsBorders: Boolean?, onShowsBorders: (Boolean) -> Unit) {
     SettingsCard(stringResource(R.string.tab_globe)) {
         // A new switch when the choice is read. Otherwise it would move although nobody has touched it.
+        key(updatesItself == null) {
+            SwitchRow(stringResource(R.string.globe_updates), stringResource(R.string.globe_updates_text), updatesItself != false, onUpdatesItself)
+        }
         key(showsBorders == null) {
-            SwitchRow(stringResource(R.string.globe_borders), stringResource(R.string.globe_borders_text), showsBorders == true, onChange)
+            SwitchRow(stringResource(R.string.globe_borders), stringResource(R.string.globe_borders_text), showsBorders == true, onShowsBorders)
         }
     }
 }

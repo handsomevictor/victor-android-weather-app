@@ -31,7 +31,7 @@
 
 ### 安装
 
-需要 Android 13（API 33）或更高版本。
+需要 Android 14（API 34）或更高版本。
 
 1. 在手机的浏览器里打开 [Releases](https://github.com/handsomevictor/victor-android-weather-app/releases)，下载最新的 `weather-v….apk`。
 2. 打开它。Android 会问一次，是否允许浏览器安装应用。
@@ -100,7 +100,7 @@ The status bar is in the demo mode of Android. The temperature on the globe come
 
 ### Install
 
-You need Android 13 (API 33) or later.
+You need Android 14 (API 34) or later.
 
 1. Open [Releases](https://github.com/handsomevictor/victor-android-weather-app/releases) in the browser of the phone and download the newest `weather-v….apk`.
 2. Open it. Android asks once whether the browser may install apps.

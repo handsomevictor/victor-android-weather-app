@@ -29,6 +29,8 @@ data class GlobeDemand(
     val isPlaying: Boolean = false,
     /** On a connection that counts the data, only what the user has chosen is loaded. */
     val isMetered: Boolean = false,
+    /** False when the user wants to decide when something is loaded. Then only what is on the phone is shown. */
+    val mayLoad: Boolean = true,
 ) {
     /** On the screen now, and while the time runs also the next ones. */
     private val needed: List<GlobeFrame> get() = forecast.layers.getValue(layer).frames.drop(index).take(if (isPlaying) AHEAD else 1)
@@ -36,15 +38,16 @@ data class GlobeDemand(
     /** Null when there is nothing to do. */
     fun next(progress: GlobeProgress): GlobeTask? {
         fun GlobeFrame.isMissing() = file !in progress.opened && file !in progress.failed
-        needed.firstOrNull { it.isMissing() }?.let { return GlobeTask.Open(it) }
+        fun GlobeFrame.canOpen(mayLoad: Boolean) = isMissing() && (mayLoad || file in progress.saved)
+        needed.firstOrNull { it.canOpen(mayLoad) }?.let { return GlobeTask.Open(it) }
 
         // The others in the order in which somebody who moves the slider will meet them.
         val frames = forecast.layers.getValue(layer).frames
-        val mayLoad = !isMetered && !progress.isBroken
+        val mayLoadOthers = mayLoad && !isMetered && !progress.isBroken
         val others = frames.drop(index + 1) + frames.take(index).asReversed()
-        others.firstOrNull { it.isMissing() && (it.file in progress.saved || mayLoad) }?.let { return GlobeTask.Open(it) }
+        others.firstOrNull { it.canOpen(mayLoadOthers) }?.let { return GlobeTask.Open(it) }
 
-        if (!mayLoad) return null
+        if (!mayLoadOthers) return null
         return forecast.layers.values.flatMap { it.frames }
             .firstOrNull { it.file !in progress.saved && it.file !in progress.failed }?.let { GlobeTask.Save(it) }
     }

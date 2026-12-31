@@ -35,6 +35,14 @@ internal data class DaysPlace(
 )
 
 /**
+ * The name of the place.
+ *
+ * @property at counted from the right end of the widget, in every shape.
+ * @property isWithCondition then both are read as one text: "Paris · Light rain". Only the weather is in bold letters.
+ */
+internal data class NamePlace(val text: String, val at: TextPlace, val isWithCondition: Boolean)
+
+/**
  * Where everything is on one widget. Null is not shown.
  *
  * @property weather around the icon and the temperature.
@@ -56,6 +64,8 @@ internal data class WidgetPlan(
     val hourCount: Int = 0,
     val days: DaysPlace? = null,
     val saysWhatToDo: Boolean = false,
+    /** Null also when the name is one of the [facts]. */
+    val place: NamePlace? = null,
 ) {
     enum class Shape {
         /** The clock at the left and the weather at the right. The hours and the days stand below them, over the whole width. */
@@ -111,12 +121,27 @@ internal class WidgetPlanner(
     private val content: WidgetContent,
     private val fontScale: Float,
     private val hourWidths: HourWidths,
+    /** The name of the weather, together with the name of the place where that is wanted. */
+    private val condition: String? = texts.condition,
+    /**
+     * Not null when a name in a line of its own needs some height: so many days there are without it. Then the digits and the picture of the hours
+     * give a little of theirs, and no day has to go.
+     */
+    private val daysWithoutName: Int? = null,
+    /** The name of the place, when it may take the place of a small fact that matters less than the first three. */
+    private val nameFact: Fact? = null,
+    /** Less space around everything, so that a low widget has room for one line more. */
+    private val isTight: Boolean = false,
 ) {
     private val available = if (content.state == WidgetState.Loading) USUAL_HOURS else content.hours.size
     private val isWet = content.state != WidgetState.Loading && content.hours.take(USUAL_HOURS).map { it.hour }.areWet()
     private val leastHours = HoursGeometry.leastHeight(fontScale)
-    private val goodHours = HoursGeometry.goodHeight(fontScale, isWet)
-    private val facts = if (content.state == WidgetState.Loading || content.state == WidgetState.Expired) emptyList() else texts.facts
+    private val goodHours = if (daysWithoutName == null) HoursGeometry.goodHeight(fontScale, isWet) else HoursGeometry.heightWithLine(fontScale)
+    private val facts = when {
+        content.state == WidgetState.Loading || content.state == WidgetState.Expired -> emptyList()
+        nameFact == null -> texts.facts
+        else -> texts.facts.partition { it.isImportant }.let { (first, others) -> first + nameFact + others }
+    }
     private val hasIcon = content.condition != null || content.state == WidgetState.Loading
 
     /** The empty space inside of the icon at its left, as a part of the size of the digits. */
@@ -135,8 +160,157 @@ internal class WidgetPlanner(
     private val factHeight = factText * 1.35f
 
     fun plan(kind: WidgetKind): WidgetPlan {
-        val plan = Wish.ALL.asReversed().firstNotNullOf { wish -> best(kind, wish) }
-        return if (content.state == WidgetState.Expired && plan.condition == null) plan.withWhatToDo() else plan
+        val plan = planWithoutPlace(kind)
+        return if (content.state == WidgetState.Expired && plan.condition == null) plan.withWhatToDo() else plan.withPlace(kind)
+    }
+
+    private fun planWithoutPlace(kind: WidgetKind): WidgetPlan = Wish.ALL.asReversed().firstNotNullOf { wish -> best(kind, wish) }
+
+    /**
+     * The name of the place matters less than everything that a widget says about the next hours. So first it gets what is empty anyway: before
+     * the name of the weather, beside the date, or beside the temperature. Otherwise the rest may become a little smaller for it, but nothing
+     * may go. Only in a low widget it takes the place of a small fact that matters less, such as the sunset. Of a name without any room, the beginning
+     * is shown when that is enough to know the place.
+     */
+    private fun WidgetPlan.withPlace(kind: WidgetKind): WidgetPlan {
+        val name = texts.place ?: return this
+        withName(name, kind)?.let { return it }
+        // The longest beginning that has room. A shorter one has room wherever a longer one has it.
+        val beginnings = shortened(name)
+        var best: WidgetPlan? = null
+        var (least, most) = 0 to beginnings.lastIndex
+        while (least <= most) {
+            val middle = (least + most) / 2
+            val plan = withName(beginnings[middle], kind)
+            if (plan != null) {
+                best = plan
+                most = middle - 1
+            } else {
+                least = middle + 1
+            }
+        }
+        return best ?: this
+    }
+
+    /** Null when there is no room for this [name] in any place. */
+    private fun WidgetPlan.withName(name: String, kind: WidgetKind): WidgetPlan? {
+        beforeCondition(name)?.let { return it }
+        // Counted from the right end. At the left of the range, when that one stands alone beside the date.
+        val besideRange = range?.takeIf { shape == WidgetPlan.Shape.Panel }?.let { it.edge + rangeWidth(it.size) + 2 * WORDS }
+        for (line in listOfNotNull(date, temperature.takeIf { shape == WidgetPlan.Shape.Start }?.copy(size = factText))) for (edge in listOfNotNull(sides, besideRange)) {
+            copy(place = NamePlace(name, line.copy(edge = edge), isWithCondition = false)).ifNothingTouches()?.let { return it }
+        }
+        // As a part of the name of the weather. The words become longer, and the rest finds its place around them.
+        val together = condition?.let { WidgetPlanner(size, texts, content, fontScale, hourWidths, "$name$DOT $it").planWithoutPlace(kind) }
+        together?.takeIf { it.saysAsMuchAs(this) }?.withShortCondition(name)?.beforeCondition(name)?.let { return it }
+        val inOwnLine = inOwnLine(name, kind)
+        if (inOwnLine != null && (inOwnLine.hasCurve() || !hasCurve())) return inOwnLine
+        val fact = texts.placeFact(name)
+        val asFact = WidgetPlanner(size, texts, content, fontScale, hourWidths, nameFact = fact).planWithoutPlace(kind)
+        if (asFact.saysAsMuchAs(this) && fact in asFact.facts?.facts.orEmpty()) return asFact
+        // Without the curve, all its numbers are still there.
+        return beforeIcon(name) ?: inOwnLine ?: inOwnLine(name, kind, isTight = true)
+    }
+
+    /** Between the clock and the picture of the weather. Where there is no room yet, their digits become a little smaller. */
+    private fun WidgetPlan.beforeIcon(name: String): WidgetPlan? {
+        if (shape != WidgetPlan.Shape.Panel || time == null) return null
+        return listOf(1f, 0.95f, 0.9f, LEAST_SHARE).firstNotNullOfOrNull { share ->
+            val plan = withDigits(share * time.size)
+            plan.icon?.let { icon ->
+                val edge = icon.left + icon.width * 7 / 8 + SPACE
+                plan.copy(place = NamePlace(name, TextPlace(edge, time.baseline, factText), isWithCondition = false)).ifNothingTouches()
+            }
+        }
+    }
+
+    private fun WidgetPlan.hasCurve() = hours != null && hours.height + 0.01f >= HoursGeometry.heightWithLine(fontScale)
+
+    /** The name above the clock, or above the weather where there is no clock. The rest gets a little less height. */
+    private fun WidgetPlan.inOwnLine(name: String, kind: WidgetKind, isTight: Boolean = false): WidgetPlan? {
+        val text = date?.size ?: factText
+        val line = text + 5
+        if (size.height - line < LEAST_WITH_NAME) return null
+        val lower = WidgetPlanner(
+            SizeF(size.width, size.height - line), texts, content, fontScale, hourWidths, daysWithoutName = days?.count ?: 0, isTight = isTight,
+        ).planWithoutPlace(kind)
+        // A larger widget is not tight. It would show less when this one had more than the name.
+        return lower.takeIf { it.saysAsMuchAs(this) && (!isTight || saysAsMuchAs(it)) }?.movedDown(line, size)?.run {
+            val top = listOfNotNull(time, temperature).minOf { it.baseline - Type.DIGITS * it.size }
+            val edge = size.width - sides - width(name, text)
+            copy(place = NamePlace(name, TextPlace(edge, top - 7, text), isWithCondition = false)).ifNothingTouches()
+        }
+    }
+
+    /** The range as it would stand behind the name of the weather alone. */
+    private fun WidgetPlan.withShortCondition(name: String): WidgetPlan {
+        val at = condition ?: return this
+        val longer = width("$name$DOT ${texts.condition}", at.size, Type.MEDIUM) - width(texts.condition, at.size, Type.MEDIUM)
+        val isBehind = shape == WidgetPlan.Shape.Start && range?.baseline == at.baseline
+        return if (isBehind) copy(range = range?.run { copy(edge = edge - longer) }) else this
+    }
+
+    /** "Paris · Light rain". Null when there is no room for that. */
+    private fun WidgetPlan.beforeCondition(name: String): WidgetPlan? {
+        val at = this.condition ?: return null
+        val text = "$name$DOT"
+        val space = width(" ", at.size, Type.MEDIUM)
+        val width = width(text, at.size)
+        val plan = if (shape == WidgetPlan.Shape.Panel) {
+            copy(place = NamePlace(text, at.copy(edge = at.edge + width(texts.condition, at.size, Type.MEDIUM) + space), isWithCondition = true))
+        } else {
+            fun TextPlace.moved() = copy(edge = edge + width + space)
+            val place = NamePlace(text, at.copy(edge = size.width - at.edge - width), isWithCondition = true)
+            copy(condition = at.moved(), range = range?.let { if (it.baseline == at.baseline) it.moved() else it }, place = place)
+        }
+        return plan.ifNothingTouches()
+    }
+
+    /** Looks at what was added or moved for the name of the place. */
+    private fun WidgetPlan.ifNothingTouches(): WidgetPlan? {
+        val isPanel = shape == WidgetPlan.Shape.Panel
+        fun box(text: String?, at: TextPlace?, face: Typeface = Type.REGULAR, atEnd: Boolean = isPanel, isNumber: Boolean = false): Box? {
+            if (text == null || at == null) return null
+            val width = width(text, at.size, face)
+            val above = if (isNumber) Type.DIGITS else 0.8f
+            return Box(if (atEnd) size.width - at.edge - width else at.edge, at.baseline - above * at.size, width, (above + if (isNumber) 0f else 0.2f) * at.size)
+        }
+        val name = place?.let { box(it.text, it.at, atEnd = true) } ?: return null
+        val words = listOfNotNull(box(texts.condition, this.condition, Type.MEDIUM), box(texts.range, range))
+        val others = listOfNotNull(
+            box("00:00", time, Type.LIGHT, atEnd = false, isNumber = true), box(texts.date, date, atEnd = false), box(texts.temperature, temperature, Type.LIGHT, isNumber = true),
+            icon?.run { Box((if (isPanel) size.width - left - width else left) + width / 8, top, width * 0.75f, height * 7 / 8) },
+            facts?.box, hours?.run { copy(left = left + WidgetPlan.AROUND_HOURS, width = width - 2 * WidgetPlan.AROUND_HOURS) }, days?.box,
+        )
+        fun Box.touches(other: Box, space: Float) =
+            min(left + width, other.left + other.width) - max(left, other.left) > -space && min(bottom, other.bottom) - max(top, other.top) > -1
+        val moved = listOf(name) + words
+        val isInside = moved.all { it.left >= sides - 0.5f && it.left + it.width <= size.width - sides + 0.5f } && name.top >= LEAST_AROUND_NAME && name.bottom <= size.height - LEAST_AROUND_NAME
+        // Its own words follow at the distance of a space.
+        val hasRoom = moved.none { one -> others.any { one.touches(it, SPACE) } } && (place.isWithCondition || words.none { name.touches(it, WORDS) })
+        return takeIf { isInside && hasRoom }
+    }
+
+    /** Everything that matters is still there, and in nearly the same size. */
+    private fun WidgetPlan.saysAsMuchAs(other: WidgetPlan): Boolean {
+        fun WidgetPlan.important() = facts?.facts.orEmpty().count { it.isImportant }
+        fun WidgetPlan.hasRange() = range != null || facts?.facts.orEmpty().any { it.text == texts.range }
+        fun WidgetPlan.hasCondition() = condition != null || facts?.facts.orEmpty().any { it.text == texts.condition }
+        fun WidgetPlan.hasChances() = hours != null && hours.height + 0.01f >= HoursGeometry.heightWithChances(fontScale)
+        return hasCondition() && (hasRange() || !other.hasRange()) && (time != null) == (other.time != null) && (date != null || other.date == null) &&
+            important() >= other.important() && facts?.facts.orEmpty().size >= min(other.facts?.facts.orEmpty().size, IMPORTANT_FACTS) &&
+            hourCount >= other.hourCount && (hasChances() || !other.hasChances()) && (days?.count ?: 0) >= (other.days?.count ?: 0) &&
+            temperature.size >= LEAST_SHARE * other.temperature.size && (time?.size ?: 0f) >= LEAST_SHARE * (other.time?.size ?: 0f)
+    }
+
+    private fun WidgetPlan.movedDown(by: Float, to: SizeF): WidgetPlan {
+        fun TextPlace.moved() = copy(baseline = baseline + by)
+        fun Box.moved() = copy(top = top + by)
+        return copy(
+            size = to, time = time?.moved(), date = date?.moved(), weather = weather.moved(), icon = icon?.moved(), temperature = temperature.moved(),
+            condition = condition?.moved(), range = range?.moved(), facts = facts?.run { copy(box = box.moved()) }, hours = hours?.moved(),
+            days = days?.run { copy(line = line + by, box = box.moved()) },
+        )
     }
 
     /** A layout that has room for all of this: the one with the most of the facts that matter, and then the one with the largest digits. */
@@ -144,7 +318,7 @@ internal class WidgetPlanner(
         // What does not exist needs no room. A long name that is wider than the widget does not keep other things away.
         val widest = size.width - 2 * sides
         val real = Wish(
-            condition = wish.condition && texts.condition != null && width(texts.condition, factText, Type.MEDIUM) <= widest,
+            condition = wish.condition && condition != null && width(condition, factText, Type.MEDIUM) <= widest,
             range = wish.range && texts.range != null && width(texts.range, factText) <= widest,
             facts = wish.facts && facts.any { it.fitted(factText, widest) != null },
             hours = wish.hours && available >= LEAST_HOURS,
@@ -204,7 +378,7 @@ internal class WidgetPlanner(
 
     private fun width(text: String?, size: Float, face: Typeface = Type.REGULAR) = text?.let { Type.width(it, size, face) } ?: 0f
 
-    private fun nameWidth(size: Float) = width(texts.condition, size, Type.MEDIUM)
+    private fun nameWidth(size: Float) = width(condition, size, Type.MEDIUM)
     private fun rangeWidth(size: Float) = width(texts.range, size)
 
     /** The condition and the range in one line. */
@@ -245,7 +419,7 @@ internal class WidgetPlanner(
             else -> Line(hasCondition = false, hasRange = wish.range && rangeWidth(text) <= besideDate)
         }
         val others = listOfNotNull(
-            texts.condition?.takeIf { wish.condition && !first.hasCondition }?.let { Fact(it) }, texts.range?.takeIf { wish.range && !first.hasRange }?.let { Fact(it) },
+            condition?.takeIf { wish.condition && !first.hasCondition }?.let { Fact(it) }, texts.range?.takeIf { wish.range && !first.hasRange }?.let { Fact(it) },
         )
         fun rows(others: List<Fact>) = if (wish.facts) factRows(room, others, if (wish.hours) mostRows else 1) else emptyList()
         val withOthers = rows(others)
@@ -266,14 +440,15 @@ internal class WidgetPlanner(
         // A wider widget has a larger text, but that must not push anything away.
         val wantedLines = allLines + (lines.size + 0.24f) * (wantedText - text)
 
-        val most = 44 + ((size.height - 240) / 7.5f).coerceIn(0f, 12f)
+        val most = (USUAL_DIGITS + ((size.height - 240) / 7.5f).coerceIn(0f, 12f)) * if (daysWithoutName == null) 1f else SMALLER_FOR_NAME
         val high = size.height
         val upper = when {
+            isTight -> LEAST_PADDING
             wish.facts && wish.hours -> 14 + ((high - 196) * 0.07f).coerceIn(0f, 4f)
             wish.hours -> 11 + ((high - 113) * 0.1f).coerceIn(0f, 7f)
             else -> if (wish.facts) FACTS_PADDING else LEAST_PADDING
         }
-        val gap = 7 + ((high - 196) / 12).coerceIn(0f, 7f)
+        val gap = if (isTight) TIGHT_GAP else 7 + ((high - 196) / 12).coerceIn(0f, 7f)
         val hourCount = if (wish.hours) hoursIn(room) else 0
         if (wish.hours && hourCount == 0) return null
         val daysIn = if (wish.days) days(room) ?: return null else null
@@ -283,7 +458,7 @@ internal class WidgetPlanner(
         val byHeight = when {
             wish.days -> {
                 val above = 2 * upper + Type.DIGITS * most + allLines + gap + if (wish.facts) factsHigh + gap else 0f
-                dayCount = min(content.days.size, ((high - above - goodHours - 22 - DAYS_LINE) / row1).toInt())
+                dayCount = min(min(content.days.size, daysWithoutName ?: content.days.size), ((high - above - goodHours - 22 - DAYS_LINE) / row1).toInt())
                 if (dayCount < LEAST_DAYS) return null
                 most
             }
@@ -291,7 +466,9 @@ internal class WidgetPlanner(
             wish.facts && wish.hours -> {
                 val left = high - 2 * upper - allLines - gap - factsHigh - gap
                 fun digits(hours: Float) = ((left - hours) / Type.DIGITS).takeIf { it >= LEAST_ABOVE_FACTS }
-                digits(HoursGeometry.heightWithLine(fontScale)) ?: digits(HoursGeometry.heightWithChances(fontScale)) ?: return null
+                // With a name above them, the digits must not become much smaller than without it.
+                val forCurve = digits(HoursGeometry.heightWithLine(fontScale))?.takeIf { daysWithoutName == null || it >= LEAST_SHARE * USUAL_DIGITS }
+                forCurve ?: digits(HoursGeometry.heightWithChances(fontScale)) ?: return null
             }
             wish.hours -> digitsAboveHours(high - 2 * upper - wantedLines - HOURS_GAP) ?: return null
             wish.facts -> ((high - 2 * upper - allLines - HOURS_GAP - factHeight) / Type.DIGITS).also { if (it < LEAST_ABOVE_FACTS) return null }
@@ -321,19 +498,32 @@ internal class WidgetPlanner(
 
         val condition = lines.indexOfFirst { it.hasCondition }
         val range = lines.indexOfFirst { it.hasRange }
-        return WidgetPlan(
+        val plan = WidgetPlan(
             WidgetPlan.Shape.Panel, size,
-            time = TextPlace(sides - Type.before("0", digits, Type.LIGHT), baseline, digits),
+            time = TextPlace(sides, baseline, digits),
             date = if (hasLine) TextPlace(sides, line(0), text) else null,
-            weather = Box(sides, baseline - Type.DIGITS * digits, digits * (iconPart + temperaturePart), Type.DIGITS * digits),
-            icon = iconAt(sides + digits * (temperaturePart + ICON_GAP), baseline, digits),
-            temperature = TextPlace(sides - Type.after(temperature, digits, Type.LIGHT), baseline, digits),
+            weather = Box(sides, baseline, 0f, 0f),
+            icon = null,
+            temperature = TextPlace(sides, baseline, digits),
             condition = if (condition < 0) null else TextPlace(sides + if (condition == range) rangeWidth(text) + WORDS else 0f, line(condition), text),
             range = if (range < 0) null else TextPlace(sides, line(range), text),
             facts = if (rows.isEmpty()) null else factsPlace(rows, factsTop, room),
             hours = if (hourCount == 0) null else hoursBox(sides, above + gaps * more, room, end - daysHeight - above - gaps * more),
             hourCount = hourCount,
             days = daysIn?.copy(line = end - daysHeight + DAYS_LINE / 2 + 1, box = Box(sides, end - dayCount * row1, room, dayCount * row1), count = dayCount, rowHeight = row1),
+        )
+        return plan.withDigits(digits)
+    }
+
+    /** The clock, the picture and the temperature of a [WidgetPlan.Shape.Panel] in this size, on the same line. */
+    private fun WidgetPlan.withDigits(digits: Float): WidgetPlan {
+        val baseline = temperature.baseline
+        val temperatureText = this@WidgetPlanner.temperature
+        return copy(
+            time = TextPlace(sides - Type.before("0", digits, Type.LIGHT), baseline, digits),
+            weather = Box(sides, baseline - Type.DIGITS * digits, digits * (iconPart + temperaturePart), Type.DIGITS * digits),
+            icon = iconAt(sides + digits * (temperaturePart + ICON_GAP), baseline, digits),
+            temperature = TextPlace(sides - Type.after(temperatureText, digits, Type.LIGHT), baseline, digits),
         )
     }
 
@@ -578,6 +768,9 @@ internal class WidgetPlanner(
         /** With smaller digits, the lines below them would be wider than they are. */
         const val LEAST_WITH_LINES = 24f
 
+        /** In a widget with two rows of the launcher. */
+        const val USUAL_DIGITS = 44f
+
         /** Smaller texts are hard to read. */
         const val LEAST_TEXT = 10f
 
@@ -600,6 +793,23 @@ internal class WidgetPlanner(
         const val FACTS_PADDING = 11f
         const val LEAST_ABOVE_BAR = 8f
         const val HOURS_GAP = 8f
+
+        /** Between the name of the place and the upper or lower end, where the corners are round. */
+        const val LEAST_AROUND_NAME = 6.5f
+
+        /** With a name in a line of its own, the rest is still higher than one row of a launcher. */
+        const val LEAST_WITH_NAME = 100f
+
+        /** Between the rows, when a low widget needs a line for the name. */
+        const val TIGHT_GAP = 5f
+
+        /** So much smaller everything may become for the name of the place. */
+        const val LEAST_SHARE = 0.85f
+        const val SMALLER_FOR_NAME = 0.9f
+        const val IMPORTANT_FACTS = 3
+
+        /** Between the name of the place and the one of the weather. */
+        const val DOT = " ·"
 
         const val USUAL_HOURS = 8
         const val LEAST_HOURS = 3
@@ -689,3 +899,23 @@ internal object Type {
 
     private const val LARGE = 200f
 }
+
+/**
+ * The beginnings of a name, the longest one first: "Boulogne-Billanc…", "Boulogne-Billan…". The list ends where nobody would know the place any
+ * more: "Saint-…" and "San F…" can be many places.
+ */
+internal fun shortened(name: String): List<String> = (name.length - 2 downTo 3)
+    // Not between the two halves of a letter, or a letter and its accent.
+    .filter { !name[it].isLowSurrogate() && name[it].category != CharCategory.NON_SPACING_MARK }
+    .map { name.take(it).trimEnd { letter -> !letter.isLetterOrDigit() } }.distinct().filter { it.isEnoughOf(name) }.map { "$it…" }
+
+private fun String.isEnoughOf(name: String): Boolean {
+    // One Chinese character says as much as several letters.
+    if (any { Character.isIdeographic(it.code) }) return length >= 3
+    val words = split(NO_LETTERS)
+    val (before, last) = words.dropLast(1).sumOf { it.length } to words.last().length
+    val isWholeWord = !name[length].isLetterOrDigit()
+    return if (before == 0) last >= (if (isWholeWord) 6 else 5) else before >= 6 || last >= 3
+}
+
+private val NO_LETTERS = Regex("[^\\p{L}\\p{M}\\p{N}]+")

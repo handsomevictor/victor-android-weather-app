@@ -22,11 +22,13 @@ internal data class GlobeState(
     val problem: FailureReason?,
     val places: List<GlobePlace>,
     val now: Instant,
+    /** Null when the page updates itself. */
+    val update: GlobeUpdate? = null,
 ) {
-    val isLoading get() = forecast == null && problem == null
+    val isLoading get() = forecast == null && problem == null && (update == null || update == GlobeUpdate.Running)
 
     /** Then the card only says so. It has no time and no colours. */
-    val hasOnlyProblem get() = forecast == null && problem != null
+    val hasOnlyProblem get() = forecast == null && !isLoading
 
     /** The user is in the middle. Without any place, the time zone of the phone tells at least the right side of the Earth. */
     fun home(zone: ZoneId): GlobeCamera {
@@ -40,6 +42,14 @@ internal data class GlobeState(
         const val HOME_LATITUDE = 25.0
         const val SECONDS_PER_DEGREE = 240.0
     }
+}
+
+/** What the page says when the user decides when it is updated. */
+internal enum class GlobeUpdate {
+    Possible, Running,
+
+    /** The user has just asked, and there is nothing newer. */
+    Newest,
 }
 
 /** A saved place with the temperatures that the phone knows already. Nothing is loaded for the globe. */

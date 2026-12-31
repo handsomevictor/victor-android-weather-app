@@ -2,7 +2,7 @@
 # Every test: before a push and before a release. See docs/09-testing.md.
 #   - all JVM tests, with many iterations for the property tests
 #   - lint
-#   - the instrumented tests in an emulator
+#   - the instrumented tests in an emulator without Google, and those for the names of places also in one with Google
 #   - the tests of the Python tools, of the secret scanner and of the release scripts
 #   - a secret scan of the whole history
 #   - the release build: signed with a new key, with its Baseline Profile, installed and started
@@ -48,7 +48,15 @@ for i in "${!names[@]}"; do
   fi
 done
 
-# Last, because it needs the emulator and the memory of the parts above.
+# One after the other, because they need an emulator and the memory of the parts above.
+# "vaw_aosp" has no service for the names of places. This one has the one of Google, and needs the internet for it.
+if env -u ANDROID_SERIAL VAW_APKS_READY=yes VAW_AVD=vaw_google VAW_PLACE_SERVICE=yes scripts/test-instrumented.sh \
+  io.github.handsomevictor.weather.location.PlaceNamesOnAndroidTest >"$logs/place-names-google.log" 2>&1; then
+  echo "PASS  place-names-google"
+else
+  echo "FAIL  place-names-google, see $logs/place-names-google.log"; failed=1
+fi
+
 if scripts/check-release-build.sh >"$logs/release-build.log" 2>&1; then
   echo "PASS  release-build"
 else

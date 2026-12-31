@@ -39,6 +39,7 @@ import io.github.handsomevictor.weather.domain.update.releaseNotes
 import io.github.handsomevictor.weather.ui.components.SettingsCard
 import io.github.handsomevictor.weather.ui.theme.AppTheme
 import io.github.handsomevictor.weather.ui.theme.Dimens
+import io.github.handsomevictor.weather.ui.theme.sectionTitle
 import io.github.handsomevictor.weather.update.InstallProblem
 
 /** A new version: what to do now, and below it what is new. The notes can be long, so the button comes first. */
@@ -130,7 +131,7 @@ private fun Notes(markdown: String) {
     if (notes.isEmpty()) return
     val style = MaterialTheme.typography.bodyMedium
     Column(Modifier.padding(horizontal = Dimens.cardPadding, vertical = 8.dp), Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(R.string.updates_notes), color = AppTheme.colors.textSecondary, style = MaterialTheme.typography.labelMedium)
+        Text(stringResource(R.string.updates_notes), color = AppTheme.colors.textSecondary, style = MaterialTheme.typography.sectionTitle)
         for (note in notes) {
             // On one baseline, because Chinese lines are higher than the one of the dot.
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -62,7 +62,7 @@ enum class SampleWeather(
     ),
 }
 
-fun sampleContent(state: WidgetState = WidgetState.Fresh, weather: SampleWeather = SampleWeather.Showers): WidgetContent {
+fun sampleContent(state: WidgetState = WidgetState.Fresh, weather: SampleWeather = SampleWeather.Showers, place: String? = "Paris"): WidgetContent {
     val now = at(weather.hour, weather.minute)
     if (state == WidgetState.Loading || state == WidgetState.Expired) return WidgetContent(state, now, PARIS)
     val condition = weather.conditions.first()
@@ -76,7 +76,7 @@ fun sampleContent(state: WidgetState = WidgetState.Fresh, weather: SampleWeather
         sunrise = at(8, 42) + Duration.ofDays(later.toLong()), sunset = at(16, 57) + Duration.ofDays(later.toLong()),
     )
     return WidgetContent(
-        state, now, PARIS,
+        state, now, PARIS, place,
         temperature = weather.temperatures.first().toDouble(),
         feelsLike = weather.temperatures.first() - 3.0,
         condition = condition,

@@ -24,6 +24,7 @@ import io.github.handsomevictor.weather.ui.components.PlaceText
 import io.github.handsomevictor.weather.ui.components.asNameParts
 import io.github.handsomevictor.weather.ui.components.withWholeWords
 import io.github.handsomevictor.weather.ui.theme.AppTheme
+import io.github.handsomevictor.weather.ui.theme.sectionTitle
 
 /**
  * One column for each place. What the numbers mean stands above them, so that three columns fit on a small
@@ -84,7 +85,7 @@ private fun SingleValue(row: TableRow) {
 @Composable
 private fun Columns(row: TableRow) {
     Column(Modifier.clearAndSetSemantics { contentDescription = row.description }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(row.label, color = AppTheme.colors.textSecondary, style = MaterialTheme.typography.labelMedium)
+        Text(row.label, color = AppTheme.colors.textSecondary, style = MaterialTheme.typography.sectionTitle)
         Row(horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP)) {
             for (value in row.values) Value(value, Modifier.weight(1f).alignByBaseline())
         }
@@ -94,7 +95,7 @@ private fun Columns(row: TableRow) {
 @Composable
 private fun Lines(places: List<PlaceKey>, row: TableRow) {
     Column(Modifier.clearAndSetSemantics { contentDescription = row.description }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(row.label, color = AppTheme.colors.textSecondary, style = MaterialTheme.typography.labelMedium)
+        Text(row.label, color = AppTheme.colors.textSecondary, style = MaterialTheme.typography.sectionTitle)
         places.zip(row.values) { place, value ->
             PlaceName(place)
             Value(value, Modifier.padding(start = (MARK_WIDTH + 8).dp))

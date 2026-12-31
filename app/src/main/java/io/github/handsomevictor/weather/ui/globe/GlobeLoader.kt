@@ -22,7 +22,7 @@ import java.io.File
 import java.io.IOException
 
 /** Why the globe shows no weather for a time. */
-internal enum class Lack { Loading, Offline, Failed }
+internal enum class Lack { Loading, Offline, Failed, NotAsked }
 
 /** The pictures in the memory by the name of their file, and those that could not be loaded. */
 internal data class LoadedPictures(
@@ -35,12 +35,15 @@ internal data class LoadedPictures(
     val attempt: Int = 0,
     /** The phone has no connection at all, so nothing can come. */
     val isOffline: Boolean = false,
+    /** False when nothing is loaded until the user asks for it. */
+    val mayLoad: Boolean = true,
 ) {
     val progress get() = GlobeProgress(opened.keys, saved.orEmpty(), failed.keys, isBroken)
 
     /** Null when the picture is there. Without a connection nobody has to wait until an attempt has failed. */
     fun lackOf(frame: GlobeFrame): Lack? = when {
         frame.file in opened -> null
+        !mayLoad && saved != null && frame.file !in saved -> Lack.NotAsked
         frame.file in failed -> if (isOffline) Lack.Offline else Lack.Failed
         isOffline && saved != null && frame.file !in saved -> Lack.Offline
         else -> Lack.Loading

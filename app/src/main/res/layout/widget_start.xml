@@ -34,6 +34,14 @@
             android:contentDescription="@null"
             android:importantForAccessibility="no" />
 
+        <!-- Only while there is no weather yet. The launcher turns it, and nothing of the app has to run for that. -->
+        <ProgressBar
+            android:id="@+id/widget_loading"
+            style="@android:style/Widget.Material.ProgressBar"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/widget_temperature"
             style="@style/WidgetText.Large" />
@@ -47,6 +55,13 @@
         <TextView
             android:id="@+id/widget_range"
             style="@style/WidgetText"
+            android:importantForAccessibility="no" />
+
+        <!-- The name of the place. Its end has a fixed place, because the name of the weather can follow it. -->
+        <TextView
+            android:id="@+id/widget_place"
+            style="@style/WidgetText"
+            android:layout_gravity="end"
             android:importantForAccessibility="no" />
 
         <LinearLayout

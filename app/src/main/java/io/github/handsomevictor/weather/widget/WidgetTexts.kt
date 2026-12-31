@@ -45,8 +45,18 @@ internal class WidgetTexts(private val resources: Resources, language: Locale, p
     val date: String = DateTimeFormatter.ofPattern(text(R.string.widget_date_pattern), language).format(content.now.atZone(ZoneId.systemDefault()))
     val temperature: String = content.temperature?.format() ?: NO_VALUE
 
-    /** The name of the weather, or what to do when there is none. */
-    val condition: String? = if (content.state == WidgetState.Expired) text(R.string.widget_tap_to_refresh) else content.condition?.let { text(it.label) }
+    /** Only together with its weather. */
+    val place: String? = content.place?.takeIf { content.state == WidgetState.Fresh || content.state == WidgetState.Stale }
+
+    /** The same for the row of the facts, where nothing else says what it is. */
+    fun placeFact(name: String) = Fact(name, R.drawable.ic_place_small, spoken = place ?: name)
+
+    /** The name of the weather. When there is none, that it is loading, or what to do. */
+    val condition: String? = when (content.state) {
+        WidgetState.Loading -> text(R.string.widget_loading)
+        WidgetState.Expired -> text(R.string.widget_tap_to_refresh)
+        WidgetState.Fresh, WidgetState.Stale -> content.condition?.let { text(it.label) }
+    }
     private val high = content.today?.maxTemperature?.format()
     private val low = content.today?.minTemperature?.format()
     val range: String? = if (high != null && low != null) resources.getString(R.string.widget_range, high, low) else null
@@ -64,14 +74,14 @@ internal class WidgetTexts(private val resources: Resources, language: Locale, p
     /** The most important ones first. This is also the order in which they give way: the last one goes first. See docs/04-widgets.md. */
     val facts: List<Fact> by lazy { listOfNotNull(rain(), feelsLike(), wind(), strongSun(), sunMoves(), humidity(), weakSun()) }
 
-    /** "Now: Light rain, 6°, high 8°, low 3°", for a screen reader. Without weather, what to do. */
+    /** "Now: Paris, Light rain, 6°, high 8°, low 3°", for a screen reader. Without weather, what to do. */
     val spoken: String? = when (content.state) {
         WidgetState.Loading -> null
         WidgetState.Expired -> condition
         WidgetState.Fresh, WidgetState.Stale -> resources.getString(
             R.string.widget_now_spoken,
             listOfNotNull(
-                condition, temperature,
+                place, condition, temperature,
                 high?.let { resources.getString(R.string.widget_high_spoken, it) }, low?.let { resources.getString(R.string.widget_low_spoken, it) },
             ).reduce { all, next -> resources.getString(R.string.days_weather_and_chance_spoken, all, next) },
         )

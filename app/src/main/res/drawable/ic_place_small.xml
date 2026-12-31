@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For the name of the place among the small facts on a widget. The lines are as thick as in the icon of the wind. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="14dp"
+    android:height="14dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M12 21.5C12 21.5 5 15.2 5 9.6a7 7 0 0 1 14 0C19 15.2 12 21.5 12 21.5ZM12 7.6a2 2 0 1 0 0 4a2 2 0 1 0 0 -4"
+        android:strokeColor="@android:color/white"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.4" />
+</vector>

@@ -14,6 +14,7 @@ import io.github.handsomevictor.weather.location.PlaceName
 import io.github.handsomevictor.weather.location.PlaceNames
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -44,6 +45,8 @@ class PlaceRepository(
     private val frenchZones: FrenchZones,
     /** The language of the app. */
     private val language: () -> Locale,
+    /** "Near Paris", in the same language. */
+    private val nearby: (String) -> String,
 ) {
     private val places = database.places()
     private val saved = database.savedPlaces()
@@ -121,16 +124,30 @@ class PlaceRepository(
 
     suspend fun setTimezone(id: Long, timezone: String) = places.setTimezone(id, timezone)
 
-    /** Gives all places their names in the language of the app. A name that nobody knows now stays until this is called again. */
-    suspend fun translateNames() {
+    /**
+     * The place of the widgets: where the phone is, or the first one that the user has saved. That one also when the app may not know any more
+     * where the phone is, because the last position gets old. It only stays when there is nothing else.
+     */
+    suspend fun ofWidgets(): Place? = all.first().let { all -> all.firstOrNull { !it.isCurrentLocation || location.isAllowed() } ?: all.firstOrNull() }
+
+    /**
+     * Gives all places their names in the language of the app. A name that nobody knows now stays until this is called again.
+     *
+     * @return whether a name is new.
+     */
+    suspend fun translateNames(): Boolean {
         val locale = language()
+        var isNew = false
         // First what the app knows itself, so that most names change at once.
         for (ask in listOf(false, true)) {
             for (row in places.inOtherLanguages(locale.language)) {
                 val name = translated(row, locale, ask) ?: continue
-                places.setName(row.id, name.name, name.region, name.country, locale.language)
+                if (name.isNearby && (row.name == name.name || !row.canBeNearby())) continue
+                // When the phone has moved in the meantime, this is the name of another place. The refresh that has moved it finds the new one.
+                if (places.setName(row.id, row.gridId, name.name, name.region, name.country, name.savedLanguage(locale)) > 0) isNew = true
             }
         }
+        return isNew
     }
 
     private suspend fun translated(row: PlaceRow, locale: Locale, ask: Boolean): PlaceName? {
@@ -148,11 +165,20 @@ class PlaceRepository(
         return if (ask && row.geonamesId == null) nameOf(point, locale) else null
     }
 
-    /** What the phone calls this point, in the language of the app. Null when it has no service for that. */
+    /** The exact name of a place is better than a town in the area, also when it is in another language. */
+    private fun PlaceRow.canBeNearby() = name.isEmpty() || language.startsWith(PlaceName.NEARBY)
+
+    /** What this point is called, in the language of the app. Null when the phone does not know it and no town is in the area. */
     suspend fun nameOf(point: GridPoint): PlaceName? = nameOf(point, language())
 
+    private suspend fun nameOf(point: GridPoint, locale: Locale): PlaceName? = nameFromPhone(point, locale) ?: nameOfArea(point, locale)
+
+    /** Without a service, a connection, or an answer. */
+    private suspend fun nameOfArea(point: GridPoint, locale: Locale): PlaceName? =
+        finder.nearestTown(point, locale)?.let { PlaceName(nearby(it), region = null, country = null, countryCode = null, isNearby = true) }
+
     /** The place name service of the phone. In Chinese it only knows the countries: "Paris, 法国". */
-    private suspend fun nameOf(point: GridPoint, locale: Locale): PlaceName? {
+    private suspend fun nameFromPhone(point: GridPoint, locale: Locale): PlaceName? {
         val name = names.nameOf(point) ?: return null
         if (locale.language != CHINESE) return name
         return name.copy(name = finder.translated(name.name, null, point, locale, ask = false)?.name ?: name.name)
@@ -187,17 +213,26 @@ class PlaceRepository(
         val current = places.currentLocation()
         val row = (if (moved || current == null) row(target, current?.id ?: 0) else current).let { it.copy(timezone = timezone ?: it.timezone) }
         val locale = language()
-        val name = if (row.name.isEmpty() || row.language != locale.language) nameOf(target, locale) else null
+        val name = newName(row, target, locale)
         places.put(
             when {
                 name != null -> row.copy(
-                    name = name.name, region = name.region, country = name.country, countryCode = name.countryCode, language = locale.language,
+                    name = name.name, region = name.region, country = name.country, countryCode = name.countryCode,
+                    language = name.savedLanguage(locale),
                 )
                 position == null -> row
                 else -> row.copy(updatedAt = clock.instant().epochSecond)
             },
         )
         places.currentLocation()?.toPlace()
+    }
+
+    /** Null when the name can stay. Nobody is asked again for a place that has its name. "Near Paris" is no such name. */
+    private suspend fun newName(row: PlaceRow, point: GridPoint, locale: Locale): PlaceName? {
+        if (row.name.isNotEmpty() && row.language == locale.language) return null
+        nameFromPhone(point, locale)?.let { return it }
+        val isKnown = !row.canBeNearby() || (row.name.isNotEmpty() && row.language == PlaceName.NEARBY + locale.language)
+        return if (isKnown) null else nameOfArea(point, locale)
     }
 
     private fun row(point: GridPoint, id: Long = 0) = PlaceRow(

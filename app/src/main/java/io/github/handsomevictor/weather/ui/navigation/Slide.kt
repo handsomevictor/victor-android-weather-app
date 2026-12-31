@@ -1,7 +1,5 @@
 package io.github.handsomevictor.weather.ui.navigation
 
-import android.os.SystemClock
-import android.view.MotionEvent
 import androidx.activity.BackEventCompat
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
@@ -12,7 +10,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -97,45 +94,6 @@ internal fun Modifier.edge(slide: Slide, color: Color) = drawBehind {
 internal val LayoutDirection.endSide: Float get() = if (this == LayoutDirection.Ltr) 1f else -1f
 
 /**
- * From which edge of the screen a finger goes back on Android 13, which does not say it. But the app gets the beginning of every touch, until
- * Android takes the touch away for the gesture. So a touch that has not ended, as far as the app knows, is that gesture.
- */
-internal class BackEdge {
-    private var side = 0f
-    private var isAtEdge = false
-    private var validUntil = 0L
-
-    /** For every touch on the window, before anything in the window gets it. */
-    fun onTouch(event: MotionEvent, width: Int) {
-        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-            side = if (event.x < width / 2f) 1f else -1f
-            isAtEdge = minOf(event.x, width - event.x) < width * EDGE
-        }
-        validUntil = event.eventTime + when {
-            event.actionMasked != MotionEvent.ACTION_UP -> LONGEST_GESTURE_MILLIS
-            // A very fast finger is gone before Android takes the touch away.
-            isAtEdge -> FAST_GESTURE_MILLIS
-            else -> 0
-        }
-    }
-
-    /** The side where the page goes, or null when no finger goes back. Nobody says when a gesture was given up, so it only counts for a while. */
-    fun side(now: Long = SystemClock.uptimeMillis()): Float? = side.takeIf { now < validUntil }
-
-    private companion object {
-        /** A part of the width. */
-        const val EDGE = 0.1f
-
-        /** From the moment when Android takes the touch away until the finger lets go. */
-        const val LONGEST_GESTURE_MILLIS = 3_000L
-        const val FAST_GESTURE_MILLIS = 500L
-    }
-}
-
-/** Null where Android itself says how a finger goes back: from version 14 on. */
-internal val LocalBackEdge = staticCompositionLocalOf<BackEdge?> { null }
-
-/**
  * Going back with a finger, or with a button of Android. The page goes to the side to which the finger moves.
  *
  * @param width of the page, in pixels.
@@ -146,7 +104,6 @@ internal val LocalBackEdge = staticCompositionLocalOf<BackEdge?> { null }
 internal fun BackSwipe(enabled: Boolean, width: () -> Int, onStart: () -> Slide?, onCancel: () -> Unit, onBack: (side: Float) -> Unit) {
     val scope = rememberCoroutineScope()
     val endSide = LocalLayoutDirection.current.endSide
-    val edge = LocalBackEdge.current
     val start by rememberUpdatedState(onStart)
     val cancel by rememberUpdatedState(onCancel)
     val back by rememberUpdatedState(onBack)
@@ -171,7 +128,6 @@ internal fun BackSwipe(enabled: Boolean, width: () -> Int, onStart: () -> Slide?
             scope.launch { cancel() }
             throw stopped
         }
-        if (first == null) side = edge?.side() ?: endSide
         back(side)
     }
 }

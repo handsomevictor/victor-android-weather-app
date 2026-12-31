@@ -112,8 +112,9 @@ class ClimatePlaces(
             for (row in dao.places()) {
                 if (row.name.isEmpty() || row.language == locale.language) continue
                 val name = translated(row, locale, ask) ?: continue
+                if (name.isNearby && !row.language.startsWith(PlaceName.NEARBY)) continue
                 // Not in the middle of [look] or [change], which read a row and write it again.
-                changing.withLock { dao.setName(row.gridId, name.name, name.region, name.country, locale.language) }
+                changing.withLock { dao.setName(row.gridId, name.name, name.region, name.country, name.savedLanguage(locale)) }
             }
         }
     }
@@ -156,7 +157,7 @@ class ClimatePlaces(
     private suspend fun row(place: Place, slot: Int?, position: Int, before: ClimatePlaceRow?): ClimatePlaceRow {
         val timezone = place.timezone.ifEmpty { before?.timezone.orEmpty() }
         val now = clock.instant().epochSecond
-        if (before != null && before.name.isNotEmpty()) {
+        if (before != null && before.name.isNotEmpty() && !before.language.startsWith(PlaceName.NEARBY)) {
             return before.copy(timezone = timezone, lookedAt = now, slot = slot, position = position)
         }
         val saved = dao.savedPlace(place.point.id, place.name)

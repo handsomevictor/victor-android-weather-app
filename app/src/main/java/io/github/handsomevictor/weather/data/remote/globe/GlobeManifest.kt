@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.time.Instant
 
-/** The list of the pictures, made by tools/globe/build.py. docs/api-notes.md describes it. */
+/** The list of the pictures, made by tools/globe/build.py or by [writeGlobeManifest]. docs/api-notes.md describes it. */
 @Serializable
 private class ManifestJson(
     val schema: Int,
@@ -44,10 +44,19 @@ fun parseGlobeManifest(json: Json, text: String): GlobeForecast {
     )
 }
 
+/** The list of a forecast whose pictures the phone makes itself. */
+internal fun writeGlobeManifest(json: Json, forecast: GlobeForecast): String {
+    fun layer(layer: GlobeLayer) = forecast.layers.getValue(layer).run {
+        LayerJson(scale.min, scale.max, if (scale.isLogarithmic) LOGARITHMIC else LINEAR, frames.map { FrameJson(it.valid.toString(), it.file) })
+    }
+    val layers = LayersJson(layer(GlobeLayer.Temperature), layer(GlobeLayer.Precipitation))
+    return json.encodeToString(ManifestJson(SCHEMA, forecast.run.toString(), forecast.generatedAt.toString(), layers, forecast.attribution))
+}
+
 private fun LayerJson.toPictures(): GlobePictures {
-    require(frames.isNotEmpty() && min < max && (scale == "linear" || scale == "log" && min == 0.0)) { "The layer cannot be used" }
+    require(frames.isNotEmpty() && min < max && (scale == LINEAR || scale == LOGARITHMIC && min == 0.0)) { "The layer cannot be used" }
     return GlobePictures(
-        GlobeScale(min, max, isLogarithmic = scale == "log"),
+        GlobeScale(min, max, isLogarithmic = scale == LOGARITHMIC),
         frames.map {
             // The name is also that of a file on the phone, so it must not lead out of its folder.
             require(FILE.matches(it.file)) { "Not the name of a picture" }
@@ -57,4 +66,6 @@ private fun LayerJson.toPictures(): GlobePictures {
 }
 
 private const val SCHEMA = 1
+private const val LINEAR = "linear"
+private const val LOGARITHMIC = "log"
 private val FILE = Regex("[A-Za-z0-9_-]{1,80}\\.png")

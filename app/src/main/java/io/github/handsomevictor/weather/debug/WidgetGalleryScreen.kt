@@ -62,7 +62,7 @@ fun WidgetGalleryScreen() {
                 verticalArrangement = Arrangement.spacedBy(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                for (size in listOf(SizeF(360f, 300f), SizeF(360f, 196f), SizeF(360f, 92f), SizeF(360f, 404f), SizeF(309f, 411f), SizeF(309f, 270f), SizeF(309f, 127f))) {
+                for (size in listOf(SizeF(360f, 300f), SizeF(360f, 196f), SizeF(360f, 92f), SizeF(360f, 404f), SizeF(309f, 411f), SizeF(309f, 270f), SizeF(309f, 127f), SizeF(327f, 172f), SizeF(259f, 173f))) {
                     Widget(WidgetKind.Clock, size, content, dark, systemColors)
                 }
                 for ((wide, high) in listOf(172f to 196f, 151f to 270f)) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {

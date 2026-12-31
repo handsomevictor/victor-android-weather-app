@@ -5,6 +5,7 @@ import io.github.handsomevictor.weather.data.local.Cities
 import io.github.handsomevictor.weather.data.local.City
 import io.github.handsomevictor.weather.data.local.GeocodeDao
 import io.github.handsomevictor.weather.data.local.GeocodeRow
+import io.github.handsomevictor.weather.data.local.Towns
 import io.github.handsomevictor.weather.data.local.folded
 import io.github.handsomevictor.weather.data.remote.LimitedHttp
 import io.github.handsomevictor.weather.data.remote.openmeteo.FoundPlace
@@ -27,6 +28,7 @@ import java.util.Locale
  */
 class PlaceFinder(
     private val cities: Cities,
+    private val towns: Towns,
     private val geocodes: GeocodeDao,
     private val http: LimitedHttp,
     private val url: HttpUrl,
@@ -71,6 +73,10 @@ class PlaceFinder(
         if (geonamesId == null || !ask) return null
         return parsePlace(json, http.get(placeUrl(url, geonamesId, locale.language)).text, locale.language)?.inSimplifiedLetters()
     }
+
+    /** The name of the town where this is, or of the nearest one. The app knows it itself: it takes no connection, and nobody learns the position. */
+    suspend fun nearestTown(point: GridPoint, locale: Locale): String? =
+        towns.nearest(point)?.run { chinese?.takeIf { locale.language == CHINESE }?.let(simplified) ?: name }
 
     /** Places that have exactly this name come first, among them those that the app knows. */
     private suspend fun together(ways: List<String>, locale: Locale, others: List<FoundPlace>): List<FoundPlace> {

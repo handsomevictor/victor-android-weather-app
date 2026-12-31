@@ -36,6 +36,11 @@ class HttpStatusException(val status: Int) : IOException("HTTP $status")
 /** The phone has no network at all. Every other broken connection can also be the fault of the source, or of the way to it. */
 class NoNetworkException(cause: IOException? = null) : IOException(cause)
 
+/** The source has said nothing at all, not even a status. */
+private class SilentSourceException(cause: SocketTimeoutException) : SocketTimeoutException(cause.message) {
+    init { initCause(cause) }
+}
+
 /** @property etag for the next request, so that the source can answer "not changed". That comes as a [HttpStatusException] with 304. */
 data class TextResponse(val text: String, val fetchedAt: Instant, val etag: String? = null)
 
@@ -80,17 +85,19 @@ class LimitedHttp(
     }
 
     /** For a picture. It is not remembered. */
-    suspend fun bytes(url: HttpUrl): ByteArray = stream(url) { it.body.bytes() }
+    suspend fun bytes(url: HttpUrl, retries: Int = MAX_RETRIES): ByteArray = stream(url, retries = retries) { it.body.bytes() }
 
     /**
      * For an answer that is too large for the memory. It is not remembered.
      *
      * @param headers is asked again before every retry, so that a download can go on where it stopped.
+     * @param retries fewer when somebody else can be asked instead.
      * @param read gets the answer while it arrives, on a thread that may wait.
      */
-    suspend fun <T> stream(url: HttpUrl, headers: () -> Headers = { headersOf() }, read: (Response) -> T): T =
-        retrying { request(url, headers(), read) }
+    suspend fun <T> stream(url: HttpUrl, headers: () -> Headers = { headersOf() }, retries: Int = MAX_RETRIES, read: (Response) -> T): T =
+        retrying(retries) { request(url, headers(), read) }
 
+    /** Who can ask somebody else does not wait for a silent source a second time. */
     private suspend fun <T> retrying(retries: Int = MAX_RETRIES, request: suspend () -> T): T {
         var retry = 0
         while (true) {
@@ -99,7 +106,8 @@ class LimitedHttp(
             } catch (e: IOException) {
                 // A connection that was closed because nobody waits for it any more looks like a broken one.
                 currentCoroutineContext().ensureActive()
-                if (retry >= retries || !e.isWorthARetry()) throw explained(e)
+                val isHopeless = e is SilentSourceException && retries < MAX_RETRIES
+                if (retry >= retries || isHopeless || !e.isWorthARetry()) throw explained(e)
             }
             delay(firstPause * (1 shl retry))
             retry++
@@ -135,7 +143,8 @@ class LimitedHttp(
      */
     private suspend fun <T> answer(url: HttpUrl, headers: Headers, use: suspend (Call, Response) -> T): T = withContext(Dispatchers.IO) {
         val call = client.newCall(Request.Builder().url(url).headers(headers).build())
-        call.await().use { use(call, it) }
+        val response = try { call.await() } catch (e: SocketTimeoutException) { throw SilentSourceException(e) }
+        response.use { use(call, it) }
     }
 
     private fun recentAnswer(url: HttpUrl): TextResponse? {

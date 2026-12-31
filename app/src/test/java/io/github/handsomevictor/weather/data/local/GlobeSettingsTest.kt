@@ -39,6 +39,15 @@ class GlobeSettingsTest {
     }
 
     @Test
+    fun `the globe updates itself until the user switches that off`() {
+        run {
+            assertEquals(true, it.updatesItself.first())
+            it.setUpdatesItself(false)
+        }
+        run { assertEquals(false, it.updatesItself.first()) }
+    }
+
+    @Test
     fun `a debug build can forget its other address`() {
         run {
             assertEquals(null, it.debugAddress.first())

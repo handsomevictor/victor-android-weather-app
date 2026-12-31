@@ -79,7 +79,7 @@ class WidgetViews(
      * The picture for the list of widgets. The launcher draws it as large as its own cells, which are often narrower and higher than in the
      * design, and takes the largest one that fits.
      */
-    fun preview(kind: WidgetKind): RemoteViews = RemoteViews(previewSizes(kind).associateWith { build(kind, it, sampleContent()) })
+    fun preview(kind: WidgetKind): RemoteViews = RemoteViews(previewSizes(kind).associateWith { build(kind, it, sampleContent(place = resources.getString(R.string.widget_sample_place))) })
 
     /** The memory that all pictures need, for both themes. */
     fun pictureBytes(kind: WidgetKind, size: SizeF, content: WidgetContent): Long {
@@ -182,17 +182,27 @@ class WidgetViews(
             text(R.id.widget_condition, texts.condition, plan.condition, Type.MEDIUM, atEnd = isPanel) { text }
             val range = texts.range?.let { SpannableString(it).apply { setSpan(LocaleSpan(Type.LANGUAGE), 0, length, Spanned.SPAN_INCLUSIVE_INCLUSIVE) } }
             text(R.id.widget_range, range, plan.range, atEnd = isPanel) { softText }
+            val place = plan.place
+            // Beside the name of the weather in the same colour, and otherwise like the date.
+            text(R.id.widget_place, place?.text, place?.at, atEnd = true) { if (place?.isWithCondition == true) text else softText }
             val condition = content.condition
-            val icon = if (isLoading) plan.weather else plan.icon
-            views.setViewVisibility(R.id.widget_icon, if (icon == null || !isLoading && condition == null) View.GONE else View.VISIBLE)
+            val icon = plan.icon
+            views.setViewVisibility(R.id.widget_icon, if (icon == null || condition == null) View.GONE else View.VISIBLE)
+            views.setViewVisibility(R.id.widget_loading, if (isLoading) View.VISIBLE else View.GONE)
+            if (isLoading) loading()
             views.setContentDescription(R.id.widget_temperature, texts.spoken)
-            if (icon == null) return
+            if (icon == null || condition == null) return
             place(R.id.widget_icon, icon, atEnd = isPanel)
-            if (isLoading) {
-                both(R.id.widget_icon) { block(icon.width, icon.height, it.skeleton) }
-            } else if (condition != null) {
-                both(R.id.widget_icon) { WeatherIcons(it.icons).bitmap(condition, content.isDay, icon.width, density) }
-            }
+            both(R.id.widget_icon) { WeatherIcons(it.icons).bitmap(condition, content.isDay, icon.width, density) }
+        }
+
+        /** A turning circle where the weather will be. */
+        private fun loading() {
+            val room = plan.weather
+            val size = min(room.height, LARGEST_CIRCLE)
+            place(R.id.widget_loading, Box(room.left, room.top + (room.height - size) / 2, size, size), atEnd = isPanel)
+            views.setColorStateList(R.id.widget_loading, "setIndeterminateTintList", ColorStateList.valueOf(palettes.light.softText), ColorStateList.valueOf(palettes.dark.softText))
+            views.setContentDescription(R.id.widget_loading, texts.condition)
         }
 
         private fun facts() {
@@ -298,11 +308,6 @@ class WidgetViews(
             drawRoundRect(min(start, width - length), 0f, min(start, width - length) + length, DAY_BAR, round, round, pen)
         }
 
-        private fun block(width: Float, height: Float, @ColorInt color: Int): Bitmap = picture(width, height) { pen ->
-            pen.color = color
-            drawRoundRect(0f, 0f, width, height, 10f, 10f, pen)
-        }
-
         private fun picture(width: Float, height: Float, draw: Canvas.(Paint) -> Unit): Bitmap {
             val bitmap = createBitmap((width * density).roundToInt().coerceAtLeast(1), (height * density).roundToInt().coerceAtLeast(1))
             bitmap.density = (density * 160).roundToInt()
@@ -348,5 +353,6 @@ class WidgetViews(
             listOf(1.35f, 1f).flatMap { high -> listOf(1f, 0.72f).map { wide -> SizeF(kind.initial.width * wide, kind.initial.height * high) } }
 
         private const val DAY_BAR = 5f
+        private const val LARGEST_CIRCLE = 28f
     }
 }

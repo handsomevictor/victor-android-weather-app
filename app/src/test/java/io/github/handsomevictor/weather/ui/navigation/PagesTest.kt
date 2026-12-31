@@ -1,7 +1,5 @@
 package io.github.handsomevictor.weather.ui.navigation
 
-import android.os.SystemClock
-import android.view.MotionEvent
 import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
@@ -38,7 +36,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.math.abs
-import kotlin.math.sign
 
 private const val WIDTH = 400
 
@@ -61,12 +58,11 @@ abstract class PageMoves(scale: Float?) {
         }
     }
     private val dispatcher get() = compose.activity.onBackPressedDispatcher
-    private val backEdge = BackEdge()
 
     /** The places are open on top of the weather. */
     protected fun show(direction: LayoutDirection = LayoutDirection.Ltr) {
         compose.setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides direction, LocalSoftwareKeyboardController provides keyboard, LocalBackEdge provides backEdge) {
+            CompositionLocalProvider(LocalLayoutDirection provides direction, LocalSoftwareKeyboardController provides keyboard) {
                 AppTheme(dark = false) {
                     val entries = navigation.entries { route ->
                         NavEntry(route) {
@@ -131,15 +127,6 @@ abstract class PageMoves(scale: Float?) {
     protected fun release() = compose.runOnUiThread { dispatcher.onBackPressed() }
     protected fun cancel() = compose.runOnUiThread { dispatcher.dispatchOnBackCancelled() }
     protected fun pressBack() = release()
-
-    /** What the app gets of a gesture on Android 13, before Android takes the touch away from it. */
-    protected fun touchOnAndroid13(x: Int, end: Int = MotionEvent.ACTION_CANCEL) {
-        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, end)) {
-            val event = MotionEvent.obtain(SystemClock.uptimeMillis(), SystemClock.uptimeMillis(), action, x.toFloat(), 300f, 0)
-            backEdge.onTouch(event, WIDTH)
-            event.recycle()
-        }
-    }
 
     protected fun settle() {
         compose.mainClock.autoAdvance = true
@@ -230,38 +217,6 @@ class PagesTest : PageMoves(scale = null) {
         assertFalse("The keyboard waits until the page is out", hasKeyboard)
         settle()
         assertAlone(WeatherRoute)
-    }
-
-    /** @return where the page goes, as a side. */
-    private fun sideAfter(touch: () -> Unit): Float {
-        touch()
-        pressBack()
-        frames(6)
-        val side = sign(left(PlacesRoute))
-        assertTrue("${left(PlacesRoute)}", abs(left(PlacesRoute)) > 50)
-        assertTrue("${left(WeatherRoute)}", left(WeatherRoute) * side < 0)
-        settle()
-        assertAlone(WeatherRoute)
-        change { navigation.open(PlacesRoute) }
-        settle()
-        return side
-    }
-
-    @Test
-    fun `on Android 13 the page goes to the side of the finger as well`() {
-        show()
-        assertEquals(-1f, sideAfter { touchOnAndroid13(390) })
-        assertEquals(1f, sideAfter { touchOnAndroid13(10) })
-        assertEquals("A finger that is gone before Android takes the touch away", -1f, sideAfter { touchOnAndroid13(390, end = MotionEvent.ACTION_UP) })
-    }
-
-    /** Then somebody presses a button. Nobody tells the app that a gesture was given up, so only the time can say it. */
-    @Test
-    fun `on Android 13 a touch that is over does not decide where the page goes`() {
-        show()
-        assertEquals("A tap", 1f, sideAfter { touchOnAndroid13(300, end = MotionEvent.ACTION_UP) })
-        assertEquals("A tap at the edge", 1f, sideAfter { touchOnAndroid13(390, end = MotionEvent.ACTION_UP); SystemClock.sleep(500) })
-        assertEquals("A gesture that was given up", 1f, sideAfter { touchOnAndroid13(390); SystemClock.sleep(3_000) })
     }
 
     @Test

@@ -28,6 +28,7 @@ import io.github.handsomevictor.weather.ui.components.TextWithDots
 import io.github.handsomevictor.weather.ui.components.WholeWords
 import io.github.handsomevictor.weather.ui.theme.AppTheme
 import io.github.handsomevictor.weather.ui.theme.Dimens
+import io.github.handsomevictor.weather.ui.theme.sectionTitle
 
 /** A card with a small title. The content sets its own space at the sides, because a chart needs none. */
 @Composable
@@ -39,7 +40,7 @@ fun WeatherCard(title: String, modifier: Modifier = Modifier, content: @Composab
         TextWithDots(
             // Somebody who hears the page can jump from card to card.
             title, Modifier.padding(horizontal = Dimens.cardPadding).semantics { heading() },
-            color = AppTheme.colors.textSecondary, style = MaterialTheme.typography.labelMedium,
+            color = AppTheme.colors.textSecondary, style = MaterialTheme.typography.sectionTitle,
         )
         content()
     }
@@ -65,7 +66,7 @@ fun MetricGrid(metrics: List<Metric>, modifier: Modifier = Modifier) {
                             .padding(horizontal = 14.dp, vertical = 12.dp).semantics(mergeDescendants = true) {},
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Text(stringResource(metric.label), color = AppTheme.colors.textSecondary, style = MaterialTheme.typography.labelMedium)
+                        Text(stringResource(metric.label), color = AppTheme.colors.textSecondary, style = MaterialTheme.typography.sectionTitle)
                         val down = with(LocalDensity.current) { (baselines.max() - baselines[index]).toDp() }
                         WholeWords(metric.value, Modifier.padding(top = down), style = style)
                     }

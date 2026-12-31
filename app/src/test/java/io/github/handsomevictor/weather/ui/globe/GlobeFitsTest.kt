@@ -91,6 +91,7 @@ class GlobeFitsTest {
     private val cards = mapOf(
         "the weather" to loaded, "the weather and a problem" to loaded.copy(problem = FailureReason.SourceError),
         "only a problem" to loaded.copy(forecast = null, problem = FailureReason.SourceError), "nothing yet" to loaded.copy(forecast = null),
+        "an update by hand" to loaded.copy(update = GlobeUpdate.Possible), "nothing yet by hand" to loaded.copy(forecast = null, update = GlobeUpdate.Possible),
     )
     private val pictures = run {
         val bitmap = Bitmap.createBitmap(4, 2, Bitmap.Config.ALPHA_8).apply { copyPixelsFromBuffer(ByteBuffer.wrap(ByteArray(8) { 120 })) }

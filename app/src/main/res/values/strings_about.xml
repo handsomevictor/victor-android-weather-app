@@ -37,7 +37,7 @@
     <string name="source_maps_text">Made with Natural Earth. The maps are in the public domain.</string>
     <string name="source_natural_earth" translatable="false">Natural Earth</string>
     <string name="source_names">Names of places</string>
-    <string name="source_names_text">The app contains a list of cities. Their English and Chinese names come from Natural Earth, their local names and positions from GeoNames. The search for all other places uses GeoNames, through Open-Meteo.</string>
+    <string name="source_names_text">The app contains a list of cities. Their English and Chinese names come from Natural Earth, their local names and positions from GeoNames. When your phone does not know in which town you are, the app looks it up in its own list of towns, which also comes from GeoNames. The search for all other places uses GeoNames, through Open-Meteo.</string>
     <string name="source_geonames" translatable="false">GeoNames</string>
     <string name="licence_cc_by" translatable="false">CC BY 4.0</string>
     <string name="licence_ouverte" translatable="false">Licence Ouverte 2.0</string>

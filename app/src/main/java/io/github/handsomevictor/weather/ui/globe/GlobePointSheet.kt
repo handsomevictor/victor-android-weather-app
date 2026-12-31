@@ -15,7 +15,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,7 +38,6 @@ import io.github.handsomevictor.weather.data.repo.PlaceRepository
 import io.github.handsomevictor.weather.ui.components.FittingTitle
 import io.github.handsomevictor.weather.ui.components.Shimmer
 import io.github.handsomevictor.weather.ui.components.SkeletonBlock
-import io.github.handsomevictor.weather.ui.components.TextWithDots
 import io.github.handsomevictor.weather.ui.components.WholeWords
 import io.github.handsomevictor.weather.ui.components.filledButtonColors
 import io.github.handsomevictor.weather.ui.components.rememberSmoothFling
@@ -68,7 +66,7 @@ internal fun GlobePointSheet(
                     state.name.text(), MaterialTheme.typography.titleLarge.copy(color = AppTheme.colors.textPrimary), smallest = 14.sp,
                     modifier = Modifier.semantics { heading() },
                 )
-                TextWithDots(
+                WholeWords(
                     listOfNotNull((state.name as? PointName.Known)?.country, coordinates).joinToString(" · "),
                     color = AppTheme.colors.textSecondary, style = MaterialTheme.typography.labelMedium,
                 )
@@ -140,13 +138,7 @@ private fun TextStyle.height(): Dp = with(LocalDensity.current) { fontSize.toDp(
 
 @Composable
 private fun Problem(reason: FailureReason, onRetry: () -> Unit) {
-    Row(
-        Modifier.heightIn(min = LINES).semantics { liveRegion = LiveRegionMode.Polite },
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        WholeWords(stringResource(reason.onPoint), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        TextButton(onRetry) { Text(stringResource(R.string.problem_retry), color = AppTheme.colors.rain) }
-    }
+    WithRetry(onRetry, Modifier.heightIn(min = LINES)) { WholeWords(stringResource(reason.onPoint), style = MaterialTheme.typography.bodyMedium) }
 }
 
 private val FailureReason.onPoint: Int

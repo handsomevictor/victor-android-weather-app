@@ -52,6 +52,8 @@ class WidgetContentTest {
     fun `without data it is loading until the first refresh has ended`() {
         assertEquals(WidgetState.Loading, WidgetContent.of(null, tried = false, at(1), ZoneOffset.UTC).state)
         assertEquals(WidgetState.Expired, WidgetContent.of(null, tried = true, at(1), ZoneOffset.UTC).state)
+        // Weather of yesterday helps nobody. The same as none.
+        assertEquals(WidgetState.Expired, content(at(1), at(14)).state)
     }
 
     @Test
@@ -118,6 +120,14 @@ class WidgetContentTest {
         val dry = WidgetContent.of(weather(null, List(30) { HourForecast(at(it), 5.0, 0, 0.0, weatherCode = 61) }), tried = true, at(12, 50), paris)
         assertEquals(RainOutlook.AlmostDry, dry.rain)
         assertEquals(List(11) { WeatherCondition.Overcast }, dry.hours.drop(1).map { it.condition })
+    }
+
+    @Test
+    fun `the name of the place is only there when somebody knows it`() {
+        val hours = List(48) { HourForecast(at(it), 5.0, 0, 0.0, weatherCode = 0) }
+        fun place(name: String?) = WidgetContent.of(weather(null, hours), tried = true, at(14), paris, name).place
+        assertEquals("Paris", place("Paris"))
+        for (unknown in listOf(null, "", " ")) assertNull(place(unknown))
     }
 
     @Test

@@ -12,7 +12,6 @@ import android.util.Log
 import android.view.WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
-import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -42,7 +41,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
-import kotlin.system.measureTimeMillis
 
 /**
  * Going back from the first page leaves the app. Android would make the window smaller and smaller. Here the whole app slides out to the
@@ -195,9 +193,8 @@ private fun rememberHomeScreen(): Behind? {
 /**
  * The home screen, or the app that was open before.
  *
- * A window can ask for the wallpaper, and that is always there. On Android 13 it comes at once, before the icons. Since Android 14 it waits for
- * everything else that gets visible with it, so there it only helps without the home screen. A window that asks for it counts as one that covers
- * all others. So the home screen only comes when the app has left, and it shows its own animation: the app gets smaller and goes into its icon.
+ * A window can ask for the wallpaper, and that is always there. But it waits for everything else that gets visible with it, so it only helps
+ * without the home screen. A window that asks for it counts as one that covers all others. So the home screen only comes when the app has left, and it shows its own animation: the app gets smaller and goes into its icon.
  *
  * Android 16 fades the home screen in, and shows the wallpaper only when that is over. Until then the icons are in front of black.
  */
@@ -210,11 +207,10 @@ internal class HomeScreen(
     private val canBeLost: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN,
 ) : Behind {
     private val window get() = activity.window
-    private val saysWhenDrawn = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
     override var isShown by mutableStateOf(false)
         private set
 
-    /** Always true on Android 13, which does not say it. Another thread sets it. */
+    /** Another thread sets it. */
     private var isDrawn = AtomicBoolean(true)
 
     @Volatile
@@ -228,13 +224,7 @@ internal class HomeScreen(
         return isShown
     }
 
-    override fun isThere(): Boolean {
-        if (saysWhenDrawn) return isDrawn.get()
-        // Android looks for the wallpaper only when a window changes the next time. This counts as a change.
-        window.attributes = window.attributes
-        // Nothing says when the icons are there. But until then Android is busy, and slow to answer. What it answers does not matter.
-        return measureTimeMillis { activity.windowManager.currentWindowMetrics.windowInsets } <= AT_ONCE_MILLIS
-    }
+    override fun isThere(): Boolean = isDrawn.get()
 
     override fun showOnlyWallpaper(): Boolean {
         if (!isShown || isDrawn.get()) return false
@@ -270,17 +260,16 @@ internal class HomeScreen(
         // Nothing says whether it is lost. But then it helps to cover it once.
         if (isShown && canBeLost && setTranslucent(false)) isShown = setTranslucent(true)
         window.decorView.background?.alpha = if (isShown) 0 else 255
-        window.setFlags(if (isShown && !saysWhenDrawn) FLAG_SHOW_WALLPAPER else 0, FLAG_SHOW_WALLPAPER)
+        window.clearFlags(FLAG_SHOW_WALLPAPER)
         // Android shows its last picture of the app until the app has drawn itself again. One of a transparent window is black.
         activity.setRecentsScreenshotEnabled(!isShown)
-        if (isShown && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) askWhenDrawn()
+        if (isShown) askWhenDrawn()
     }
 
     /**
      * Nothing tells an app that something behind it is drawn. But Android changes the windows one after the other. So this asks for a change that
      * is not possible. Android refuses it as soon as the change before is done: when everything that gets visible now is drawn.
      */
-    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     private fun askWhenDrawn() {
         val isDrawn = AtomicBoolean().also { isDrawn = it }
         val fadeIn = if (Build.VERSION.SDK_INT == Build.VERSION_CODES.BAKLAVA) FADE_IN_MILLIS * transitionScale() else 0f
@@ -316,9 +305,6 @@ internal class HomeScreen(
         false
     }
 }
-
-/** Usually it takes less than 1 ms. */
-private const val AT_ONCE_MILLIS = 3L
 
 /** On an emulator it took 237 to 267 ms. The app moves about 60 ms after this. */
 private const val FADE_IN_MILLIS = 250f

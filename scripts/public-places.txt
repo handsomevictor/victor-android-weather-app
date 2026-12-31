@@ -45,3 +45,32 @@
 46.9725 0.6046 Les Ormes (town hall)
 49.3053 1.0967 Criquebeuf-sur-Seine (town hall)
 50.5338 2.8677 Hantay (town hall)
+48.4020 2.7016 Palace of Fontainebleau
+45.9237 6.8694 Chamonix-Mont-Blanc
+44.4450 1.4316 Pont Valentré, Cahors
+49.7070 0.2050 The cliffs of Étretat
+40.6892 -74.0445 Statue of Liberty, New York
+37.8199 -122.4783 Golden Gate Bridge, San Francisco
+31.2400 121.4900 The Bund, Shanghai
+30.2431 120.1500 West Lake, Hangzhou
+35.6595 139.7005 Shibuya Crossing, Tokyo
+41.8902 12.4922 Colosseum, Rome
+46.0207 7.7491 Zermatt, below the Matterhorn
+-25.3444 131.0369 Uluru
+43.2951 5.3743 Old Port of Marseille
+-4.2661 15.2832 Brazzaville, middle of the city
+23.0268 113.1315 Foshan, middle of the city
+14.6042 120.9822 Manila, middle of the city
+30.0081 31.2109 Giza, middle of the city
+48.8867 2.3431 Sacré-Cœur, Paris
+40.7061 -73.9969 Brooklyn Bridge, New York
+25.0340 121.5645 Taipei 101
+22.3080 113.9185 Hong Kong International Airport
+22.5431 114.0579 Shenzhen, middle of the city
+22.5570 114.2370 Yantian, a district of Shenzhen
+22.1976 113.5408 Ruins of St. Paul's, Macau
+43.7392 7.4283 Monte Carlo Casino
+31.7780 35.2354 Old City of Jerusalem
+48.5818 7.7509 Strasbourg Cathedral
+48.5717 7.8153 Kehl, middle of the town
+1.2868 103.8545 Merlion, Singapore

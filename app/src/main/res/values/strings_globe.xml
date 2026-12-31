@@ -16,12 +16,23 @@
     <string name="globe_legend_amount">Colour scale from %1$s to %2$s over 3 hours</string>
 
     <!-- When the forecast was made. %1$s is a time, or a day and a time. ECMWF is the weather service, CC BY 4.0 the licence. -->
-    <string name="globe_source">ECMWF forecast of %1$s UTC · CC BY 4.0</string>
+    <string name="globe_source">Data: ECMWF (CC BY 4.0) · 4 updates a day</string>
+    <string name="globe_run">This forecast: %1$s %2$s</string>
     <string name="globe_about_data">About the data</string>
+    <string name="globe_about_from">Where it comes from</string>
+    <string name="globe_about_from_text">ECMWF, the European centre for weather forecasts, computes a new forecast for the whole Earth four times a day. It is published about 7 hours after its start.</string>
+    <string name="globe_about_way">How it gets to your phone</string>
+    <string name="globe_about_way_text">When you open this page, the app asks ECMWF directly for a newer forecast. It loads only the numbers that it needs, about 0.4 to 1 MB for one picture, and your phone turns them into colours. On Wi-Fi it also loads the other pictures of the two days, about 12 MB together. On mobile data it only loads what you look at. If you do not want that, switch off the automatic updates in the settings. No server of ours is in between, and your position is not sent.</string>
+    <string name="globe_about_problem">When ECMWF cannot be reached</string>
+    <string name="globe_about_problem_text">Then the pictures come from a copy on GitHub, which is made from the same data, but can be some hours older. When that one cannot be reached either, you see the pictures that were loaded last, and this page says so. If there are none, the globe has no colours. The weather, the alerts and the widgets do not need any of this.</string>
+    <string name="globe_about_words">The words that ECMWF asks for</string>
     <string name="globe_close">Close</string>
-    <string name="globe_old">These pictures are from %1$s. There are no newer ones.</string>
+    <string name="globe_old">These pictures are old. They are from %1$s.</string>
     <string name="globe_offline">No connection. This is the last saved forecast.</string>
-    <string name="globe_not_refreshed">There is no newer forecast right now. This is the last saved one.</string>
+    <string name="globe_unreachable">The source of the data cannot be reached. This is the last saved forecast.</string>
+    <string name="globe_source_error">The source of the data has a problem. This is the last saved forecast.</string>
+    <string name="globe_paused">Too many requests, so the app waits a few minutes. This is the last saved forecast.</string>
+    <string name="globe_loading">Loading the forecast…</string>
     <string name="globe_picture_loading">Loading the picture for this time…</string>
     <string name="globe_picture_offline">No connection. No picture for this time.</string>
     <string name="globe_picture_missing">The picture for this time could not be loaded.</string>
@@ -52,6 +63,15 @@
     <string name="globe_point_loading">Loading the weather</string>
     <string name="globe_point_add">Add to my places</string>
     <string name="globe_point_added">In my places</string>
+
+    <string name="globe_updates">Update automatically</string>
+    <string name="globe_updates_text">Download the new forecast when the globe opens. When this is off, the globe shows the last saved forecast, and you can tap “Update” there.</string>
+    <string name="globe_update">Update</string>
+    <string name="globe_update_off">Automatic updates are off.</string>
+    <string name="globe_update_running">Updating…</string>
+    <string name="globe_update_newest">This is the newest forecast.</string>
+    <string name="globe_update_none">Automatic updates are off, and no pictures were downloaded yet.</string>
+    <string name="globe_picture_not_asked">The picture for this time was not downloaded yet.</string>
 
     <string name="globe_borders">Show borders</string>
     <string name="globe_borders_text">Lines between the countries. Disputed borders are dashed.</string>

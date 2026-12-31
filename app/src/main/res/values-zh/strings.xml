@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Victor 天气</string>
+    <string name="launcher_name">天气</string>
     <string name="tab_weather">天气</string>
     <string name="tab_climate">出行气候</string>
     <string name="tab_globe">地球</string>
@@ -48,6 +49,7 @@
     <string name="snow_possible">未来 8 小时可能下雪，概率最高 %1$d%%</string>
 
     <string name="place_current">当前位置</string>
+    <string name="place_near">%1$s附近</string>
     <string name="debug_title">调试：数据</string>
     <string name="debug_locate">定位并刷新</string>
     <string name="debug_no_place">还没有位置</string>
@@ -93,6 +95,7 @@
     <string name="widget_language">zh</string>
     <string name="widget_date_pattern">M月d日 EEE</string>
     <string name="widget_tap_to_refresh">点击刷新</string>
+    <string name="widget_loading">正在加载…</string>
     <string name="widget_range">↑%1$s ↓%2$s</string>
     <string name="widget_humidity">湿度 %1$d%%</string>
     <string name="widget_uv">紫外线 %1$d</string>
@@ -113,6 +116,7 @@
     <string name="widget_chance_rain_or_snow_short">降水 %1$d%%</string>
     <string name="widget_dry">8 小时内无雨</string>
     <string name="widget_now_spoken">现在：%1$s</string>
+    <string name="widget_sample_place">巴黎</string>
     <string name="widget_high_spoken">最高 %1$s</string>
     <string name="widget_low_spoken">最低 %1$s</string>
     <string name="widget_clock_name">时钟和天气</string>

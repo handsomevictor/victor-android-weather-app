@@ -33,7 +33,6 @@ import io.github.handsomevictor.weather.domain.globe.GeoPoint
 import io.github.handsomevictor.weather.domain.globe.GlobeLayer
 import io.github.handsomevictor.weather.domain.globe.GlobePictures
 import io.github.handsomevictor.weather.ui.theme.AppTheme
-import java.time.Instant
 
 /**
  * The globe itself. It is drawn again when something on it has changed, and only then. Turning it composes and measures nothing.
@@ -136,10 +135,10 @@ internal class GlobeReader(
         return resources.getString(R.string.globe_center_value, place, texts.value(layer, value, units, isSpoken = true))
     }
 
-    /** "On the globe · Tomorrow 15:00: 7°". Null when the picture is not there. */
-    fun sentenceAbout(point: GeoPoint, step: Int, now: Instant): SpokenText? {
+    /** "On the globe · Dec 25 15:00: 7°". Null when the picture is not there. */
+    fun sentenceAbout(point: GeoPoint, step: Int): SpokenText? {
         val value = valueAt(point, step) ?: return null
-        val time = texts.time(pictures ?: return null, step, layer, now)
+        val time = texts.time(pictures ?: return null, step, layer)
         fun sentence(isSpoken: Boolean) =
             resources.getString(R.string.globe_point_on_map, time, texts.value(layer, value, units, isSpoken))
         return SpokenText(sentence(isSpoken = false), sentence(isSpoken = true))

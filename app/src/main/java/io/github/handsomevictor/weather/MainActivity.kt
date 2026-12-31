@@ -1,9 +1,7 @@
 package io.github.handsomevictor.weather
 
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
-import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
@@ -28,8 +26,6 @@ import io.github.handsomevictor.weather.notify.alertId
 import io.github.handsomevictor.weather.ui.AppContent
 import io.github.handsomevictor.weather.ui.LocalStartPicture
 import io.github.handsomevictor.weather.ui.StartPicture
-import io.github.handsomevictor.weather.ui.navigation.BackEdge
-import io.github.handsomevictor.weather.ui.navigation.LocalBackEdge
 import io.github.handsomevictor.weather.ui.places.OpenPlace
 import io.github.handsomevictor.weather.ui.theme.AppTheme
 import io.github.handsomevictor.weather.ui.theme.LocalUnits
@@ -69,9 +65,6 @@ class MainActivity : ComponentActivity() {
     /** A widget was tapped, and the weather page is not open yet. */
     private var isWidgetTapped by mutableStateOf(false)
 
-    /** Only for Android 13. Later versions say themselves from where a finger goes back. */
-    private val backEdge = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) BackEdge() else null
-
     /** The language of the texts in the window. */
     private var shownLanguage: String? = null
 
@@ -96,7 +89,7 @@ class MainActivity : ComponentActivity() {
             val language = stringResource(R.string.widget_language)
             SideEffect { shownLanguage = language }
             AppTheme {
-                CompositionLocalProvider(LocalUnits provides units, LocalStartPicture provides startPicture, LocalBackEdge provides backEdge) {
+                CompositionLocalProvider(LocalUnits provides units, LocalStartPicture provides startPicture) {
                     WithFontSize(fontSize) { AppContent(tappedAlert, onAlertOpened = { tappedAlert = null }, isWidgetTapped, onWidgetOpened = { isWidgetTapped = false }) }
                 }
             }
@@ -126,11 +119,6 @@ class MainActivity : ComponentActivity() {
             open.open(it)
             isWidgetTapped = true
         }
-    }
-
-    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        backEdge?.onTouch(event, window.decorView.width)
-        return super.dispatchTouchEvent(event)
     }
 
     override fun onStart() {

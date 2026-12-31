@@ -109,6 +109,34 @@ class SkyMotionTest {
         assertEquals("the stars", true, moves())
     }
 
+    /** The user could not see that they move at all, when they needed four minutes for the page. */
+    @Test
+    fun `somebody who looks at the clouds for a moment sees that they move`() {
+        for (wind in listOf(0f, 0.3f, 1f)) {
+            assertTrue("wind $wind", 1 / cloudSpeed(wind) in 8f..40f)
+            if (wind > 0) assertEquals("the other way", -cloudSpeed(wind), cloudSpeed(-wind), 0f)
+        }
+        sky = Sky(1f, clouds = 0.5f)
+        show()
+        assertEquals(true, moves())
+    }
+
+    /** Another wind only changes how fast they go on. Calculated from the time, they would all jump at once. */
+    @Test
+    fun `the clouds do not jump when a refresh brings another wind`() {
+        val clock = SkyClock()
+        val seconds = 1_000_000_000L
+        fun wayIn(time: Long, wind: Float): Double {
+            val before = clock.cloudWay
+            clock.start(time)
+            for (part in 1..30) clock.tick(time + part * seconds / 30, Sky(1f, clouds = 0.5f, wind = wind), isBusy = false)
+            return clock.cloudWay - before
+        }
+        assertEquals(cloudSpeed(0f).toDouble(), wayIn(0, wind = 0f), 1e-3)
+        assertEquals(cloudSpeed(1f).toDouble(), wayIn(3_600 * seconds, wind = 1f), 1e-3)
+        assertEquals(cloudSpeed(-1f).toDouble(), wayIn(7_200 * seconds, wind = -1f), 1e-3)
+    }
+
     @Test
     fun `it stands still while the app is not open`() {
         show()

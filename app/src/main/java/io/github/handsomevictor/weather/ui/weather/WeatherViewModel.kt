@@ -179,7 +179,8 @@ class WeatherViewModel @Inject constructor(
     /** Also when the app is opened: the language of the phone can have changed in the meantime. */
     fun onLanguage(locale: Locale) {
         languages.value = locale
-        scope.launch { allPlaces.translateNames() }
+        // The widgets show a name, too.
+        scope.launch { if (allPlaces.translateNames()) refresher.redraw() }
     }
 
     override fun onCleared() = open.onReady(null)

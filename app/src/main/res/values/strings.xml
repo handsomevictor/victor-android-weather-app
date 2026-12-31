@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Victor Weather</string>
+    <!-- Below the icon on the home screen. The whole name is too long there. -->
+    <string name="launcher_name">Weather</string>
     <string name="tab_weather">Weather</string>
     <string name="tab_climate">Trip Climate</string>
     <string name="tab_globe">Globe</string>
@@ -51,6 +53,8 @@
     <string name="snow_possible">Snow is possible in the next 8 hours, chance up to %1$d%%</string>
 
     <string name="place_current">Current location</string>
+    <!-- A town in the area, when the phone does not know the name of the town. -->
+    <string name="place_near">Near %1$s</string>
     <string name="debug_title">Debug: data</string>
     <string name="debug_locate">Locate and refresh</string>
     <string name="debug_no_place">No location yet</string>
@@ -102,6 +106,7 @@
     <string name="widget_language">en</string>
     <string name="widget_date_pattern">EEE, MMM d</string>
     <string name="widget_tap_to_refresh">Tap to refresh</string>
+    <string name="widget_loading">Loading…</string>
     <!-- The highest and the lowest temperature of today, where there is little room. -->
     <string name="widget_range">↑%1$s ↓%2$s</string>
     <!-- Short facts about the weather. A widget stays as it is for up to an hour, so they only name times, never "in 20 minutes". -->
@@ -126,6 +131,8 @@
     <string name="widget_dry">No rain for 8 h</string>
     <!-- For a screen reader. %1$s is "Light rain, 6°, high 8°, low 3°" -->
     <string name="widget_now_spoken">Now: %1$s</string>
+    <!-- In the pictures for the list of widgets. -->
+    <string name="widget_sample_place">Paris</string>
     <string name="widget_high_spoken">high %1$s</string>
     <string name="widget_low_spoken">low %1$s</string>
     <string name="widget_clock_name">Clock and weather</string>

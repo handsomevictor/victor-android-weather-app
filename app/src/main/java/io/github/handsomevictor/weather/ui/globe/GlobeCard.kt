@@ -33,13 +33,13 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
@@ -47,18 +47,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import io.github.handsomevictor.weather.R
 import io.github.handsomevictor.weather.core.Units
-import io.github.handsomevictor.weather.data.repo.FailureReason
 import io.github.handsomevictor.weather.domain.globe.GlobeLayer
 import io.github.handsomevictor.weather.domain.globe.GlobePictures
 import io.github.handsomevictor.weather.ui.components.AppDialog
+import io.github.handsomevictor.weather.ui.components.FittingName
 import io.github.handsomevictor.weather.ui.components.Shimmer
 import io.github.handsomevictor.weather.ui.components.SkeletonBlock
-import io.github.handsomevictor.weather.ui.components.TextWithDots
 import io.github.handsomevictor.weather.ui.components.WholeWords
 import io.github.handsomevictor.weather.ui.components.rememberSmoothFling
 import io.github.handsomevictor.weather.ui.components.withBreaksInLongNames
 import io.github.handsomevictor.weather.ui.theme.AppTheme
 import io.github.handsomevictor.weather.ui.theme.Dimens
+import io.github.handsomevictor.weather.ui.theme.sectionTitle
 import java.time.LocalTime
 
 /**
@@ -90,16 +90,16 @@ internal fun GlobeCard(
         val pictures = state.forecast?.layers?.getValue(layer)
         when {
             pictures != null -> TimeControls(pictures, layer, time, now, texts, state, onPlay)
-            state.problem != null -> Problem(state.problem, onRetry)
+            state.hasOnlyProblem -> Problem(stringResource(state.problem?.onEmptyGlobe ?: R.string.globe_update_none), texts.source, state.update, onRetry)
             else -> Shimmer(enabled = true) { TimeSkeleton() }
         }
         if (!state.hasOnlyProblem) {
             GlobeLegend(layer, colors, units, Modifier.padding(top = 4.dp))
             when (val forecast = state.forecast) {
-                null -> SourceSkeleton()
+                null -> SourceSkeleton(texts.source)
                 else -> Source(
-                    forecast.attribution, texts.source(forecast, state.now), texts.hint(state, lack),
-                    onRetry.takeIf { lack != Lack.Loading },
+                    forecast.attribution, texts.source, texts.run(forecast), texts.hint(state, lack), state.update?.let { texts.update(it, texts.hint(state, lack)) },
+                    state.update, onRetry, onRetry.takeIf { lack != Lack.Loading },
                 )
             }
         }
@@ -112,7 +112,7 @@ private fun TimeControls(
 ) {
     // It changes with every step, and only these few texts with it.
     val step = time.step.coerceIn(pictures.frames.indices)
-    val label = texts.time(pictures, step, layer, state.now)
+    val label = texts.time(pictures, step, layer)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         PlayButton(time.isPlaying, onPlay)
         Box(Modifier.weight(1f), Alignment.CenterStart) {
@@ -125,19 +125,19 @@ private fun TimeControls(
             if (time.isNow) Text(label, style = MaterialTheme.typography.titleSmall)
         }
     }
-    val days = remember(pictures, texts, state.now) { dayMarks(pictures, texts, state) }
+    val days = remember(pictures, texts) { dayMarks(pictures, texts) }
     GlobeSlider(
         time, now.toFloat() / pictures.frames.lastIndex.coerceAtLeast(1), days, stringResource(R.string.globe_time), label,
     )
 }
 
 /** Where a new day begins on the phone. */
-private fun dayMarks(pictures: GlobePictures, texts: GlobeTexts, state: GlobeState): List<DayMark> {
+private fun dayMarks(pictures: GlobePictures, texts: GlobeTexts): List<DayMark> {
     val first = pictures.frames.first().valid.atZone(texts.phone).toLocalDate()
     val last = pictures.frames.last().valid
     return generateSequence(first.plusDays(1)) { it.plusDays(1) }
         .map { it.atTime(LocalTime.MIDNIGHT).atZone(texts.phone).toInstant() }.takeWhile { it < last }
-        .map { DayMark(texts.day(it, state.now), (pictures.positionAt(it.epochSecond.toDouble()) / pictures.frames.lastIndex).toFloat()) }
+        .map { DayMark(texts.day(it), (pictures.positionAt(it.epochSecond.toDouble()) / pictures.frames.lastIndex).toFloat()) }
         .toList()
 }
 
@@ -170,17 +170,37 @@ private fun BackToNow(isVisible: Boolean, onClick: () -> Unit) {
 
 /** Stands where the time would be. The globe with its coasts can still be used. In a low card only the text scrolls, not the button. */
 @Composable
-private fun Problem(reason: FailureReason, onRetry: () -> Unit) {
+private fun Problem(text: String, source: String, update: GlobeUpdate?, onRetry: () -> Unit) {
+    WithRetry(onRetry, update = update) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState(), flingBehavior = rememberSmoothFling()).padding(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            WholeWords(text, style = MaterialTheme.typography.bodySmall)
+            WholeWords(source, color = AppTheme.colors.textSecondary, style = MaterialTheme.typography.labelMedium)
+        }
+    }
+}
+
+/**
+ * A sentence about a problem, and the button beside it or below it.
+ *
+ * @param update not null when the user decides about the updates. Then the button says that.
+ */
+@Composable
+internal fun WithRetry(onRetry: () -> Unit, modifier: Modifier = Modifier, update: GlobeUpdate? = null, text: @Composable () -> Unit) {
     Layout(
         content = {
-            WholeWords(
-                stringResource(reason.onEmptyGlobe),
-                Modifier.verticalScroll(rememberScrollState(), flingBehavior = rememberSmoothFling()).padding(vertical = 8.dp),
-                style = MaterialTheme.typography.bodySmall,
-            )
-            TextButton(onRetry) { Text(stringResource(R.string.problem_retry), color = AppTheme.colors.rain) }
+            text()
+            val isPossible = update != GlobeUpdate.Running
+            TextButton(onRetry, enabled = isPossible) {
+                Text(
+                    stringResource(if (update == null) R.string.problem_retry else R.string.globe_update),
+                    color = if (isPossible) AppTheme.colors.rain else AppTheme.colors.textSecondary,
+                )
+            }
         },
-        Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
     ) { (text, button), constraints ->
         val placedButton = button.measure(Constraints())
         val beside = constraints.maxWidth - placedButton.width - 8.dp.roundToPx()
@@ -216,50 +236,74 @@ private fun TimeSkeleton() {
 }
 
 /**
- * Where the pictures come from, and what is wrong with them. A tap shows the complete text that ECMWF asks for.
+ * What is wrong with the pictures, and where they come from. A tap explains more, with the complete text that ECMWF asks for.
  *
+ * @param updateText what stands beside the button, when the user decides about the updates.
  * @param onRetry null when the [hint] is no problem.
  */
 @Composable
-private fun Source(attribution: String, text: String, hint: String?, onRetry: (() -> Unit)?) {
+private fun Source(
+    attribution: String, source: String, run: String, hint: String?, updateText: String?, update: GlobeUpdate?, onUpdate: () -> Unit, onRetry: (() -> Unit)?,
+) {
     var isOpen by rememberSaveable { mutableStateOf(false) }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            Modifier.weight(1f).heightIn(min = Dimens.touchTarget).clip(MaterialTheme.shapes.small)
-                .clickable(onClickLabel = stringResource(R.string.globe_about_data), role = Role.Button) { isOpen = true },
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
-                if (hint != null) {
-                    WholeWords(hint, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.labelMedium)
-                }
-                TextWithDots(text, color = AppTheme.colors.textSecondary, style = MaterialTheme.typography.labelMedium)
-            }
-            if (hint == null || onRetry == null) {
-                Icon(painterResource(R.drawable.ic_info), contentDescription = null, Modifier.size(18.dp), AppTheme.colors.textSecondary)
-            }
+    val style = MaterialTheme.typography.labelMedium
+    // Not beside the source: with large letters there would be no room for its words.
+    when {
+        updateText != null -> WithRetry(onUpdate, update = update) { WholeWords(updateText, style = style) }
+        hint != null && onRetry != null -> WithRetry(onRetry) { WholeWords(hint, style = style) }
+    }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = Dimens.touchTarget).clip(MaterialTheme.shapes.small)
+            .clickable(onClickLabel = stringResource(R.string.globe_about_data), role = Role.Button) { isOpen = true },
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
+            if (updateText == null && hint != null && onRetry == null) WholeWords(hint, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = style)
+            WholeWords(source, color = AppTheme.colors.textSecondary, style = style)
+            FittingName(run, style.copy(color = AppTheme.colors.textSecondary))
         }
-        if (hint != null && onRetry != null) {
-            TextButton(onRetry) { Text(stringResource(R.string.problem_retry), color = AppTheme.colors.rain) }
-        }
+        Icon(painterResource(R.drawable.ic_info), contentDescription = null, Modifier.size(INFO), AppTheme.colors.textSecondary)
     }
     if (isOpen) {
         AppDialog(
             onDismissRequest = { isOpen = false },
             confirmButton = { TextButton({ isOpen = false }) { Text(stringResource(R.string.globe_close), color = AppTheme.colors.rain) } },
             title = { Text(stringResource(R.string.globe_about_data)) },
-            text = {
-                Text(
-                    attribution.withBreaksInLongNames(), Modifier.verticalScroll(rememberScrollState(), flingBehavior = rememberSmoothFling()),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            },
+            text = { AboutData(attribution) },
         )
     }
 }
 
+/** How the pictures get here, and what happens when that does not work. */
 @Composable
-private fun SourceSkeleton() {
-    val textHeight = with(LocalDensity.current) { MaterialTheme.typography.labelMedium.fontSize.toDp() }
-    Row(Modifier.height(Dimens.touchTarget), verticalAlignment = Alignment.CenterVertically) { SkeletonBlock(220.dp, textHeight) }
+private fun AboutData(attribution: String) {
+    Column(Modifier.verticalScroll(rememberScrollState(), flingBehavior = rememberSmoothFling()), Arrangement.spacedBy(14.dp)) {
+        for ((title, text) in listOf(
+            R.string.globe_about_from to stringResource(R.string.globe_about_from_text),
+            R.string.globe_about_way to stringResource(R.string.globe_about_way_text),
+            R.string.globe_about_problem to stringResource(R.string.globe_about_problem_text),
+            R.string.globe_about_words to attribution.withBreaksInLongNames(),
+        )) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                WholeWords(stringResource(title), Modifier.semantics { heading() }, AppTheme.colors.textPrimary, style = MaterialTheme.typography.sectionTitle)
+                WholeWords(text, color = AppTheme.colors.textSecondary, style = MaterialTheme.typography.bodyMedium, isParagraph = true)
+            }
+        }
+    }
 }
+
+@Composable
+private fun SourceSkeleton(source: String) {
+    val style = MaterialTheme.typography.labelMedium
+    // As high as the real one, also when the text needs two lines.
+    Box(Modifier.heightIn(min = Dimens.touchTarget), contentAlignment = Alignment.CenterStart) {
+        Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp, end = 8.dp + INFO)) {
+            WholeWords(source, color = AppTheme.colors.textSecondary, style = style)
+            // When nobody answers, this can take half a minute. Without a word that looks as if it hangs.
+            Text(stringResource(R.string.globe_loading), color = AppTheme.colors.textSecondary, style = style)
+        }
+    }
+}
+
+/** The sign that a tap says more. */
+private val INFO = 18.dp

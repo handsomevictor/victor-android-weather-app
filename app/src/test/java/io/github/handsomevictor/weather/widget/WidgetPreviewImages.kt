@@ -15,7 +15,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * Not a test: draws the images that Android 13 and 14 show in the list of widgets. Run it after the look of the widgets has changed:
+ * Not a test: draws the images that Android 14 shows in the list of widgets. Run it after the look of the widgets has changed:
  *
  * `VAW_WIDGET_PREVIEWS=1 ./gradlew :app:testDebugUnitTest --tests '*WidgetPreviewImages'`
  */
@@ -28,7 +28,7 @@ class WidgetPreviewImages {
         assumeTrue(System.getenv("VAW_WIDGET_PREVIEWS") != null)
         for ((language, folder) in listOf("en" to "drawable-nodpi", "zh" to "drawable-zh-nodpi")) for (kind in WidgetKind.entries) {
             val context = widgetContext(language)
-            val root = showWidget(kind, kind.initial, context = context)
+            val root = showWidget(kind, kind.initial, sampleContent(place = context.getString(R.string.widget_sample_place)), context)
             // The clock runs only on a phone.
             root.findViewById<TextView>(R.id.widget_time)?.text = "13:05"
             for (id in listOf(R.id.widget_date_clock, R.id.widget_date_text)) root.findViewById<TextView>(id).text = if (language == "zh") "12月23日 周三" else "Wed, Dec 23"

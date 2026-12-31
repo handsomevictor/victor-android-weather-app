@@ -22,6 +22,7 @@ internal fun WidgetPlan.textBoxes(texts: WidgetTexts, hours: Pair<HoursGeometry,
     text(texts.temperature, temperature, Type.LIGHT, atEnd = isPanel)
     text(texts.condition, condition, Type.MEDIUM, atEnd = isPanel)
     text(texts.range, range, atEnd = isPanel)
+    place?.let { text(it.text, it.at, atEnd = true) }
 
     facts?.run {
         for ((n, row) in rows.withIndex()) {

@@ -69,6 +69,12 @@ licence above.
   positions, and their names in the languages of the country, are from GeoNames
   (https://www.geonames.org/), CC BY 4.0.
 
+- Towns for a phone that has no service for the names of places: GeoNames
+  (https://www.geonames.org/), CC BY 4.0. Of the towns with 1000 people or
+  more, the names and the rounded positions, their size and region. Of smaller
+  places and parts of towns beside a border, only the rounded position and the
+  country.
+
 - Place search: Open-Meteo.com, based on GeoNames
   (https://www.geonames.org/), CC BY 4.0.
 

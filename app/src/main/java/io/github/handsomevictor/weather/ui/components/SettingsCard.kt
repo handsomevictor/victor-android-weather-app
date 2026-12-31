@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import io.github.handsomevictor.weather.R
 import io.github.handsomevictor.weather.ui.theme.AppTheme
 import io.github.handsomevictor.weather.ui.theme.Dimens
+import io.github.handsomevictor.weather.ui.theme.sectionTitle
 import kotlin.math.max
 
 /**
@@ -84,7 +85,7 @@ fun SettingsCard(title: String, modifier: Modifier = Modifier, content: @Composa
             // Somebody who hears the page can jump from card to card.
             modifier = Modifier.padding(horizontal = Dimens.cardPadding, vertical = 8.dp).semantics { heading() },
             color = AppTheme.colors.textSecondary,
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.sectionTitle,
         )
         content()
     }

@@ -31,6 +31,7 @@
 - 包括 instrumented 测试（在 emulator 里）、lint、`tools/` 里 Python 脚本的测试。
 - Instrumented 测试用 `scripts/test-instrumented.sh` 运行，不用 Gradle 的 `connected…` 任务。原因：那个任务不理会 `ANDROID_ADB_SERVER_PORT`，会去连电脑上默认的 adb server，并且一个测试都没运行也报告成功。脚本会核对运行的数量等于代码里 `@Test` 的数量。
 - 包括一次用 secret 扫描工具对全部历史的扫描。
+- 地名在两种 emulator 上都测：`vaw_aosp` 没有地名服务，`vaw_google` 有 Google 的（`PlaceNamesOnAndroidTest`，需要网络）。所有的情况（没有服务、关着、没网、太慢、回答是空的或错的）在 `SystemPlaceNamesTest` 和 `PlaceNamesTest` 里。快速测试只在改到地名时运行它们：`scripts/test-quick.sh location data.repo.PlaceNames data.local.Towns`。
 
 ### Property test
 
@@ -47,17 +48,16 @@
 
 - 用官方 cmdline-tools 的 `sdkmanager` 和 `avdmanager` 管理 SDK 和 AVD。用 `scripts/start-emulator.sh` 启动 emulator，它会选空闲的端口。不用 Android CLI，因为它的安装脚本会修改 `~/.zshrc`。
 - SDK、system image、AVD、Gradle 缓存都在项目文件夹的 `.toolchain/` 里。每个命令之前先 `source scripts/env.sh`。
-- 需要 4 个 AVD：
+- 需要 3 个 AVD：
   1. 最新稳定版 Android，带 Google APIs，屏幕尺寸接近现代的大屏手机。日常使用。
-  2. API 33，用来验证 `minSdk`。
-  3. 最新稳定版 Android，**不带** Google APIs（纯 AOSP image）。用来验证没有 Google Play Services 时 APP 正常工作。它近似 GrapheneOS 的情况。
-  4. API 34（`vaw_api34`）。检查返回手势和离开 APP。Android 14 和 15 要用 manifest 里的一个开关才会告诉 APP 手指在哪里。
+  2. 最新稳定版 Android，**不带** Google APIs（纯 AOSP image）。用来验证没有 Google Play Services 时 APP 正常工作。它近似 GrapheneOS 的情况。
+  3. API 34（`vaw_api34`），用来验证 `minSdk`，并检查返回手势和离开 APP。Android 14 和 15 要用 manifest 里的一个开关才会告诉 APP 手指在哪里。
 - 只启动和停止你自己创建的 AVD。不要碰这台电脑上其他的 emulator 和进程。
 - 所有命令都在当前项目文件夹里运行。
 
 ## 看界面的方法
 
-1. 安装并启动 APP：用 Android CLI 或 `./gradlew installDebug` 加 `adb shell am start`。
+1. 安装并启动 APP：`./gradlew assembleDebug`，然后 `adb -s emulator-<端口> install -r app/build/outputs/apk/debug/app-debug.apk` 和 `adb -s emulator-<端口> shell am start`。`install…` 开头的 Gradle 任务被禁止，因为它们会装到所有连接的设备上。
 2. 截图：`adb exec-out screencap -p > screenshots/<name>.png`。然后打开这张图片检查。
 3. 截图保存在 `screenshots/` 目录里（这个目录在 `.gitignore` 里）。
 4. 切换深色和浅色：`adb shell cmd uimode night yes|no`。
@@ -99,7 +99,7 @@ Instrumented 测试（在 emulator 里，只属于 extensive 测试）：
 
 - 滚动主界面的同时收集帧数据：`adb shell dumpsys gfxinfo <package> reset`，操作，然后 `adb shell dumpsys gfxinfo <package>`。记录 jank 的比例。
   - `scripts/measure-scrolling.sh` 做这件事。它前后各测一次 Android 自己的设置 APP 作为对照。对照也超过限制时，没有结论。
-  - 它只算连续的帧。天气页的天空在没有人碰屏幕时也每秒画约 20 次，emulator 把这些单独的帧都叫作"迟到"，但是没有人看得出来。每次滑动最开始的 6 帧也不算迟到，因为 emulator 自己画一帧就要 13 ms 以上。这两条对设置 APP 也一样。
+  - 它只算连续的帧。天气页的天空在没有人碰屏幕时也每秒画约 30 次，emulator 把这些单独的帧都叫作"迟到"，但是没有人看得出来。每次滑动最开始的 6 帧也不算迟到，因为 emulator 自己画一帧就要 13 ms 以上。这两条对设置 APP 也一样。
   - 两条限制：迟到的帧少于 5%；90% 的帧里，APP 自己的工作少于 8.3 ms（120 Hz 的屏幕上一帧的时间）。
 - Emulator 的性能数字只是参考。真机上要测的项目写进 `docs/device-checklist.md`。
 - 生成 Baseline Profile，并确认它被打包进 release build。

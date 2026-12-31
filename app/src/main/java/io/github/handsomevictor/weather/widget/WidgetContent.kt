@@ -27,7 +27,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 
 enum class WidgetState {
-    /** Nothing was ever loaded, and the first attempt is still running. */
+    /** There is no weather that could be shown, and somebody is looking for it: a circle turns. */
     Loading,
     Fresh,
 
@@ -46,6 +46,8 @@ data class WidgetContent(
     val state: WidgetState,
     val now: Instant,
     val zone: ZoneId = ZoneOffset.UTC,
+    /** The name of the place, only the town. Null when nobody knows it. */
+    val place: String? = null,
     /** The clocks at the place show another time than the phone. */
     val isElsewhere: Boolean = false,
     val temperature: Double? = null,
@@ -69,11 +71,13 @@ data class WidgetContent(
 ) {
     companion object {
         /**
-         * @param tried a refresh has ended before, with or without success.
+         * @param tried no refresh is running, and one has ended before, with or without success.
          * @param zone of the phone, because the clock next to the chart shows its time.
+         * @param place its name, or empty when nobody knows it.
          */
-        fun of(weather: PlaceWeather?, tried: Boolean, now: Instant, zone: ZoneId): WidgetContent {
-            if (weather == null) return WidgetContent(if (tried) WidgetState.Expired else WidgetState.Loading, now)
+        fun of(weather: PlaceWeather?, tried: Boolean, now: Instant, zone: ZoneId, place: String? = null): WidgetContent {
+            val nothing = WidgetContent(if (tried) WidgetState.Expired else WidgetState.Loading, now)
+            if (weather == null) return nothing
             val forecast = weather.forecast
             val current = weather.current?.conditions?.ifCurrent(now)
             val temperature = forecast.temperatureAt(now, current)
@@ -83,7 +87,7 @@ data class WidgetContent(
                 DataAge.Stale -> WidgetState.Stale
                 DataAge.Expired -> WidgetState.Expired
             }
-            if (state == WidgetState.Expired || chart.isEmpty()) return WidgetContent(WidgetState.Expired, now)
+            if (state == WidgetState.Expired || chart.isEmpty()) return nothing
             val condition = WeatherCondition.of(current?.weatherCode ?: forecast.hourAt(now)?.weatherCode)
             val conditions = forecast.hours.associate { it.time to it.noticeableCondition }
             val measured = weather.current?.rainMeasured == true
@@ -91,7 +95,7 @@ data class WidgetContent(
             // Not the date of the phone: the place can be a saved one on the other side of the world. The sun and the warmest hour follow its own day.
             val today = now.atZone(forecast.zone).toLocalDate()
             return WidgetContent(
-                state, now, zone,
+                state, now, zone, place?.trim()?.ifEmpty { null },
                 isElsewhere = forecast.zone.rules.getOffset(now) != zone.rules.getOffset(now),
                 temperature = temperature,
                 feelsLike = current?.apparentTemperature,

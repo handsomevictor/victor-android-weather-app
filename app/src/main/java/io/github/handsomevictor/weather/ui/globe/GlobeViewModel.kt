@@ -12,6 +12,7 @@ import io.github.handsomevictor.weather.core.connection
 import io.github.handsomevictor.weather.core.inAppLanguage
 import io.github.handsomevictor.weather.core.minutes
 import io.github.handsomevictor.weather.core.reconnections
+import io.github.handsomevictor.weather.core.textLanguage
 import io.github.handsomevictor.weather.data.local.GlobeSettings
 import io.github.handsomevictor.weather.data.local.Settings
 import io.github.handsomevictor.weather.data.remote.openmeteo.ForecastDetail
@@ -31,11 +32,9 @@ import io.github.handsomevictor.weather.domain.globe.GlobeForecast
 import io.github.handsomevictor.weather.domain.globe.GlobeFrame
 import io.github.handsomevictor.weather.domain.globe.GlobeLayer
 import io.github.handsomevictor.weather.location.PlaceName
-import io.github.handsomevictor.weather.location.PlaceNames
 import io.github.handsomevictor.weather.ui.weather.weatherPage
 import io.github.handsomevictor.weather.work.WidgetRefresher
 import java.time.Clock
-import java.time.Duration
 import java.time.Instant
 import java.util.Locale
 import javax.inject.Inject
@@ -51,6 +50,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -74,7 +74,6 @@ internal class GlobeViewModel @Inject constructor(
     private val globe: GlobeRepository,
     private val weather: WeatherRepository,
     private val forecasts: ForecastRepository,
-    private val names: PlaceNames,
     private val clock: Clock,
     private val places: PlaceRepository,
     private val refresher: WidgetRefresher,
@@ -90,6 +89,16 @@ internal class GlobeViewModel @Inject constructor(
     )
     private var outdated: Instant? = null
 
+    /** The forecast that the user has asked for. Its pictures may be loaded, also when the page does nothing on its own. */
+    private val asked = MutableStateFlow<Instant?>(null)
+    private val update = MutableStateFlow(GlobeUpdate.Possible)
+    private val updatesItself = settings.updatesItself
+    private val mayLoad: Flow<Boolean> =
+        combine(updatesItself, asked, globe.forecast) { itself, asked, forecast -> itself || asked != null && asked == forecast?.run }.distinctUntilChanged()
+
+    /** The forecast that an older one was wanted for. Asked once, because the page can ask for many pictures. */
+    private var given: Instant? = null
+
     private val savedPlaces: Flow<List<GlobePlace>> = places.all.flatMapLatest { all ->
         if (all.isEmpty()) return@flatMapLatest flowOf(emptyList())
         combine(all.map { place -> weather.weather(place.point).map { place to it } }) { found ->
@@ -98,17 +107,26 @@ internal class GlobeViewModel @Inject constructor(
     }
 
     /** Null until the database has answered, which takes a few milliseconds. */
-    val state: StateFlow<GlobeState?> = combine(globe.forecast, problem, savedPlaces, clock.minutes(), ::GlobeState)
+    val state: StateFlow<GlobeState?> = combine(
+        globe.forecast, problem, savedPlaces, clock.minutes(), combine(updatesItself, update) { itself, update -> update.takeIf { !itself } }, ::GlobeState,
+    )
         .distinctUntilChanged()
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_MILLIS), null)
 
     /** The pictures need much memory. They are gone some seconds after the page was left, and come back from the phone in a moment. */
     val pictures: StateFlow<LoadedPictures> = channelFlow {
-        launch { context.reconnections().collect { refresh() } }
+        launch { context.reconnections().collect { if (updatesItself.first()) look() else if (mayLoad.first()) loader.retry() } }
         launch { loader.run(demands()) }
-        combine(loader.pictures, context.connection()) { pictures, connection -> pictures.copy(isOffline = connection == Connection.None) }
-            .collect { send(it) }
+        launch {
+            combine(demands(), loader.pictures) { demand, pictures ->
+                val frame = demand?.run { forecast.layers.getValue(layer).frames[index] }
+                frame?.takeIf { pictures.failed[it.file].let { reason -> reason != null && reason != FailureReason.NoConnection } }
+            }.distinctUntilChanged().filterNotNull().collect(::goBack)
+        }
+        combine(loader.pictures, context.connection(), mayLoad) { pictures, connection, mayLoad ->
+            pictures.copy(isOffline = connection == Connection.None, mayLoad = mayLoad)
+        }.collect { send(it) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_MILLIS, replayExpirationMillis = 0), LoadedPictures())
 
     /** Null until they are read, which takes a few milliseconds. */
@@ -122,13 +140,21 @@ internal class GlobeViewModel @Inject constructor(
         look.value = new
     }
 
-    /** What the page does on its own, when it appears and when there is a network again. Old pictures stay until there are new ones. */
-    fun refresh(maxAge: Duration = GlobeRepository.LIFETIME) {
+    /** What the page does on its own when it appears. */
+    fun refresh() {
         viewModelScope.launch {
-            val result = globe.refresh(maxAge, ::frameOnScreen)
-            problem.value = (result as? RefreshResult.Failed)?.reason
-            if (problem.value == null) loader.retry()
+            // Not while the user waits for the answer.
+            update.compareAndSet(GlobeUpdate.Newest, GlobeUpdate.Possible)
+            if (updatesItself.first()) look(isPatient = true)
         }
+    }
+
+    /** Looks for a new forecast. Old pictures stay until there are new ones. */
+    private suspend fun look(isUrgent: Boolean = false, isPatient: Boolean = false): RefreshResult {
+        val result = globe.refresh(isUrgent, isPatient, ::frameOnScreen)
+        problem.value = (result as? RefreshResult.Failed)?.reason
+        if (problem.value == null) loader.retry()
+        return result
     }
 
     /** The source has deleted a picture, so there must be a newer forecast. When there is none, it does not help to ask again. */
@@ -136,22 +162,56 @@ internal class GlobeViewModel @Inject constructor(
         val run = globe.forecast.first()?.run
         if (run == outdated) return
         outdated = run
-        refresh(Duration.ZERO)
+        viewModelScope.launch {
+            look(isUrgent = true)
+            stayAsked()
+        }
+    }
+
+    /** Nobody has the picture on the screen. Then an older forecast is better than no colours. */
+    private suspend fun goBack(missing: GlobeFrame) {
+        val run = globe.forecast.first()?.run
+        if (run == given) return
+        given = run
+        if (globe.goBack(missing, ::frameOnScreen)) {
+            stayAsked()
+            loader.retry()
+        }
+    }
+
+    /** The forecast is another one now, but the user has asked for it. */
+    private suspend fun stayAsked() {
+        if (asked.value != null) asked.value = globe.forecast.first()?.run
     }
 
     override fun retry() {
         problem.value = null
+        given = null
         loader.retry()
-        refresh()
+        viewModelScope.launch {
+            if (updatesItself.first()) {
+                look()
+                return@launch
+            }
+            if (update.value == GlobeUpdate.Running) return@launch
+            update.value = GlobeUpdate.Running
+            var result: RefreshResult? = null
+            try {
+                result = look(isUrgent = true)
+                asked.value = globe.forecast.first()?.run
+            } finally {
+                update.value = if (result == RefreshResult.StillFresh) GlobeUpdate.Newest else GlobeUpdate.Possible
+            }
+        }
     }
 
     private fun frameOnScreen(forecast: GlobeForecast): GlobeFrame =
         look.value.let { forecast.layers.getValue(it.layer).frames[it.indexIn(forecast, clock.instant())] }
 
     private fun demands(): Flow<GlobeDemand?> =
-        combine(globe.forecast, look, context.connection(), clock.minutes()) { forecast, look, connection, now ->
+        combine(globe.forecast, look, context.connection(), clock.minutes(), mayLoad) { forecast, look, connection, now, mayLoad ->
             val isMetered = connection != Connection.Unmetered
-            forecast?.let { GlobeDemand(it, look.layer, look.indexIn(it, now), look.isPlaying, isMetered) }
+            forecast?.let { GlobeDemand(it, look.layer, look.indexIn(it, now), look.isPlaying, isMetered, mayLoad) }
         }.distinctUntilChanged()
 
     private fun decodeLines(name: String) = GlobePicture.decode(
@@ -165,7 +225,7 @@ internal class GlobeViewModel @Inject constructor(
         val grid = GridPoint.of(point.latitude, point.longitude)
     }
 
-    /** @param name what the phone calls the point in the language of the app. It takes a moment to find that out. */
+    /** @param name what the point is called in the language of the app. It takes a moment to find that out. */
     private data class Chosen(
         val tap: Tap, val name: Deferred<PlaceName?>, val problem: FailureReason? = null, val saving: Saving = Saving.Possible,
     )
@@ -186,7 +246,7 @@ internal class GlobeViewModel @Inject constructor(
         askForWeather()
     }
 
-    private fun nameOf(tap: Tap): Deferred<PlaceName?> = scope.async { if (tap.saved == null) names.nameOf(tap.grid) else null }
+    private fun nameOf(tap: Tap): Deferred<PlaceName?> = scope.async { if (tap.saved == null) places.nameOf(tap.grid) else null }
 
     /** One request for one tap. The measurements of the stations nearby would be more, and the forecast knows the weather now, too. */
     override fun askForWeather() {
@@ -217,7 +277,7 @@ internal class GlobeViewModel @Inject constructor(
                 timezone = forecasts.timezone(tap.grid),
                 point = tap.grid,
                 // The names of the phone are not always in the language of the app. The next line looks for a better one.
-                language = "",
+                language = if (name?.isNearby == true) name.savedLanguage(context.textLanguage()) else "",
                 exact = tap.point,
             )
             val result = places.add(found)
@@ -243,7 +303,7 @@ internal class GlobeViewModel @Inject constructor(
     fun onLanguage(locale: Locale) {
         if (locale == languages.value) return
         languages.value = locale
-        scope.launch { places.translateNames() }
+        scope.launch { if (places.translateNames()) refresher.redraw() }
         val tap = chosen.value?.tap ?: return
         val name = nameOf(tap)
         change(tap) { it.copy(name = name) }

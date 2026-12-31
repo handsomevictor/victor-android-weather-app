@@ -27,7 +27,7 @@
     <string name="source_maps">海岸线和国界</string>
     <string name="source_maps_text">使用 Natural Earth 制作。这些地图属于公有领域。</string>
     <string name="source_names">地名</string>
-    <string name="source_names_text">APP 自带一份城市列表，中英文名称来自 Natural Earth，当地的名称和位置来自 GeoNames。搜索其他地点时，通过 Open-Meteo 使用 GeoNames 的数据。</string>
+    <string name="source_names_text">APP 自带一份城市列表，中英文名称来自 Natural Earth，当地的名称和位置来自 GeoNames。手机不知道你在哪个城镇时，APP 用自带的城镇列表，它来自 GeoNames。搜索其他地点时，通过 Open-Meteo 使用 GeoNames 的数据。</string>
 
     <string name="libraries_title">开源库</string>
     <string name="libraries_text">这个 APP 里别人写的代码</string>

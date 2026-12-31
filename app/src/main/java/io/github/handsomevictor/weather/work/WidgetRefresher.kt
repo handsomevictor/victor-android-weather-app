@@ -113,11 +113,29 @@ class WidgetRefresher @Inject constructor(
      */
     suspend fun refresh(trigger: RefreshTrigger, inApp: Boolean = false): RefreshOutcome {
         val detail = if (inApp) ForecastDetail.Full else ForecastDetail.Widget
-        val here = refreshHere(trigger, detail, trigger.maxAge)
-        val saved = if (here == RefreshOutcome.NoPlace) places.all.first().firstOrNull() else null
-        val outcome = if (saved == null) here else refreshSaved(saved, trigger, detail, trigger.maxAge)
+        val outcome = loading { refreshOfWidgets(trigger, detail) }
         finish(trigger, outcome)
         return outcome
+    }
+
+    private suspend fun refreshOfWidgets(trigger: RefreshTrigger, detail: ForecastDetail): RefreshOutcome {
+        val mayBeHere = places.ofWidgets().key == HERE
+        val here = if (mayBeHere) refreshHere(trigger, detail, trigger.maxAge) else RefreshOutcome.NoPlace
+        val saved = if (here == RefreshOutcome.NoPlace) places.ofWidgets() else null
+        return if (saved == null) here else refreshSaved(saved, trigger, detail, trigger.maxAge)
+    }
+
+    /** A widget without weather says that it is loading. All others keep what they show, so nothing on the home screen moves for a usual refresh. */
+    private suspend fun loading(refresh: suspend () -> RefreshOutcome): RefreshOutcome {
+        if (widgets.haveNothing()) redraw(refreshing = true)
+        var outcome: RefreshOutcome? = null
+        try {
+            return refresh().also { outcome = it }
+        } finally {
+            widgets.stopLoading()
+            // Somebody has stopped it, so nothing else draws the widgets again.
+            if (outcome == null) withContext(NonCancellable) { widgets.update() }
+        }
     }
 
     /** Refreshes one page of the app. Without a [place] it looks for the phone. */
@@ -125,12 +143,13 @@ class WidgetRefresher @Inject constructor(
         refreshPage(place, trigger, maxAge, mayRetry = true)
 
     private suspend fun refreshPage(place: Place?, trigger: RefreshTrigger, maxAge: Duration, mayRetry: Boolean): RefreshOutcome {
-        val outcome = if (place == null || place.isCurrentLocation) {
+        suspend fun refresh() = if (place == null || place.isCurrentLocation) {
             refreshHere(trigger, ForecastDetail.Full, maxAge)
         } else {
             refreshSaved(place, trigger, ForecastDetail.Full, maxAge, mayRetry)
         }
-        if (place.key == places.all.first().firstOrNull().key) finish(trigger, outcome)
+        val outcome = if (place.key == places.ofWidgets().key) loading(::refresh) else refresh()
+        if (place.key == places.ofWidgets().key) finish(trigger, outcome)
         return outcome
     }
 

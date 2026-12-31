@@ -53,4 +53,4 @@ fi
 serial="$(printf '%s\n' "$found" | awk '$2 == "device" { print $1 }')"
 echo "Installing."
 adb -s "$serial" install -r "$apk"
-echo "Done. The app is called Victor 天气, or Victor Weather."
+echo "Done. Below its icon stands 天气, or Weather."
