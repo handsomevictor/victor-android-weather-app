@@ -206,7 +206,7 @@ class GlobeScreenTest {
         show()
         fun labels() = globe().fetchSemanticsNode().config[DrawnGlobeKey]()!!.labels.filter { it.key is GlobeCity }
         val names = labels().map { it.text }
-        assertTrue("$names", names.size >= 5)
+        assertTrue("$names", names.size >= 2)
         for (name in names) for (part in listOf(0.05f, 0.5f, 0.95f)) {
             // The ring of the tap before has gone.
             compose.waitUntil { labels().any { it.text == name && it.alpha == 1f } }

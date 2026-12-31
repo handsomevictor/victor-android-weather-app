@@ -78,7 +78,7 @@ class GlobeMarkersTest {
 
     private fun touched(finger: GlobePlace, vararg places: GlobePlace): String? {
         val position = view.positionOf(finger.point)
-        val markers = GlobeMarkers(places.map { GlobeMarkers.Marker(it, text = null) }, colors, Density(1f))
+        val markers = GlobeMarkers(places.map { GlobeMarkers.Marker(it, it.name, number = null) }, colors, Density(1f))
         return markers.targetAt(Offset(position.x.toFloat(), position.y.toFloat()), view, LabelRoom.Endless)?.saved?.name
     }
 

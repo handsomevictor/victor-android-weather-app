@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import io.github.handsomevictor.weather.core.Units
 import io.github.handsomevictor.weather.domain.globe.GeoPoint
 import io.github.handsomevictor.weather.domain.globe.GlobeCamera
+import io.github.handsomevictor.weather.domain.globe.GlobeLayer
 import io.github.handsomevictor.weather.ui.theme.AppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -52,7 +53,7 @@ class GlobeLabelsTest {
         AppTheme(dark = isDark) {
             val scope = rememberCoroutineScope()
             motion = remember { GlobeMotion(GlobeCamera(0.0, 0.0), scope, snap()).apply { window = GlobeWindow(340.0, 340.0, 300.0) } }
-            markers = rememberGlobeMarkers(places, time = null, Units())
+            markers = rememberGlobeMarkers(places, GlobeLayer.Temperature, time = null, Units())
             fades = rememberLabelFades(motion, markers)
             // The colour behind the text of a complete label. So only the text can be seen, and a dot.
             val background = AppTheme.colors.surface

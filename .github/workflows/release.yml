@@ -22,7 +22,7 @@ jobs:
     # Not in a fork.
     if: github.repository == 'handsomevictor/victor-android-weather-app'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
     outputs:
@@ -46,10 +46,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Lint and all JVM tests, with many random values
-        env:
-          VAW_PROPERTY_ITERATIONS: "1000"
-        run: ./gradlew --console=plain :app:lintDebug :app:testDebugUnitTest
+      # The tests have already passed: scripts/test-extensive.sh runs before every push to this repository. ci.yml runs them again at the
+      # same time as this, on a new computer.
       - name: Build the APK
         run: |
           ./gradlew --console=plain :app:assembleRelease

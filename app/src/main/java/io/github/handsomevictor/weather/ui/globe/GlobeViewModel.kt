@@ -165,7 +165,7 @@ internal class GlobeViewModel @Inject constructor(
         }
     }
 
-    /** The larger cities of the world. Empty until they are read. */
+    /** The most famous cities of the world. Empty until they are read. */
     val cities: StateFlow<List<GlobeCity>> = flow { emit(globeCities(worldCities.all())) }
         .flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 

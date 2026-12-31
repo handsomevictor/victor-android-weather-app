@@ -179,9 +179,8 @@ class GlobeFitsTest {
         val covers = covers(nodes)
         val labels = drawn.labels
         val saved = labels.filter { it.key !is GlobeCity }
-        // A small globe has fewer cities, and large letters leave room for fewer names.
-        val fewest = when { !isWhole || drawn.window.radius <= 100 -> 0; drawn.window.radius <= 150 -> 1; else -> 3 }
-        assertTrue("$where: only ${labels.size - saved.size} cities", labels.size - saved.size >= fewest)
+        // The places of the user come first, and there are ten of them here.
+        assertTrue("$where: ${labels.map { it.text }}", labels.size - saved.size <= 6)
         for ((index, label) in labels.withIndex()) {
             assertEquals("$where: ${label.text}", 1f, label.alpha)
             assertTrue("$where: ${label.text} at ${label.area} leaves the page", label.area.left >= 0 && label.area.right <= width && label.area.bottom <= height)

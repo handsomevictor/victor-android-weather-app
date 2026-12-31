@@ -1,5 +1,6 @@
 package io.github.handsomevictor.weather.ui.globe
 
+import android.content.res.Resources
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
@@ -9,10 +10,10 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.DrawStyle
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
@@ -21,27 +22,40 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import io.github.handsomevictor.weather.R
 import io.github.handsomevictor.weather.core.Units
 import io.github.handsomevictor.weather.core.formatTemperature
 import io.github.handsomevictor.weather.domain.globe.GeoPoint
+import io.github.handsomevictor.weather.domain.globe.GlobeLayer
 import io.github.handsomevictor.weather.domain.globe.GlobeView
+import io.github.handsomevictor.weather.ui.components.formatPrecipitation
 import io.github.handsomevictor.weather.ui.theme.AppColors
 import io.github.handsomevictor.weather.ui.theme.AppTheme
 import java.time.Instant
 
 /**
- * What is marked on the globe:
- * - The places of the user: a dot for each, and a small label with the temperature that the weather page has.
- * - The larger cities of the world, with small dots and without a frame. They make room for the places of the user.
+ * What is marked on the globe, with its name and its weather:
+ * - The places of the user: a large dot for each, and a label with a frame in the colour of the dot.
+ * - A few cities of the world, with small dots and without a frame. They make room for the places of the user.
+ *
+ * @param texts of the places. Null when they have no labels.
  */
 internal class GlobeMarkers(
-    private val markers: List<Marker>, private val colors: AppColors, private val density: Density, private val cities: Cities? = null,
+    private val markers: List<Marker>, private val colors: AppColors, private val density: Density, private val texts: GlobeLabelTexts? = null,
+    private val cities: Cities? = null,
 ) {
-    class Marker(val place: GlobePlace, val text: TextLayoutResult?)
+    /** @param name can be empty. @param number the one of the weather page. Null when only the picture knows it. */
+    class Marker(val place: GlobePlace, val name: String, val number: String?) {
+        val text get() = listOfNotNull(name.ifEmpty { null }, number).joinToString(" ")
+    }
 
-    /** @param hasNumbers whether there is room for the temperature behind the name. */
-    class Cities(val all: List<GlobeCity>, val texts: GlobeCityTexts, val colors: GlobeColors, val hasNumbers: Boolean)
+    class Cities(val all: List<GlobeCity>, val texts: GlobeLabelTexts, val colors: GlobeColors, private val isChinese: Boolean) {
+        fun nameOf(city: GlobeCity): String = if (isChinese) city.city.chinese else city.city.english
+    }
 
     /** [visibility] of the dot goes down to 0 at the edge of the globe. */
     private class Spot(val marker: Marker, val dot: Offset, val visibility: Float, val label: LabelSpot)
@@ -63,36 +77,37 @@ internal class GlobeMarkers(
             val isChosen = marker.place.point == ring
             val radius = if (isChosen) RING else marker.place.radius
             // A dot that is not complete any more has no label.
-            val size = marker.text?.size?.let { Size(it.width + 12.dp.toPx(), it.height + 2.dp.toPx()) }.takeIf { visibility == 1f }
+            val size = texts?.sizeOf(marker.name)?.let { Size(it.width + 2 * PADDING.toPx(), it.height + 2.dp.toPx()) }.takeIf { visibility == 1f }
             val label = LabelSpot(marker.place.key, dot, Rect(dot, radius.toPx()), size, maxOf(DOT + 5.dp, radius + 2.dp).toPx(), chosen.takeUnless { isChosen }.orEmpty())
             Spot(marker, dot, visibility, label)
         }
     }
 
+    /** With the room for the widest number. */
+    private fun GlobeLabelTexts.sizeOf(name: String): Size {
+        val text = measure(name).size
+        return Size(startOfNumber(name) + widestNumber, text.height.toFloat())
+    }
+
+    private fun GlobeLabelTexts.startOfNumber(name: String): Float =
+        if (name.isEmpty()) 0f else measure(name).size.width + with(density) { NAME_GAP.toPx() }
+
     /** Those in the free part of the page. Below the dot of a place of the user there is none, and no label lies on such a dot. */
     private fun citySpots(view: GlobeView, room: LabelRoom, places: List<Spot>, ring: GeoPoint?): List<CitySpot> = with(density) {
         val cities = cities ?: return emptyList()
-        val zoom = view.radius / GlobeCity.USUAL_RADIUS.toPx()
-        val between = CITY_NAME_GAP.toPx()
         val dots = places.map { it.label.mark }
         val dotsAndRing = dots + ringArea(view, ring).orEmpty()
         val spots = mutableListOf<CitySpot>()
         for (city in cities.all) {
-            val appearing = 1 - (city.zoom / zoom - 1) / APPEARING
-            // All others need even more room.
-            if (appearing <= 0) break
             val position = view.positionOf(city.direction)
             if (position.height <= HIDDEN) continue
             val dot = Offset(position.x.toFloat(), position.y.toFloat())
             if (dot !in room.page) continue
             val mark = Rect(dot, CITY_RING.toPx())
             val free = (dots.minOfOrNull(mark::distanceTo) ?: gap) / gap
-            val visibility = minOf(((position.height - HIDDEN) / (VISIBLE - HIDDEN)).toFloat(), appearing.toFloat(), free).coerceIn(0f, 1f)
+            val visibility = minOf(((position.height - HIDDEN) / (VISIBLE - HIDDEN)).toFloat(), free).coerceIn(0f, 1f)
             if (visibility == 0f) continue
-            val size = if (visibility < 1f) null else {
-                val name = cities.texts.measure(cities.texts.nameOf(city)).size
-                Size(name.width + if (cities.hasNumbers) between + cities.texts.widestNumber else 0f, name.height.toFloat())
-            }
+            val size = if (visibility < 1f) null else cities.texts.sizeOf(cities.nameOf(city))
             val label = if (city.point == ring) {
                 LabelSpot(city, dot, Rect(dot, RING.toPx()), size, (RING + 2.dp).toPx(), dots)
             } else {
@@ -121,13 +136,13 @@ internal class GlobeMarkers(
     private fun shown(spots: List<Spot>, cities: List<CitySpot>, fades: LabelFades, room: LabelRoom): List<ShownLabel> {
         val first by lazy(LazyThreadSafetyMode.NONE) { labelSides(spots.map { it.label }, room, emptyMap(), gap, lead) }
         val taken = mutableListOf<Rect>()
-        fun textOf(key: Any) = if (key is GlobeCity) this.cities!!.texts.nameOf(key) else spots.first { it.label.key == key }.marker.text!!.layoutInput.text.text
+        fun textOf(key: Any) = if (key is GlobeCity) this.cities!!.nameOf(key) else spots.first { it.label.key == key }.marker.text
         // Those that go come last, because they have to make room. The palest is the very last: it is gone first, so none comes back.
         val order = compareByDescending<LabelSpot> { fades.stays(it.key) }.thenByDescending { fades.alphaOf(it.key) ?: 1f }
         return (spots.map { it.label } + cities.map { it.label }).filter { it.size != null }.sortedWith(order).mapNotNull { spot ->
             val key = spot.key
             val fade = fades.alphaOf(key)
-            // A place is there from the first frame on. A city comes softly, because the globe always finds new ones.
+            // A place is there from the first frame on. A city comes softly.
             val side = (if (fade == null) first[key] else fades.sideOf(key)) ?: return@mapNotNull null
             val area = spot.areaAt(side)
             // It is gone before anything cuts it, however quickly the globe turns. While it rests, there is always more room than that.
@@ -144,7 +159,7 @@ internal class GlobeMarkers(
         return shown(spots, citySpots(view, room, spots, ring), fades, room)
     }
 
-    /** @param numberAt the temperature that the colour of a place stands for. Null when there is none. */
+    /** @param numberAt what the colour of a place stands for. Null when there is none. */
     fun DrawScope.draw(
         view: GlobeView, fades: LabelFades, room: LabelRoom = LabelRoom.Endless, ring: GeoPoint? = null, numberAt: (GeoPoint) -> String? = { null },
     ) {
@@ -155,34 +170,55 @@ internal class GlobeMarkers(
         for (spot in cities) drawDot(spot, spot.visibility * (1 - spot.coveredBy(labels)))
         for (spot in spots.asReversed()) drawDot(spot)
         for (label in labels) {
-            if (label.key is GlobeCity) drawCity(label, label.key, numberAt) else drawPlace(label, spots.first { it.label.key == label.key }.marker.text!!)
+            if (label.key is GlobeCity) drawCity(label, numberAt(label.key.point)) else {
+                val marker = spots.first { it.label.key == label.key }.marker
+                drawPlace(label, marker, marker.number ?: numberAt(marker.place.point))
+            }
         }
     }
 
-    private fun DrawScope.drawPlace(label: ShownLabel, text: TextLayoutResult) {
-        val area = label.area
-        drawRoundRect(colors.surface, area.topLeft, area.size, CornerRadius(area.height / 2), alpha = label.alpha)
-        drawText(text, colors.textPrimary, area.topLeft + Offset(6.dp.toPx(), 1.dp.toPx()), label.alpha)
+    private fun DrawScope.drawPlace(label: ShownLabel, marker: Marker, number: String?) {
+        val line = Line(texts ?: return, marker.name, number)
+        if (line.width == 0f) return
+        val area = label.tight(line.width + 2 * PADDING.toPx())
+        val corners = CornerRadius(area.height / 2)
+        val frame = FRAME.toPx()
+        drawRoundRect(colors.surface, area.topLeft, area.size, corners, alpha = label.alpha)
+        val inside = area.deflate(frame / 2)
+        drawRoundRect(marker.place.color, inside.topLeft, inside.size, CornerRadius(inside.height / 2), Stroke(frame), label.alpha)
+        line.draw(this, area.topLeft + Offset(PADDING.toPx(), 1.dp.toPx()), colors.textPrimary, label.alpha)
     }
 
-    private fun DrawScope.drawCity(label: ShownLabel, city: GlobeCity, numberAt: (GeoPoint) -> String?) {
+    private fun DrawScope.drawCity(label: ShownLabel, number: String?) {
         val cities = cities ?: return
-        val name = cities.texts.measure(label.text)
-        val number = if (cities.hasNumbers) numberAt(city.point)?.let(cities.texts::measure) else null
-        val start = name.size.width + CITY_NAME_GAP.toPx()
-        val rest = label.area.width - if (number == null) name.size.width.toFloat() else start + number.size.width
-        // The room is for the widest number. What is left of it is away from the dot.
-        val left = label.area.left + when (label.side) {
+        val line = Line(cities.texts, label.text, number)
+        val start = label.tight(line.width).topLeft
+        line.draw(this, start, cities.colors.halo, label.alpha, Stroke(2.5.dp.toPx(), join = StrokeJoin.Round))
+        line.draw(this, start, cities.colors.line, label.alpha)
+    }
+
+    /** The room is for the widest number. What is left of it is away from the dot. */
+    private fun ShownLabel.tight(width: Float): Rect {
+        val rest = area.width - width
+        val left = area.left + when (side) {
             LabelSide.Right -> 0f
             LabelSide.Left -> rest
             LabelSide.Above, LabelSide.Below -> rest / 2
         }
-        val outline = Stroke(2.5.dp.toPx(), join = StrokeJoin.Round)
-        // Chinese letters come from another font, which is higher.
-        val lower = if (number == null) 0f else name.firstBaseline - number.firstBaseline
-        for ((color, style) in listOf(cities.colors.halo to outline, cities.colors.line to Fill)) {
-            drawText(name, color, Offset(left, label.area.top), label.alpha, drawStyle = style)
-            if (number != null) drawText(number, color, Offset(left + start, label.area.top + lower), label.alpha, drawStyle = style)
+        return Rect(left, area.top, left + width, area.bottom)
+    }
+
+    /** A name with its number. */
+    private inner class Line(texts: GlobeLabelTexts, name: String, number: String?) {
+        private val first = texts.measure(name)
+        private val second = number?.let(texts::measure)
+        private val start = texts.startOfNumber(name)
+        val width = if (second == null) first.size.width.toFloat() else start + second.size.width
+
+        fun draw(scope: DrawScope, at: Offset, color: Color, alpha: Float, style: DrawStyle = Fill) = with(scope) {
+            drawText(first, color, at, alpha, drawStyle = style)
+            // Chinese letters come from another font, which is higher.
+            if (second != null) drawText(second, color, at + Offset(start, first.firstBaseline - second.firstBaseline), alpha, drawStyle = style)
         }
     }
 
@@ -199,8 +235,10 @@ internal class GlobeMarkers(
     private fun DrawScope.drawDot(spot: Spot) {
         val place = spot.marker.place
         drawCircle(colors.surface, place.radius.toPx(), spot.dot, spot.visibility)
-        drawCircle(if (place.isCurrentLocation) colors.rain else colors.temperature, DOT.toPx(), spot.dot, spot.visibility)
+        drawCircle(place.color, DOT.toPx(), spot.dot, spot.visibility)
     }
+
+    private val GlobePlace.color get() = if (isCurrentLocation) colors.rain else colors.temperature
 
     /** With its ring. The place where the phone is has a wide one. */
     private val GlobePlace.radius get() = if (isCurrentLocation) DOT + 3.dp else DOT + 1.5.dp
@@ -243,10 +281,11 @@ internal class GlobeMarkers(
         val CITY_LABEL_FINGER = 4.dp
 
         /** Between the name and the number. It grows with the letters. */
-        val CITY_NAME_GAP = 3.sp
+        val NAME_GAP = 4.sp
 
-        /** The part of its zoom before a city is there completely. */
-        const val APPEARING = 0.08
+        /** Of the label of a place: around the text, and the line around everything. */
+        val PADDING = 7.dp
+        val FRAME = 1.5.dp
 
         /** Around the place that the user has tapped. */
         val RING = 13.5.dp
@@ -267,23 +306,45 @@ internal class GlobeTarget(val point: GeoPoint, val saved: GlobePlace? = null, v
 /** The same place, also when its name or its temperature changes. */
 private val GlobePlace.key: Any get() = point to isCurrentLocation
 
-/** @param time of the picture on the screen, null when it is the one for now. */
+/** @param time of the picture on the screen, null when it is the one for now. @param cities of the world, see [globeCities]. */
 @Composable
-internal fun rememberGlobeMarkers(places: List<GlobePlace>, time: Instant?, units: Units, cities: GlobeMarkers.Cities? = null): GlobeMarkers {
+internal fun rememberGlobeMarkers(
+    places: List<GlobePlace>, layer: GlobeLayer, time: Instant?, units: Units, cities: List<GlobeCity> = emptyList(),
+): GlobeMarkers {
     val measurer = rememberTextMeasurer(cacheSize = 0)
-    val style: TextStyle = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
-    val colors = AppTheme.colors
+    val style = MaterialTheme.typography.labelMedium
+    val (colors, globeColors) = AppTheme.colors to globeColors()
     val density = LocalDensity.current
-    return remember(places, time, units, cities, measurer, style, colors, density) {
-        GlobeMarkers(
-            places.map { place ->
-                val text = place.temperatureAt(time)?.let { formatTemperature(it, units.temperature) }
-                GlobeMarkers.Marker(place, text?.let { measurer.measure(it, style, softWrap = false, maxLines = 1, density = density) })
-            },
-            colors, density, cities,
-        )
+    val resources = LocalResources.current
+    // In another language, the resources are still the same object.
+    val locale = LocalConfiguration.current.locales[0]
+    val here = stringResource(R.string.weather_my_location)
+    val (own, world) = remember(measurer, style, density, layer, units, resources, locale) {
+        val widest = resources.widestNumbers(layer, units)
+        fun texts(style: TextStyle) = GlobeLabelTexts(measurer, style, density, widest)
+        texts(style.copy(fontWeight = FontWeight.SemiBold)) to texts(style.copy(fontWeight = FontWeight.Medium))
+    }
+    return remember(places, time, own, world, cities, colors, globeColors, here) {
+        val markers = places.map { place ->
+            // The weather page has no sum of these three hours.
+            val temperature = if (layer == GlobeLayer.Temperature) place.temperatureAt(time) else null
+            GlobeMarkers.Marker(place, place.name.ifEmpty { if (place.isCurrentLocation) here else "" }, temperature?.let { resources.globeNumber(layer, it, units) })
+        }
+        GlobeMarkers(markers, colors, density, own, GlobeMarkers.Cities(cities, world, globeColors, isChinese = locale.language == "zh"))
     }
 }
+
+/** What stands behind a name: "7°" or "1.2 mm". */
+internal fun Resources.globeNumber(layer: GlobeLayer, value: Double, units: Units): String = when (layer) {
+    GlobeLayer.Temperature -> formatTemperature(value, units.temperature)
+    GlobeLayer.Precipitation -> formatPrecipitation(value, units.precipitation)
+}
+
+/** In Celsius and in mm. All other numbers have as many digits as one of them, or fewer. */
+private fun Resources.widestNumbers(layer: GlobeLayer, units: Units): List<String> = when (layer) {
+    GlobeLayer.Temperature -> listOf(-48.0, 48.0)
+    GlobeLayer.Precipitation -> listOf(0.0, 0.8, 8.8, 48.8)
+}.map { globeNumber(layer, it, units) }
 
 /** Where the user has tapped. */
 internal fun DrawScope.drawChosenPoint(view: GlobeView, point: GeoPoint, colors: GlobeColors, accent: Color) {

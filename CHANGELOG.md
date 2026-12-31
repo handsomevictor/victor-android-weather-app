@@ -5,6 +5,20 @@ Versions follow [Semantic Versioning](https://semver.org/). Everything before 1.
 Every change is there twice: once in Chinese and once in English, in the same order. The app shows the part in its own language, so
 the headings must stay as they are. `scripts/release_info.py` checks this before a release.
 
+## 0.1.4 (2026-12-31)
+
+### 中文
+
+- 地球仪只标 12 个最有名的城市，放大也不增加。
+- 你的地点在地球仪上写出名称，并有彩色的框。
+- 降水图层也写出每个城市的降水量。
+
+### English
+
+- The globe shows only 12 famous cities, also when you zoom in.
+- Your own places have their names on the globe, in a coloured frame.
+- The precipitation layer shows the amount for each city, too.
+
 ## 0.1.3 (2026-12-31)
 
 ### 中文

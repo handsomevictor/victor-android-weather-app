@@ -154,11 +154,7 @@ private fun Globe(
     val colors = globeColors()
     val scenes = rememberGlobeScenes(page.layer, page.pictures, colors, page.time, pictures)
     val chosenTime = if (page.time.isNow) null else page.pictures?.frames?.getOrNull(page.time.step)?.valid
-    val cityTexts = rememberGlobeCityTexts()
-    val cityMarkers = remember(cities, cityTexts, colors, page.layer) {
-        GlobeMarkers.Cities(cities, cityTexts, colors, hasNumbers = page.layer == GlobeLayer.Temperature)
-    }
-    val markers = rememberGlobeMarkers(state.places, chosenTime, units, cityMarkers)
+    val markers = rememberGlobeMarkers(state.places, page.layer, chosenTime, units, cities)
     GlobeCanvas(
         page.motion, page.time, scenes, lines, pictures, units, markers, { page.labelRoom }, chosen, reader,
         onChoose = { if (it == null) actions.close() else actions.choose(it) },

@@ -30,7 +30,7 @@
 public repo 在标准的 GitHub-hosted runner 上使用 Actions 是免费的。
 
 - `ci.yml`：push 和 pull request 时运行。内容：lint 和全部的 JVM 测试。不运行 emulator 测试。
-- `release.yml`：只在 push 一个 `v*` tag 时运行，或手动触发（`workflow_dispatch`）。步骤：checkout → 配置 JDK 和 Gradle 缓存 → 全部的 JVM 测试 → build 签名的 release APK → 计算 SHA-256 → 创建 GitHub Release 并上传 asset。
+- `release.yml`：只在 push 一个 `v*` tag 时运行，或手动触发（`workflow_dispatch`）。步骤：checkout → 检查版本、tag 和更新说明 → 配置 JDK（不用缓存） → build release APK → 签名 → 计算 SHA-256 → 创建 GitHub Release 并上传 asset。它不再运行测试，因为 push 之前 `scripts/test-extensive.sh` 已经全部通过，`ci.yml` 也在同时运行一次。所以发布只等构建。
 - 只用 Linux 的标准 runner。不用更大的 runner（它们即使在 public repo 上也要付费）。
 - Workflow 里用到的第三方 action 固定到具体的 commit 或版本。
 - Workflow 的权限设为最小（`permissions:` 明确写出）。

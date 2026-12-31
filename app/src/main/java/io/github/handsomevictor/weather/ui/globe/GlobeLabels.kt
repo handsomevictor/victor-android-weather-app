@@ -154,8 +154,8 @@ internal class LabelFades(private val scope: CoroutineScope, private val fade: A
     fun stays(key: Any): Boolean = labels[key]?.run { side == wanted } != false
 
     /**
-     * @param all every place, also those without a label now. The cities of the world are not among them, because they are too many: they come
-     * with their first label, and are forgotten when it is gone.
+     * @param all every place, also those without a label now. The cities of the world are not among them: they come softly with their first
+     * label, and are forgotten when it is gone.
      */
     fun show(sides: Map<Any, LabelSide>, all: Set<Any>) {
         fun isOver(key: Any) = key !is GlobeCity || key !in sides && labels[key]?.run { wanted == null && alpha.value == 0f } == true

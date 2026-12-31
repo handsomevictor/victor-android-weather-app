@@ -352,7 +352,7 @@ class GlobeViewModelTest : RepositoryTestBase() {
 
     @Test
     fun `the cities of the world are there`() = test {
-        assertTrue(model.cities.until { it.isNotEmpty() }.size > 500)
+        assertEquals(12, model.cities.until { it.isNotEmpty() }.size)
     }
 
     /** The list came from ECMWF, and then its pictures did not. GitHub has only the forecast before that one. */

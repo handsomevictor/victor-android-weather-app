@@ -29,7 +29,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import io.github.handsomevictor.weather.R
 import io.github.handsomevictor.weather.core.Units
-import io.github.handsomevictor.weather.core.formatTemperature
 import io.github.handsomevictor.weather.domain.globe.GeoPoint
 import io.github.handsomevictor.weather.domain.globe.GlobeLayer
 import io.github.handsomevictor.weather.domain.globe.GlobePictures
@@ -94,9 +93,10 @@ internal fun GlobeCanvas(
                     with(scene.painter) { draw(view, coast, scene.values(now, opened, detailed), scene.colorful.value, scene.opacity.value, density) }
                 }
                 // The same number as the colour below it, also while the time runs.
-                val values = scenes.last().run { if (layer == GlobeLayer.Temperature) values(now, opened, detailed) else null }
+                val scene = scenes.last()
+                val values = scene.values(now, opened, detailed)
                 fun numberAt(point: GeoPoint) =
-                    values?.let { scenes.last().pictures?.scale?.valueAt(it.shareAt(point)) }?.let { formatTemperature(it, units.temperature) }
+                    values?.let { scene.pictures?.scale?.valueAt(it.shareAt(point)) }?.let { resources.globeNumber(scene.layer, it, units) }
                 with(markers) { draw(view, labels, room(), ring(), ::numberAt) }
                 ring()?.let { drawChosenPoint(view, it, colors, accent) }
             },
